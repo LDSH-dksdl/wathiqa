@@ -59,7 +59,7 @@ function show(code){
 }
 out.addEventListener('click',ev=>{const b=ev.target.closest('button[data-i]');if(!b)return;openView(+b.dataset.i,'preview');if(b.dataset.j!==''){$('sheet').value=b.dataset.j}$('inside').value=b.dataset.c;page=0;render()});
 document.getElementById('trForm').addEventListener('submit',ev=>{ev.preventDefault();const c=resolve(inp.value);if(c){inp.value=c;location.hash='trace='+encodeURIComponent(c)}else show(null)});
-function fromHash(){const p=nd(new URLSearchParams(location.hash.slice(1)).get('trace'));if(p&&MV[p]){inp.value=p;show(p);document.getElementById('trace').scrollIntoView({block:'start'})}}
+function fromHash(){const q=new URLSearchParams(location.hash.slice(1));const p=nd(q.get('trace')),f=+nd(q.get('file'));if(p&&MV[p]){inp.value=p;show(p);document.getElementById('trace').scrollIntoView({block:'start'})}else if(f&&D[f-1]){openView(f-1,'preview')}}
 window.addEventListener('hashchange',fromHash);fromHash();
 })();
 </script></body></html>

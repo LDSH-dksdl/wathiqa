@@ -3,6 +3,7 @@
 </style><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Noto+Kufi+Arabic:wght@600;700;800&display=swap"><style>
 body{font-family:'IBM Plex Sans Arabic',Tahoma,Arial,sans-serif;--teal:#0b4f5c;--ink:#10262c}
 h1,h2,.wq-brand b,.wq-builder{font-family:'Noto Kufi Arabic','IBM Plex Sans Arabic',Tahoma,sans-serif}
+.wq-hit{outline:3px solid #e2794b;outline-offset:3px;border-radius:8px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 .wq-top{background:#0b3a44;color:#fff;display:flex;flex-wrap:wrap;gap:12px 28px;align-items:center;justify-content:space-between;padding:14px max(20px,calc(50% - 640px));border-bottom:1px solid rgba(230,184,74,.2)}
 .wq-brand{display:flex;align-items:center;gap:10px;color:#fff;text-decoration:none}.wq-brand span{display:flex;flex-direction:column;line-height:1.4}.wq-brand small{color:#9fc5cb;font-size:12px}
@@ -122,7 +123,7 @@ const q=(a,b)=>{const[x1,y1]=POS[a],[x2,y2]=POS[b];return `M${x1|0} ${y1|0}Q${(3
 const o=(v,t)=>`<option value="${esc(v)}">${esc(t)}</option>`;
 hA.innerHTML=o('','اختر موقعك')+groups.map(g=>`<optgroup label="${esc(g[0])}">${g[1].map(k=>o(k,actors[k].label)).join('')}</optgroup>`).join('')+`<optgroup label="صفة أمارسها">${functions.map(k=>o(k,actors[k].label)).join('')}</optgroup>`;
 hP.innerHTML=o('','اختر حياة إنسان')+Object.entries(paths).map(([k,p])=>o(k,p.title)).join('');
-function groupOf(k){for(let i=0;i<groups.length;i++)if(groups[i][1].includes(k))return String(i);return functions.includes(k)?'functionsOnly':''}
+function groupOf(k){if(k==='HEALTH'||k==='SOC')return 'kifaya';for(let i=0;i<groups.length;i++)if(groups[i][1].includes(k))return String(i);return functions.includes(k)?'functionsOnly':''}
 function setActor(k){const g=groupOf(k);if(!g)return;$('group').value=g;updateGroup();$('actor').value=k;updateActor()}
 function setPath(p){$('path').value=p;updatePath()}
 function paint(){
@@ -145,8 +146,9 @@ document.addEventListener('change',ev=>{if(ev.target.matches('[data-function]'))
 SVG.addEventListener('click',ev=>{const c=ev.target.closest('circle[data-c]');if(!c)return;const code=c.dataset.c;openMove(code,!$('actor').value||!actorMatches(code).length)});
 const _open=openMove;openMove=function(code,ref){_open(code,ref);paint();try{history.replaceState(null,'','#move='+encodeURIComponent(code))}catch(_){}};
 const _render=renderMove;renderMove=function(){_render();const c=selected,card=$('card');if(c&&moves[c]&&!card.querySelector('.trace-link'))card.insertAdjacentHTML('beforeend',`<p class="trace-link"><a href="../development/#trace=${encodeURIComponent(c)}">من أين جاءت هذه الحركة؟ تتبّع بناءها في سجل بناء المشروع ←</a></p>`)};
-const nd=v=>String(v==null?'':v).replace(/[٠-٩۰-۹]/g,d=>String(d.charCodeAt(0)-(d>='۰'?1776:1632)));function fromHash(){const h=new URLSearchParams(location.hash.slice(1));const p=nd(h.get('path')),a=h.get('actor'),m=nd(h.get('move'));if(p&&paths[p])setPath(p);if(a&&actors[a])setActor(a);if(m&&moves[m])openMove(m,!$('actor').value||!actorMatches(m).length);paint()}
-window.addEventListener('hashchange',()=>{if(/^#(move|path|actor)=/.test(location.hash))fromHash()});
+const nd=v=>String(v==null?'':v).replace(/[٠-٩۰-۹]/g,d=>String(d.charCodeAt(0)-(d>='۰'?1776:1632)));function focusItem(boxId,code){const box=$(boxId);if(!box)return false;const r=[...box.querySelectorAll('summary .ref')].find(e=>e.textContent.trim()===code);if(!r)return false;const d=r.closest('details');for(let p=box.closest('details');p;p=p.parentElement&&p.parentElement.closest('details'))p.open=true;d.open=true;d.scrollIntoView({block:'start'});document.querySelectorAll('.wq-hit').forEach(x=>x.classList.remove('wq-hit'));d.classList.add('wq-hit');setTimeout(()=>d.classList.remove('wq-hit'),3000);return true}
+function fromHash(){const h=new URLSearchParams(location.hash.slice(1));const p=nd(h.get('path')),a=h.get('actor'),m=nd(h.get('move')),w=nd(h.get('work')),tl=nd(h.get('tool'));if(p&&paths[p])setPath(p);if(a&&actors[a])setActor(a);if(m&&moves[m])openMove(m,!$('actor').value||!actorMatches(m).length);paint();if(w&&works[w])focusItem('workIndex',w);if(tl&&templates[tl])focusItem('toolIndex',tl)}
+window.addEventListener('hashchange',()=>{if(/^#(move|path|actor|work|tool)=/.test(location.hash))fromHash()});
 fromHash();
 })();
 </script></body></html>
