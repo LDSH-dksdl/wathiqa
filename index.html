@@ -1378,7 +1378,7 @@ button.vw-brand{background:none;border:0;padding:0;cursor:pointer;text-align:rig
   document.getElementById('tour-end').addEventListener('click',close);
   window.openTour=open;
   var seen=false;try{seen=!!localStorage.getItem('tour-v1')}catch(e){}
-  if(!seen)open();
+  if(!seen && (!location.hash || location.hash === '#home'))open();
 })();
 </script>
 <style>
@@ -1455,12 +1455,13 @@ body.ai-open #ai-tools{display:none}
  <div id="ai-gate" class="ai-gate" hidden>
   <p><b>هذا المساعد لمن عنده رمز دعوة.</b></p>
   <p class="ai-note">يقرأ معك الوثيقة، ويجيب عن أسئلتك منها، ويكمل الحوار معك. اكتب الرمز الذي أعطاك إياه صاحب الفكرة.</p>
-  <input id="ai-code" type="text" inputmode="latin" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="الرمز" aria-label="رمز الدعوة">
+  <p class="ai-note">قد يُسترجع سجل المحادثة برمز الدعوة نفسه. استخدم رمزًا فرديًا وتجنّب المعلومات الشخصية والسرية.</p>
+  <input id="ai-code" type="password" inputmode="latin" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="الرمز" aria-label="رمز الدعوة">
   <button type="button" class="ai-go" id="ai-enter">دخول</button>
   <p class="ai-note" id="ai-gerr" role="alert"></p>
  </div>
  <div id="ai-chat" style="display:none;flex:1;min-height:0;flex-direction:column">
-  <div class="ai-where" id="ai-where"><span id="ai-wt"></span><button type="button" id="ai-spk" hidden></button></div>
+  <div class="ai-where" id="ai-where"><span id="ai-wt"></span><button type="button" id="reading-logout">تسجيل الخروج</button><button type="button" id="ai-spk" hidden></button></div>
   <div id="ai-convs" class="ai-convs" hidden></div><div class="ai-body" id="ai-body" aria-live="polite"></div>
   <form class="ai-f" id="ai-form"><textarea id="ai-q" rows="1" placeholder="اكتب سؤالك أو تكلّم" aria-label="سؤالك"></textarea><button type="button" class="ai-ic" id="ai-mic" hidden aria-label="إملاء بالصوت" title="إملاء بالصوت"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button><button type="button" class="ai-ic" id="ai-wave" hidden aria-label="محاورة صوتية" title="محاورة صوتية"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 10v4M8 6v12M12 3v18M16 7v10M20 10v4"/></svg></button><button type="submit" id="ai-send">أرسل</button></form>
  </div>
@@ -1484,7 +1485,12 @@ var fab=$('#ai-fab'),panel=$('#ai'),gate=$('#ai-gate'),chat=$('#ai-chat'),body=$
 var mic=$('#ai-mic'),wave=$('#ai-wave'),spk=$('#ai-spk'),wt=$('#ai-wt');
 fab.hidden=false;if($("#ai-tools"))$("#ai-tools").hidden=false;
 var code='',hist=[],busy=false,idx=null,ctl=null,histLoaded=false;
-try{code=localStorage.getItem('ai-code')||''}catch(e){}
+try { localStorage.removeItem('ai-code'); } catch (e) {}
+try { code = sessionStorage.getItem('wathiqa-reading-code') || ''; } catch (e) {}
+document.getElementById('reading-logout').addEventListener('click', function () {
+  try { sessionStorage.removeItem('wathiqa-reading-code'); } catch (e) {}
+  location.reload();
+});
 
 /* ——— فهرس الوثيقة للبحث الداخلي ——— */
 function norm(s){return String(s).replace(/[ً-ْـ]/g,'').replace(/[إأآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه')}
@@ -1670,7 +1676,7 @@ $('#fb-send').addEventListener('click',function(){
   fbMsg.textContent='جارٍ الإرسال…';
   post({code:code,fb:true,text:t}).then(function(r){return r.json().catch(function(){return {}})}).then(function(j){
     if(j&&j.ok){fbText.value='';fbMsg.textContent='شكرًا، وصلت فكرتك.';setTimeout(function(){fbBox.hidden=true},1200)}
-    else if(j&&j.error==='code'){code='';try{localStorage.removeItem('ai-code')}catch(e){};fbMsg.textContent='الرمز لم يعد صالحًا، أدخله من جديد في المساعد.'}
+    else if(j&&j.error==='code'){code='';try{sessionStorage.removeItem('wathiqa-reading-code')}catch(e){};fbMsg.textContent='الرمز لم يعد صالحًا، أدخله من جديد في المساعد.'}
     else fbMsg.textContent='تعذّر الإرسال، حاول مرة أخرى.';
   }).catch(function(){fbMsg.textContent='تعذّر الاتصال، حاول لاحقًا.'});
 });
@@ -1698,7 +1704,7 @@ function post(payload,signal){
 function enter(){
   var c=codeIn.value.trim();if(!c)return;gerr.textContent='جارٍ التحقق…';
   post({check:true,code:c}).then(function(r){return r.json().catch(function(){return {}})}).then(function(j){
-    if(j&&j.ok){code=c;try{localStorage.setItem('ai-code',c)}catch(e){}gerr.textContent='';showChat()}
+    if(j&&j.ok){code=c;try{sessionStorage.setItem('wathiqa-reading-code',c)}catch(e){}codeIn.value='';gerr.textContent='';showChat()}
     else gerr.textContent=(j&&j.error==='off')?'هذا الرمز موقوف.':'الرمز غير صحيح. تأكد منه أو اطلب رمزًا من صاحب الفكرة.';
   }).catch(function(){gerr.textContent='تعذّر الاتصال. تأكد من الشبكة وحاول مرة أخرى.'});
 }
@@ -1750,7 +1756,7 @@ function ask(text,viaVoice){
   }).catch(function(j){
     if(j&&j.name==='AbortError')return;
     var m='تعذّر الاتصال بالمساعد الآن. حاول بعد قليل.';
-    if(j&&j.error==='code'){m='الرمز لم يعد صالحًا.';try{localStorage.removeItem('ai-code')}catch(e){}code='';setTimeout(showGate,900)}
+    if(j&&j.error==='code'){m='الرمز لم يعد صالحًا.';try{sessionStorage.removeItem('wathiqa-reading-code')}catch(e){}code='';setTimeout(showGate,900)}
     else if(j&&j.error==='cap'){m='بلغتَ حدّ الأسئلة لهذا اليوم. تعود غدًا بإذن الله.'}
     else if(j&&j.error==='busy'){m='المساعد مشغول الآن. حاول بعد دقيقة.'}
     ab.className='ai-m ai-err';ab.textContent=m;
