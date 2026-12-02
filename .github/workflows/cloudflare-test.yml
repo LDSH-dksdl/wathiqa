@@ -1,0 +1,39 @@
+name: Cloudflare test worker (manual)
+on:
+  workflow_dispatch:
+    inputs:
+      deploy:
+        description: "Deploy approved test worker (false = dry run)"
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: wathiqa-test-worker
+  cancel-in-progress: false
+jobs:
+  test-worker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: cloudflare-test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Validate approved test configuration
+        run: |
+          test -f cloudflare-test/worker.mjs
+          node --check cloudflare-test/worker.mjs
+          node -e 'const c=require("./cloudflare-test/wrangler.json"); if(c.name!=="wathiqa-assistant-test" || c.main!=="worker.mjs" || c.routes || c.route || c.env || c.triggers || c.assets || c.build) process.exit(1)'
+      - name: Dry run
+        run: npx --yes wrangler@4.170.0 deploy --dry-run --config cloudflare-test/wrangler.json --name wathiqa-assistant-test
+      - name: Deploy test only
+        if: ${{ inputs.deploy == true }}
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          test -n "$CLOUDFLARE_API_TOKEN"
+          test -n "$CLOUDFLARE_ACCOUNT_ID"
+          npx --yes wrangler@4.170.0 deploy --config cloudflare-test/wrangler.json --name wathiqa-assistant-test --keep-vars
