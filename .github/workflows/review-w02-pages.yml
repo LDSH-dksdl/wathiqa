@@ -1,0 +1,90 @@
+name: Review W02 download integrity (no deploy)
+
+on:
+  push:
+    branches: [review/w02-preserve-downloads-2026-12-02]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: candidate
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: abd7e85e9f087065f824857ce2dc31cca69f8ca8
+          path: reference
+          persist-credentials: false
+      - name: Build current Pages baseline
+        uses: actions/jekyll-build-pages@v1.0.13
+        with:
+          source: ./reference
+          destination: ./built-reference
+      - name: Build review candidate
+        uses: actions/jekyll-build-pages@v1.0.13
+        with:
+          source: ./candidate
+          destination: ./built-candidate
+      - name: Verify the two downloads and compare the entire site
+        run: |
+          python3 - <<'PY'
+          from hashlib import sha256
+          from pathlib import Path
+          from subprocess import check_output
+
+          downloads = {
+              f"development/downloads/source-{number}.txt"
+              for number in ("07", "24")
+          }
+          reference = Path("reference")
+          candidate = Path("candidate")
+          baseline = Path("built-reference")
+          proposed = Path("built-candidate")
+
+          def inventory(root):
+              return {p.relative_to(root).as_posix()
+                      for p in root.rglob("*") if p.is_file()}
+
+          before = inventory(baseline)
+          after = inventory(proposed)
+          if before != after:
+              raise SystemExit(f"Unexpected path differences: {sorted(before ^ after)}")
+          for path in sorted(before - downloads):
+              if (baseline / path).read_bytes() != (proposed / path).read_bytes():
+                  raise SystemExit(f"Unrelated output changed: {path}")
+          print(f"Identical output for {len(before - downloads)} other site files.")
+
+          for path in sorted(downloads):
+              original = (reference / path).read_bytes()
+              include = candidate / "_includes" / "downloads" / Path(path).name
+              if original != include.read_bytes() or original != (proposed / path).read_bytes():
+                  raise SystemExit(f"Download bytes changed: {path}")
+              if original == (baseline / path).read_bytes():
+                  raise SystemExit(f"Baseline did not reproduce the missing header: {path}")
+              print(f"Exact original: {path} ({len(original)} bytes, SHA-256 {sha256(original).hexdigest()})")
+
+          # Compare the tracked public files as straight copies, as a local model
+          # of bypassing Jekyll. This job does not change the Pages configuration.
+          tracked = {
+              path for path in check_output(["git", "-C", str(reference), "ls-files", "-z"])
+              .decode().split("\0")
+              if path and not path.startswith(".github/")
+          }
+          direct_added = tracked - before
+          direct_missing = before - tracked
+          direct_changed = {
+              path for path in tracked & before
+              if (reference / path).read_bytes() != (baseline / path).read_bytes()
+          }
+          for label, paths in (("added", direct_added), ("missing", direct_missing),
+                               ("different bytes", direct_changed)):
+              print(f"Static-copy comparison, {label}: {len(paths)}")
+              for path in sorted(paths):
+                  print(f"  {path}")
+          PY
