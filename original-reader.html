@@ -1,4 +1,6 @@
 <!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex"><title>الوثيقة الجامعة</title><meta name="description" content="الوثيقة الجامعة لمشروع تطوير الأنظمة الحية والتناغم المجتمعي، بخمسة مسارات للقراءة."><meta property="og:type" content="website"><meta property="og:locale" content="ar_AR"><meta property="og:title" content="الوثيقة الجامعة"><meta property="og:description" content="الوثيقة الجامعة لمشروع تطوير الأنظمة الحية والتناغم المجتمعي، بخمسة مسارات للقراءة."><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<style>body.ai-open #wq-legacy-notice {display:none}
+#wq-legacy-notice > a {display:inline-block;line-height:1.6}</style>
 <aside id="wq-legacy-notice" lang="ar" dir="rtl" style="position:fixed;top:0;left:0;right:0;z-index:2147483640;padding:8px 12px;background:#fff9e9;color:#29251d;border-bottom:1px solid #886d34;font:14px/1.6 system-ui,sans-serif;text-align:center;box-sizing:border-box"><strong>واجهة المساعد الأصلية (الإصدار السابق)</strong> — هذه الصفحة ليست النص المحدّث R17. قد تحفظ الخدمة السابقة المحادثات وتسترجعها برمز الدعوة؛ لا تدخل معلومات شخصية أو سرية. <a href="index.html" style="color:#155578;text-decoration:underline">العودة إلى الوثيقة المحدثة</a> <button type="button" onclick="this.parentElement.hidden=true" style="font:inherit">إخفاء التنبيه</button></aside>
 
 
@@ -1457,15 +1459,16 @@ body.ai-open #ai-tools{display:none}
  <div id="ai-gate" class="ai-gate" hidden>
   <p><b>هذا المساعد لمن عنده رمز دعوة.</b></p>
   <p class="ai-note">يقرأ معك الوثيقة، ويجيب عن أسئلتك منها، ويكمل الحوار معك. اكتب الرمز الذي أعطاك إياه صاحب الفكرة.</p>
-  <p class="ai-note">قد يُسترجع سجل المحادثة برمز الدعوة نفسه. استخدم رمزًا فرديًا وتجنّب المعلومات الشخصية والسرية.</p>
+  <p class="ai-note">ترسل هذه الواجهة المحادثات إلى الخدمة السابقة للحفظ تلقائيًا، وقد يسترجعها من يستخدم رمز الدعوة نفسه. استخدم رمزًا فرديًا وتجنّب المعلومات الشخصية والسرية. <a href="privacy/#legacy-reader">خصوصية المساعد الأصلي</a></p>
   <input id="ai-code" type="password" inputmode="latin" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="الرمز" aria-label="رمز الدعوة">
   <button type="button" class="ai-go" id="ai-enter">دخول</button>
   <p class="ai-note" id="ai-gerr" role="alert"></p>
  </div>
  <div id="ai-chat" style="display:none;flex:1;min-height:0;flex-direction:column">
-  <div class="ai-where" id="ai-where"><span id="ai-wt"></span><button type="button" id="reading-logout">تسجيل الخروج</button><button type="button" id="ai-spk" hidden></button></div>
+  <p class="ai-note" id="legacy-voice-notice">قد يستخدم الإملاء والقراءة الصوتية خدمة المتصفح الخارجية. <a href="privacy/#legacy-reader">التفاصيل</a></p>
+  <div class="ai-where" id="ai-where"><span id="ai-wt"></span><button type="button" id="reading-logout">تسجيل الخروج</button><button type="button" id="ai-spk" aria-describedby="legacy-voice-notice" hidden></button></div>
   <div id="ai-convs" class="ai-convs" hidden></div><div class="ai-body" id="ai-body" aria-live="polite"></div>
-  <form class="ai-f" id="ai-form"><textarea id="ai-q" rows="1" placeholder="اكتب سؤالك أو تكلّم" aria-label="سؤالك"></textarea><button type="button" class="ai-ic" id="ai-mic" hidden aria-label="إملاء بالصوت" title="إملاء بالصوت"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button><button type="button" class="ai-ic" id="ai-wave" hidden aria-label="محاورة صوتية" title="محاورة صوتية"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 10v4M8 6v12M12 3v18M16 7v10M20 10v4"/></svg></button><button type="submit" id="ai-send">أرسل</button></form>
+  <form class="ai-f" id="ai-form"><textarea id="ai-q" rows="1" placeholder="اكتب سؤالك أو تكلّم" aria-label="سؤالك"></textarea><button type="button" class="ai-ic" id="ai-mic" aria-describedby="legacy-voice-notice" hidden aria-label="إملاء بالصوت" title="إملاء بالصوت"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button><button type="button" class="ai-ic" id="ai-wave" aria-describedby="legacy-voice-notice" hidden aria-label="محاورة صوتية" title="محاورة صوتية"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 10v4M8 6v12M12 3v18M16 7v10M20 10v4"/></svg></button><button type="submit" id="ai-send">أرسل</button></form>
  </div>
 </aside>
 <script>
