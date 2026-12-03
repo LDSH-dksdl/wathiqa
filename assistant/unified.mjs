@@ -44,4 +44,11 @@ $('ai-gate').append(privacyLink());
 const chatPrivacy=el('div','لا تكتب معلومات شخصية أو سرية. ');chatPrivacy.className='wq-chat-privacy';chatPrivacy.append(privacyLink());$('ai-chat').insertBefore(chatPrivacy,$('ai-chat').firstChild);
 $('wq-local').append(el('p','البحث المحلي في فهرس عام تجريبي من 449 سجلًا: 106 صفحات مختارة من الوثيقة و319 بطاقة من الملحق و24 عنوانًا لملفات سجل البناء وأسماء أوراقه. لا يشمل صفوف السجل أو المسودات أو الصفحتين 98 و118 أو أي فهرس خاص. الصفحات غير المفهرسة تُقرأ مباشرة من الوثيقة. لا يُرسل السؤال إلى الخادم أو نموذج الذكاء الاصطناعي.'));
 const alternatives=el('p','للقراءة والتصفح المباشر: ');for(const [label,path] of [['الملحق','../annex/'],['سجل البناء','../development/'],['فهرس الروابط','../references/'],['بحث إضافات R17 (مراجعة غير معتمدة)','../r17-review.html#r17-search']]){const a=el('a',label);a.href=new URL(path,base).href;alternatives.append(a,document.createTextNode(' · '));}$('wq-local').append(alternatives);
+// The separately labelled prior interface is reached only by an explicit navigation.
+const legacyEntry=el('p','للانتقال الاختياري إلى الخدمة السابقة (ليست جزءًا من بحث R17): ');
+const legacyLink=el('a','المساعد الأصلي — واجهة الإصدار السابق');
+legacyLink.id='wq-original-reader';legacyLink.href=new URL('../original-reader.html',base).href;
+legacyEntry.append(legacyLink,document.createTextNode(' · قد تحفظ الخدمة السابقة المحادثات وتسترجعها برمز الدعوة. لا تكتب معلومات شخصية أو سرية.'));
+$('wq-local').append(legacyEntry);
+
 const script=document.createElement('script');script.src=new URL('shared-engine.js',base).href;document.body.append(script);
