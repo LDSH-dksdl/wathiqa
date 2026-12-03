@@ -1,0 +1,69 @@
+name: W26 exact author controls review branch only
+on:
+  push:
+    branches: [review/w26-author-controls-tooling-2026-12-04]
+    paths: ['.github/workflows/w26-author-controls-once.yml']
+permissions:
+  contents: write
+jobs:
+  prepare:
+    if: github.repository == 'LDSH-dksdl/wathiqa' && github.ref == 'refs/heads/review/w26-author-controls-tooling-2026-12-04'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 1b922f4bb6c8f1d6e2c7cdbaf6da9c19ce0f7bf1
+          fetch-depth: 1
+      - name: Apply exact locally tested delta and create review branch, never main
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = 1b922f4bb6c8f1d6e2c7cdbaf6da9c19ce0f7bf1
+          test "$(git hash-object index.html)" = 300acfe8746ce737950eaafebdb2f0ab0d34fdfb
+          python3 - <<'PY'
+          import re,hashlib
+          from pathlib import Path
+          p=Path('index.html'); raw=p.read_bytes()
+          s=original=raw.decode('utf-8')
+          def once(a,b):
+              global s
+              assert s.count(a)==1,a[:100]
+              s=s.replace(a,b,1)
+          tpl=re.compile(r'<template\b[^>]*\bid="tpl-(end|ip)"[^>]*>[\s\S]*?</template>')
+          nav=re.compile(r'<nav class="cover-project-access"[^>]*>[\s\S]*?</nav>')
+          before=list(tpl.finditer(s));assert len(before)==2
+          for t in before:
+              assert len(nav.findall(t[0]))==1
+              once(t[0],nav.sub('',t[0]))
+          once('class="vw-btn nav-annex"','class="vw-btn"')
+          pair=re.compile(r'(<a class="vw-btn" href="https://drive\.google\.com/drive/folders/[^"]+" target="_blank" rel="noopener">ملفات المشروع</a>)(\s*)(<a class="vw-btn" href="development/index\.html" target="_blank" rel="noopener">سجل بناء المشروع</a>)')
+          m=list(pair.finditer(s));assert len(m)==1;m=m[0]
+          once(m[0],m[3]+m[2]+m[1])
+          opts=re.compile(r'<div class="vw-opts" hidden>(\s*<span>الملاحق:</span>\s*<div class="vw-seg"[^>]*>[\s\S]*?</div>)(\s*<button type="button" class="vw-btn vw-toc" data-toc="1">الفهرس</button>\s*</div>)')
+          m=list(opts.finditer(s));assert len(m)==1;m=m[0]
+          once(m[0],'<div class="vw-opts" hidden>'+m[2])
+          once('<main class="vw-stage"><div id="pages"','<main class="vw-stage">\n    <div class="vw-reading-order" hidden>'+m[1]+'\n    </div>\n    <div id="pages"')
+          once('.vw-seg { display: flex;','.vw-reading-order { display: flex; align-items: center; justify-content: center; gap: 6px; flex-wrap: wrap; margin: 0 auto 12px; }\n.vw-reading-order > span { font-size: 12.5px; font-weight: 700; color: var(--vw-ink); }\n@media print {.vw-reading-order{display:none!important;}}\n.vw-seg { display: flex;')
+          once("var meta = $('.vw-meta'), opts = $('.vw-opts'), pctBtn","var meta = $('.vw-meta'), opts = $('.vw-opts'), readingOrder = $('.vw-reading-order'), pctBtn")
+          once("opts.hidden = mode !== 'full';","opts.hidden = mode !== 'full';\n    readingOrder.hidden = mode !== 'full';")
+          scripts=lambda t: re.findall(r'<script\b[^>]*>[\s\S]*?</script>',t,re.I)
+          a,b=scripts(original),scripts(s)
+          assert len(a)==len(b)==5 and a[1:]==b[1:]
+          assert [nav.sub('',t[0]) for t in before]==[t[0] for t in tpl.finditer(s)]
+          assert original.count('data-o="')==s.count('data-o="')
+          data=s.encode('utf-8')
+          assert hashlib.sha256(data).hexdigest()=='dad4cd25634684b9ac2fab39288e955ebcf5b52ded6887ef22518e61a49d08ab'
+          p.write_bytes(data)
+          PY
+          test "$(git hash-object index.html)" = 973130be7c35248d3dd4ee6b4a0cbdf18c8c0a95
+          test "$(git diff --name-only)" = index.html
+          test "$(git ls-remote origin refs/heads/main | cut -f1)" = 1b922f4bb6c8f1d6e2c7cdbaf6da9c19ce0f7bf1
+          target=refs/heads/review/w26-author-controls-2026-12-04
+          test -z "$(git ls-remote origin "$target")"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- index.html
+          git commit -m 'Restore four author reading controls on published R17'
+          git push origin "HEAD:$target"
+          echo "Review-only commit $(git rev-parse HEAD); expected blob matched; no deployment"
