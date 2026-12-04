@@ -16,12 +16,13 @@ var $=function(s){return document.querySelector(s)};
 var fab=$('#ai-fab'),panel=$('#ai'),gate=$('#ai-gate'),chat=$('#ai-chat'),body=$('#ai-body'),form=$('#ai-form'),q=$('#ai-q'),send=$('#ai-send'),where=$('#ai-where'),codeIn=$('#ai-code'),gerr=$('#ai-gerr'),btnNew=$('#ai-new');
 var mic=$('#ai-mic'),wave=$('#ai-wave'),spk=$('#ai-spk'),wt=$('#ai-wt');
 fab.hidden=false;if($("#ai-tools"))$("#ai-tools").hidden=false;
+var historyStoreKey='wq-ai-tab-v2'+(window.WQ.toolScope?':'+window.WQ.toolScope:'');
 var verified=false,code='',hist=[],busy=false,idx=null,ctl=null,histLoaded=false;
 var questionGeneration=0,pendingNodes=null,retryUntil=0;
 function cancelQuestion(){questionGeneration++;if(ctl){try{ctl.abort()}catch(e){}}ctl=null;if(pendingNodes){pendingNodes.user.remove();pendingNodes.answer.remove();pendingNodes=null}busy=false;send.disabled=false;}
 // Keep the invitation only for the current tab; do not persist it on disk via localStorage.
-function forgetCode(){try{sessionStorage.removeItem('wq-ai-code');sessionStorage.removeItem('wq-ai-tab-v2');localStorage.removeItem('ai-code')}catch(e){}}
-try{if(window.WQ.live)code=sessionStorage.getItem('wq-ai-code')||'';localStorage.removeItem('ai-code');if(!window.WQ.live){sessionStorage.removeItem('wq-ai-code');sessionStorage.removeItem('wq-ai-tab-v2')}}catch(e){}
+function forgetCode(){try{sessionStorage.removeItem('wq-ai-code');for(const key of ['wq-ai-tab-v2','wq-ai-tab-v2:annex','wq-ai-tab-v2:development','wq-ai-tab-v2:books','wq-ai-tab-v2:explorer','wq-ai-tab-v2:observatory'])sessionStorage.removeItem(key);localStorage.removeItem('ai-code')}catch(e){}}
+try{if(window.WQ.live)code=sessionStorage.getItem('wq-ai-code')||'';localStorage.removeItem('ai-code');if(!window.WQ.live){sessionStorage.removeItem('wq-ai-code');sessionStorage.removeItem(historyStoreKey)}}catch(e){}
 
 /* ——— فهرس الوثيقة للبحث الداخلي ——— */
 function norm(s){return String(s).replace(/[ً-ْـ]/g,'').replace(/[إأآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه')}
@@ -133,7 +134,7 @@ function nid(){return Date.now().toString(36)+Math.random().toString(36).slice(2
 function cur(){for(var i=0;i<convs.length;i++)if(convs[i].id===curId)return convs[i];return null}
 function titleOf(c){if(c.title)return c.title;var f=(c.messages||[]).filter(function(m){return m.role==='user'})[0];return f?f.content.slice(0,40):'محادثة جديدة'}
 function fmtDate(t){try{return new Date(t).toLocaleDateString('ar',{day:'numeric',month:'short'})}catch(e){return ''}}
-function persist(){if(!code||!verified||!window.WQ.live)return;try{sessionStorage.setItem('wq-ai-tab-v2',JSON.stringify({version:window.WQ.version,curId:curId,convs:convs.slice(0,10)}))}catch(e){wt.textContent='تعذر حفظ جلسة التبويب؛ تبقى المحادثة في الصفحة الحالية فقط.'}}
+function persist(){if(!code||!verified||!window.WQ.live)return;try{sessionStorage.setItem(historyStoreKey,JSON.stringify({version:window.WQ.version,curId:curId,convs:convs.slice(0,10)}))}catch(e){wt.textContent='تعذر حفظ جلسة التبويب؛ تبقى المحادثة في الصفحة الحالية فقط.'}}
 function paintHist(){
   body.innerHTML='';
   if(!hist.length){bubble('ai-a','<p>أهلًا بك. اسألني عن المشروع ومصادره. أجيب من المقاطع المرجعية المتاحة.</p>');chips()}
@@ -153,7 +154,7 @@ function saveHist(){
   persist();
 }
 function loadHist(){
- histLoaded=true;try{var v=JSON.parse(sessionStorage.getItem('wq-ai-tab-v2')||'null');if(!v||v.version!==window.WQ.version||!Array.isArray(v.convs))return;
+ histLoaded=true;try{var v=JSON.parse(sessionStorage.getItem(historyStoreKey)||'null');if(!v||v.version!==window.WQ.version||!Array.isArray(v.convs))return;
  convs=v.convs.filter(function(c){return c&&typeof c.id==='string'&&Array.isArray(c.messages)&&c.messages.every(function(m){return m&&['user','assistant'].includes(m.role)&&typeof m.content==='string'})}).slice(0,10);
  curId=convs.some(function(c){return c.id===v.curId})?v.curId:null;hist=cur()?cur().messages.slice(-20):[];paintHist();showList(false);
  }catch(e){convs=[];curId=null;hist=[];}
@@ -234,7 +235,7 @@ if($('#fb-send'))$('#fb-send').addEventListener('click',function(){
 
 
 function post(payload,signal){
-  if(location.origin!=='http://127.0.0.1:8765'||!window.WQ.live||payload.hist||payload.save||(!payload.check&&!verified))return Promise.reject({error:'pending'});return fetch(URL_,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),signal:signal});
+  if((location.origin!=='http://127.0.0.1:8765'&&!(location.origin==='https://ldsh-dksdl.github.io'&&window.WQ.release===true))||!window.WQ.live||payload.hist||payload.save||(!payload.check&&!verified))return Promise.reject({error:'pending'});if(window.WQ.toolScope){if(payload.fb)return Promise.reject({error:'pending'});payload={...payload,protocol:2,version:window.WQ.version,toolScope:window.WQ.toolScope};delete payload.refs;delete payload.where;}return fetch(URL_,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),signal:signal,credentials:'omit',cache:'no-store',redirect:'error'});
 }
 var authGeneration=0;
 function verify(c,stored){
@@ -243,7 +244,7 @@ function verify(c,stored){
  post({check:true,code:c}).then(function(r){return r.json()}).then(function(j){
  if(attempt!==authGeneration)return;
  if(j&&j.role==='admin'){logoutBtn.click();gerr.textContent='رمز الإدارة غير مخصص لواجهة القارئ.';return;}
- if(j.ok&&j.protocol===2&&j.version===window.WQ.version&&j.historyMode==='tab'){if(code!==c){forgetCode();convs=[];curId=null;hist=[];histLoaded=false;body.replaceChildren()}verified=true;code=c;try{sessionStorage.setItem('wq-ai-code',c);localStorage.removeItem('ai-code')}catch(e){};codeIn.value='';gerr.textContent='';showChat();window.WQ.fold(true)}
+ if(j.ok&&j.protocol===2&&j.version===window.WQ.version&&j.historyMode==='tab'&&(!window.WQ.toolScope||j.toolScope===window.WQ.toolScope)){if(code!==c){forgetCode();convs=[];curId=null;hist=[];histLoaded=false;body.replaceChildren()}verified=true;code=c;try{sessionStorage.setItem('wq-ai-code',c);localStorage.removeItem('ai-code')}catch(e){};codeIn.value='';gerr.textContent='';showChat();window.WQ.fold(true)}
  else {gerr.textContent=j.ok?'المساعد والمصادر من إصدارين مختلفين؛ البحث المحلي متاح.':j.error==='off'?'هذا الرمز موقوف.':'تعذّر التحقق من الرمز.';{code='';forgetCode();hist=[];convs=[];curId=null;histLoaded=false;body.replaceChildren()}}
  }).catch(function(){if(attempt===authGeneration)gerr.textContent='تعذّر الاتصال. البحث في المصادر متاح دون رمز.'});
 }
@@ -271,7 +272,7 @@ function ask(text,viaVoice){
   var run=window.WQ.retrieve(text,hist).then(function(result){
     if(signal.aborted)throw {name:'AbortError'};
     if(result.status!=='found'){acc=result.message;ab.innerHTML=render(acc);return null;}
-    if(!Array.isArray(result.refs)||result.refs.length<1||result.refs.length>5||!result.refs.every(function(n){return Number.isInteger(n)&&n>=0&&n<=10271})||new Set(result.refs).size!==result.refs.length)throw {error:'unverified'};
+    if(!window.WQ.toolScope&&(!Array.isArray(result.refs)||result.refs.length<1||result.refs.length>5||!result.refs.every(function(n){return Number.isInteger(n)&&n>=0&&n<=10271})||new Set(result.refs).size!==result.refs.length))throw {error:'unverified'};
     var remaining=4000;msgs=msgs.slice().reverse().map(function(m){var c=Array.from(m.content).slice(0,Math.min(2500,remaining)).join('');remaining-=Array.from(c).length;return {role:m.role,content:c}}).filter(function(m){return m.content.trim()}).reverse();
     return post({code:code,messages:msgs,protocol:2,version:window.WQ.version,refs:result.refs,where:window.WQ.where()},signal);
   }).then(function(r){if(!r)return;

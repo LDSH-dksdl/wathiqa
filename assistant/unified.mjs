@@ -5,7 +5,12 @@ const scope=document.querySelector('[data-wq-unified]')?.dataset.wqUnified||'doc
 const questions={document:['ما الفكرة الأساسية للمشروع؟','ما الخطوة التالية للمشروع؟','كيف تتحرك الحزم السبع؟','هل جُرّب المشروع ميدانيًا؟'],map:['كيف يتغير الواقع؟','كيف نعرف أن التغيير حدث؟','ما علاقة القدرات بالحركات؟','هل جُرّب بالميدان؟'],guide:['كيف أقرأ المشروع؟','ما الفرق بين الملحق والسجل؟','ما الخطوة التالية؟','هل جُرّب بالميدان؟'],annex:['أنا معلم، ما الذي أستطيع فعله في صفي؟','ما نصيب الأسرة في مسار الطفل؟','ما علامة التحرك وقياس ش12؟','هل جُرّب بالميدان؟'],development:['كيف بُني المشروع؟','تتبع ش12 من المصدر','اختبار ترابط الحركات وكفايتها','ما الذي تغير في السجل التنفيذي؟']};
 const titles={document:'الوثيقة الجامعة',map:'الخريطة التفاعلية',guide:'دليل القراءة',annex:'الملحق التنفيذي',development:'سجل بناء المشروع'};
 const config=await fetch(new URL('config.json',base),{cache:'no-store'}).then(r=>{if(!r.ok)throw Error('config');return r.json()}).catch(()=>({live:false,version:''}));
-const live=false; // Review-only: public retrieval never substitutes for the private Worker contract.
+const toolScope=({annex:'annex',development:'development',books:'books',explorer:'explorer',observatory:'observatory'})[scope]||null;
+// Isolated preview only; release origin requires separate accepted configuration.
+const preview=location.origin==='http://127.0.0.1:8765'&&config.scopedPreview===true;
+const release=location.origin==='https://ldsh-dksdl.github.io'&&location.pathname.startsWith('/wathiqa/')&&config.scopedRelease===true&&config.endpoint==='https://wathiqa-assistant-test.dbyan5919.workers.dev/';
+const live=!!toolScope&&config.live===true&&(preview||release);
+questions.books=['ما الكتب الثلاثة؟','ما عدد صفحات الملحق؟','أين سجل المراجعة؟'];questions.explorer=['أين أجد حركة ش12؟','كيف أصل إلى الأدوات؟','أين أجد مصادر المشروع؟'];titles.books='مكتبة الكتب';titles.explorer='مستكشف الوثيقة';questions.observatory=['كيف أستكشف العلاقات بين الحركات؟','ما ضوابط الأدوات؟','هل ثبت الأثر الميداني؟'];titles.observatory='مرصد التطوير';
 // Public search has its own IDs and must never be treated as private Worker positions.
 let publicLoading;
 function loadPublic(){return publicLoading??=fetch(new URL('public-catalog-index.json',base),{cache:'no-cache'}).then(r=>{if(!r.ok)throw Error('public index');return r.arrayBuffer()}).then(bytes=>verifyPublicCatalog(bytes)).then(adaptCatalog).catch(e=>{publicLoading=null;throw e;});}
@@ -14,9 +19,11 @@ function pageNumber(p){if(!p)return '';const footer=p.querySelector('footer');re
 function where(){const p=visiblePage(),n=pageNumber(p),h=(p?.querySelector('h1,h2,h3')?.textContent||p?.querySelector('.loc2 b')?.textContent||'').trim();return titles[scope]+(n?' — ص '+n:'')+(h?' — '+h.slice(0,65):'');}
 function fold(hide){$('wq-local').hidden=hide;$('wq-search-toggle').setAttribute('aria-expanded',String(!hide));}
 // Live/private retrieval is intentionally unavailable until Barq supplies an approved server-side contract.
-async function retrieve(){throw Error('private retrieval not connected');}
-const referenceHref=()=>null;
-window.WQ={live,referenceHref,version:config.version,questions:questions[scope],where,fold,retrieve};
+let publicData;
+async function retrieve(){if(!live)throw Error('scoped retrieval disabled');publicData=await loadPublic();return {status:'found'};}
+const bookLinks={'book-document':'../wathiqa.pdf','book-annex':'../books/executive-annex.pdf','book-development':'../books/project-build-record.pdf'};
+const referenceHref=id=>scope==='observatory'&&/^obs-(move|tool)-/.test(id)?new URL('../observatory/',base).href:Object.hasOwn(bookLinks,id)?new URL(bookLinks[id],base).href:publicData?.records.some(r=>r.id===id)?linkFor(publicData.records.find(r=>r.id===id),publicData.ids,publicData.links):null;
+window.WQ={live,toolScope,release,referenceHref,version:config.version,questions:questions[scope],where,fold,retrieve};
 function el(tag,txt){let e=document.createElement(tag);e.textContent=txt;return e;}
 function linkFor(r,ids,links){
  if(Object.hasOwn(links||{},r.id)){const u=new URL(links[r.id],new URL('../',base));if(u.origin===base.origin&&u.pathname.startsWith(new URL('../',base).pathname))return u.href;}const key=r.id.split(':')[0];const local=(page,params)=>new URL('../'+page+'/#'+new URLSearchParams(params),base).href;
@@ -39,7 +46,7 @@ else{ $('ai-code').disabled=false;$('ai-enter').disabled=false;fold(true);}
 // Privacy information is available before entering an invitation and while chatting.
 const privacyURL=new URL('../privacy/',base).href;
 const privacyLink=()=>{const a=el('a','الخصوصية وحفظ المحادثات');a.href=privacyURL;a.target='_blank';a.rel='noopener noreferrer';a.className='wq-privacy-link';return a;};
-if (live) $('ai-gate').append(el('p','استخدم رمزًا تجريبيًا فرديًا. المحادثات في جلسة التبويب فقط، وتمسح عند تسجيل الخروج.'));
+if (live) $('ai-gate').append(el('p','استخدم رمزًا تجريبيًا فرديًا. المحادثات في جلسة التبويب فقط، وتمسح عند تسجيل الخروج. يرسل السؤال وسياق الحوار إلى خدمة الذكاء الاصطناعي. لا تدخل معلومات شخصية أو سرية.'));
 $('ai-gate').append(privacyLink());
 const chatPrivacy=el('div','لا تكتب معلومات شخصية أو سرية. ');chatPrivacy.className='wq-chat-privacy';chatPrivacy.append(privacyLink());$('ai-chat').insertBefore(chatPrivacy,$('ai-chat').firstChild);
 $('wq-local').append(el('p','البحث المحلي في فهرس عام تجريبي من 449 سجلًا: 106 صفحات مختارة من الوثيقة و319 بطاقة من الملحق و24 عنوانًا لملفات سجل البناء وأسماء أوراقه. لا يشمل صفوف السجل أو المسودات أو الصفحتين 98 و118 أو أي فهرس خاص. الصفحات غير المفهرسة تُقرأ مباشرة من الوثيقة. لا يُرسل السؤال إلى الخادم أو نموذج الذكاء الاصطناعي.'));
