@@ -1,0 +1,28 @@
+name: BARQ task intake
+on:
+  push:
+    branches: ['barq/engine-v1']
+    paths: ['barq-inbox/task.json']
+permissions:
+  contents: read
+jobs:
+  task:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Execute bounded task
+        run: |
+          set +e
+          python tools/barq_protocol.py < barq-inbox/task.json > "$RUNNER_TEMP/barq-report.txt"
+          status=$?
+          set -e
+          test "$(wc -c < "$RUNNER_TEMP/barq-report.txt")" -le 4096
+          cat "$RUNNER_TEMP/barq-report.txt"
+          cat "$RUNNER_TEMP/barq-report.txt" >> "$GITHUB_STEP_SUMMARY"
+          exit "$status"
+      - name: Check no tracked changes
+        if: always()
+        run: git diff --exit-code
