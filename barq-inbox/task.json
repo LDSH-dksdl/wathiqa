@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "task_id": "intake-pilot-001",
+  "operation": "inspect_link",
+  "path": "index.html",
+  "label": "مرصد التطوير",
+  "href": "observatory/"
+}
