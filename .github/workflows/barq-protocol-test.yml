@@ -1,0 +1,23 @@
+name: Barq protocol test
+on:
+  push:
+    branches: ['barq/engine-v1']
+    paths: ['tools/barq_protocol.py', 'tools/test_barq_protocol.py', '.github/workflows/barq-protocol-test.yml']
+permissions:
+  contents: read
+jobs:
+  protocol:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python -m unittest discover -s tools -p 'test_barq_*.py' -v
+      - name: Inspect real file through protocol
+        run: |
+          echo '{"version":1,"task_id":"pilot-1","operation":"inspect_link","path":"index.html","label":"مرصد التطوير","href":"observatory/"}' | python tools/barq_protocol.py
+      - name: Preview replacement without writing
+        run: |
+          python -c 'import json,hashlib; from pathlib import Path; p=Path("index.html"); print(json.dumps(dict(version=1,task_id="preview-1",operation="candidate_replace",path=str(p),sha256=hashlib.sha256(p.read_bytes()).hexdigest(),old="href=\"observatory/\"",new="href=\"observatory/?preview=1\"")))' | python tools/barq_protocol.py
+      - run: git diff --exit-code
