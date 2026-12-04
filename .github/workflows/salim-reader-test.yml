@@ -1,0 +1,69 @@
+name: Isolated Salim reader integration test
+on:
+  push:
+    branches: [test/salim-reader-integration-2026-12-04]
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Test actual candidate in Chrome
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m http.server 8765 --bind 127.0.0.1 >/tmp/salim-http.log 2>&1 &
+          chromedriver --port=9515 --allowed-ips=127.0.0.1 >/tmp/salim-chrome.log 2>&1 &
+          python3 - <<'PY'
+          import json, time, urllib.request, re
+          def request(path, data=None, method=None):
+              req=urllib.request.Request('http://127.0.0.1:9515'+path, data=None if data is None else json.dumps(data).encode(), headers={'Content-Type':'application/json'},method=method)
+              with urllib.request.urlopen(req,timeout=45) as r: return json.load(r)['value']
+          for i in range(40):
+              try: request('/status'); break
+              except Exception: time.sleep(.25)
+          session=request('/session',{'capabilities':{'alwaysMatch':{'browserName':'chrome','goog:chromeOptions':{'args':['--headless=new','--no-sandbox','--disable-dev-shm-usage','--disable-background-networking','--no-proxy-server','--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost','--window-size=1280,900']}}}})['sessionId']
+          root='/session/'+session
+          def js(script,*args): return request(root+'/execute/sync',{'script':script,'args':list(args)})
+          def nav(path): request(root+'/url',{'url':'http://127.0.0.1:8765/'+path})
+          def wait(script,*args):
+              for i in range(60):
+                  if js(script,*args): return
+                  time.sleep(.1)
+              raise AssertionError('timeout: '+script+' '+str(args))
+          count=0
+          def check(condition,description):
+              global count
+              assert condition,description
+              count+=1
+              print('PASS',description,flush=True)
+          try:
+              nav('references/')
+              wait("return !!document.querySelector('a[href=\"../explore.html\"]')")
+              check(js("return document.querySelector('a[href=\"../explore.html\"]').textContent.includes('مداخل القراءة')"),'reference entry')
+              js("document.querySelector('a[href=\"../explore.html\"]').click()")
+              wait("return !!document.getElementById('reading-roles-title') && document.getElementById('actor').options.length>1")
+              check(js("return document.querySelectorAll('.role-grid details').length===5"),'five reader roles')
+              check(js("return document.getElementById('actor').options.length===47 && document.getElementById('path').options.length===8"),'all 46 actors and seven paths preserved')
+              for i in range(5):
+                  js("document.querySelectorAll('.role-grid summary')[arguments[0]].click()",i)
+                  check(js("return document.querySelectorAll('.role-grid details')[arguments[0]].open",i),'expand role '+str(i))
+              links=js("return Array.from(document.querySelectorAll('.role-grid a')).filter(a=>a.getAttribute('href').startsWith('explore.html#')).map(a=>a.getAttribute('href'))")
+              check(len(links)>8,'role filter links')
+              for link in links:
+                  key,val=link.split('#')[1].split('=',1)
+                  js("document.getElementById('q').value='temporary test'; document.getElementById('q').dispatchEvent(new Event('input',{bubbles:true})); Array.from(document.querySelectorAll('.role-grid a')).find(a=>a.getAttribute('href')===arguments[0]).click()",link)
+                  wait("return document.getElementById(arguments[0]).value===arguments[1] && document.getElementById('q').value===''",key,val)
+                  check(js("const d=window.SAMIA_DATA; const expected=arguments[0]==='actor'?d.actors[arguments[1]].moves.length:new Set([...d.paths[arguments[1]].main,...d.paths[arguments[1]].support]).size; return document.getElementById('status').textContent.startsWith(expected+' من ')",key,val),'filter '+link)
+              for width in [390,320]:
+                  request(root+'/goog/cdp/execute',{'cmd':'Emulation.setDeviceMetricsOverride','params':{'width':width,'height':844,'deviceScaleFactor':1,'mobile':True}})
+                  check(js("return document.documentElement.scrollWidth <= innerWidth+1"),'no horizontal overflow '+str(width))
+                  check(js("return Array.from(document.querySelectorAll('.role-grid summary')).every(x=>x.getBoundingClientRect().height>=44)"),'touch target '+str(width))
+              print('TOTAL',count,'PASS',flush=True)
+          finally:
+              request(root,method='DELETE')
+          PY
