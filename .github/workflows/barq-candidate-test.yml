@@ -1,0 +1,17 @@
+name: Barq candidate safety
+on:
+  push:
+    branches: ['barq/engine-v1']
+    paths: ['tools/barq_candidate.py', 'tools/test_barq_candidate.py', '.github/workflows/barq-candidate-test.yml']
+permissions:
+  contents: read
+jobs:
+  safety:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python -m unittest discover -s tools -p test_barq_candidate.py -v
+      - run: git diff --exit-code
