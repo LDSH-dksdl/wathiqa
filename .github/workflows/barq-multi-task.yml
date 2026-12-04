@@ -1,0 +1,71 @@
+name: BARQ independent tasks
+on:
+  push:
+    branches: ['barq/engine-v1']
+    paths: ['barq-inbox/tasks/*.json']
+permissions:
+  contents: read
+jobs:
+  dispatch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Process newly added tasks only
+        env:
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.sha }}
+        run: |
+          python - <<'PY'
+          import json, os, re, subprocess, sys
+          from pathlib import Path
+          before, after = os.environ["BEFORE"], os.environ["AFTER"]
+          if not all(re.fullmatch(r"[a-f0-9]{40}", x) for x in (before,after)):
+              raise SystemExit("invalid commit range")
+          changed = subprocess.check_output(["git","diff","--name-status","--no-renames","-z",before,after]).split(b"\0")
+          entries = [(changed[i].decode(),changed[i+1].decode()) for i in range(0,len(changed)-1,2)]
+          tasks = [(s,p) for s,p in entries if p.startswith("barq-inbox/tasks/")]
+          if not 1 <= len(tasks) <= 8:
+              raise SystemExit("invalid batch size")
+          reports = []
+          failed = False
+          for status, path in tasks:
+              if status != "A" or not re.fullmatch(r"barq-inbox/tasks/[A-Za-z0-9_-]{1,64}\.json",path):
+                  raise SystemExit("only new task files allowed")
+              p = Path(path)
+              if p.is_symlink() or p.stat().st_size > 16384:
+                  raise SystemExit("invalid task file")
+              raw = p.read_bytes()
+              try:
+                  sys.path.insert(0,"tools")
+                  from barq_protocol import parse_task
+                  task = parse_task(raw)
+                  if task["task_id"] != p.stem:
+                      raise ValueError("task identity mismatch")
+              except (ValueError, UnicodeError):
+                  reports.append({"task_id":p.stem,"pass":False,"error":"task_rejected"})
+                  failed = True
+                  continue
+              result = subprocess.run([sys.executable,"tools/barq_protocol.py"],input=raw,capture_output=True,timeout=60)
+              if len(result.stdout)>4096 or not result.stdout.startswith(b"BARQ_RESULT "):
+                  reports.append({"task_id":p.stem,"pass":False,"error":"invalid_report"})
+                  failed = True
+                  continue
+              report = json.loads(result.stdout[len(b"BARQ_RESULT "):])
+              report["task_id"] = p.stem
+              reports.append(report)
+              failed |= result.returncode != 0
+          output = json.dumps({"commit":after,"reports":reports},separators=(",",":"))
+          if len(output.encode()) > 8192:
+              raise SystemExit("batch report exceeds limit")
+          print("BARQ_BATCH "+output)
+          with open(os.environ["GITHUB_STEP_SUMMARY"],"a") as f:
+              f.write(output+"\n")
+          raise SystemExit(int(failed))
+          PY
+      - name: Verify no tracked changes
+        if: always()
+        run: git diff --exit-code
