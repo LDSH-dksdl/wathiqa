@@ -1,0 +1,28 @@
+name: Barq engine v1
+on:
+  push:
+    branches: ['barq/engine-v1']
+    paths: ['.github/workflows/barq-engine.yml', 'tools/barq_engine.py']
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify published link
+        run: python tools/barq_engine.py --path index.html --label 'مرصد التطوير' --href observatory/
+      - name: Verify old target rejected
+        run: |
+          set +e
+          python tools/barq_engine.py --path index.html --label 'مرصد التطوير' --href r17-review.html > result.txt
+          code=$?
+          set -e
+          test "$code" = 1
+          python -c 'import json; d=json.loads(open("result.txt").read().split("BARQ_RESULT ",1)[1]); assert d["matches"] == 0'
+          rm result.txt
+      - name: Verify no tracked changes
+        run: git diff --exit-code
