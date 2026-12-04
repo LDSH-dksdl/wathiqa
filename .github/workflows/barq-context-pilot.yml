@@ -1,0 +1,65 @@
+name: Context-safe link pilot
+on:
+  push:
+    branches: ['barq/context-safe-pilot']
+    paths: ['.github/workflows/barq-context-pilot.yml']
+permissions:
+  contents: write
+jobs:
+  pilot:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate and patch exactly one link
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import re, hashlib, os
+          from html.parser import HTMLParser
+          class Links(HTMLParser):
+              def __init__(self):
+                  super().__init__()
+                  self.current = None
+                  self.matches = []
+              def handle_starttag(self, tag, attrs):
+                  if tag == 'a':
+                      self.current = [self.get_starttag_text(), dict(attrs), []]
+              def handle_data(self, data):
+                  if self.current is not None:
+                      self.current[2].append(data)
+              def handle_endtag(self, tag):
+                  if tag == 'a' and self.current is not None:
+                      raw, attrs, parts = self.current
+                      label = ' '.join(''.join(parts).split())
+                      if attrs.get('href') == 'r17-review.html' and label == 'مرصد التطوير':
+                          self.matches.append(raw)
+                      self.current = None
+          p = Path('index.html')
+          before = p.read_bytes()
+          parser = Links()
+          parser.feed(before.decode('utf-8'))
+          if len(parser.matches) != 1:
+              raise SystemExit(f'Safe stop: expected one labeled anchor, found {len(parser.matches)}')
+          raw = parser.matches[0].encode('utf-8')
+          if before.count(raw) != 1:
+              raise SystemExit('Safe stop: anchor not unique')
+          changed, n = re.subn(rb"""(\bhref\s*=\s*["'])r17-review\.html(["'])""", rb'\g<1>observatory/\g<2>', raw, flags=re.I)
+          assert n == 1
+          after = before.replace(raw, changed, 1)
+          assert after.replace(changed, raw, 1) == before
+          assert Path('observatory/index.html').is_file(), 'Destination missing'
+          p.write_bytes(after)
+          print(f'PASS: one link changed; original bytes={len(before)}; new bytes={len(after)}')
+          print('SHA256 before:', hashlib.sha256(before).hexdigest())
+          print('SHA256 after:', hashlib.sha256(after).hexdigest())
+          with open(os.environ['GITHUB_STEP_SUMMARY'], 'a') as f:
+              f.write('PASS: one labeled link changed; all other bytes preserved.\n')
+          PY
+      - name: Save candidate on isolated branch
+        run: |
+          test "$(git diff --name-only)" = index.html
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- index.html
+          git commit -m "Point development observatory button directly to observatory"
+          git push origin HEAD:refs/heads/barq/context-safe-pilot
