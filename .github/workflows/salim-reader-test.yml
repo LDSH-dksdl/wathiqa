@@ -19,14 +19,23 @@ jobs:
           python3 -m http.server 8765 --bind 127.0.0.1 >/tmp/salim-http.log 2>&1 &
           chromedriver --port=9515 --allowed-ips=127.0.0.1 >/tmp/salim-chrome.log 2>&1 &
           python3 - <<'PY'
-          import json, time, urllib.request, re
+          import json, time, urllib.request, urllib.error, re
           def request(path, data=None, method=None):
               req=urllib.request.Request('http://127.0.0.1:9515'+path, data=None if data is None else json.dumps(data).encode(), headers={'Content-Type':'application/json'},method=method)
-              with urllib.request.urlopen(req,timeout=45) as r: return json.load(r)['value']
+              try:
+                  with urllib.request.urlopen(req,timeout=45) as r: return json.load(r)['value']
+              except urllib.error.HTTPError as e:
+                  raise RuntimeError(e.read().decode()) from e
           for i in range(40):
               try: request('/status'); break
               except Exception: time.sleep(.25)
-          session=request('/session',{'capabilities':{'alwaysMatch':{'browserName':'chrome','goog:chromeOptions':{'args':['--headless=new','--no-sandbox','--disable-dev-shm-usage','--disable-background-networking','--no-proxy-server','--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost','--window-size=1280,900']}}}})['sessionId']
+          for i in range(40):
+              try:
+                  urllib.request.urlopen('http://127.0.0.1:8765/references/',timeout=2).close()
+                  break
+              except Exception: time.sleep(.25)
+          else: raise RuntimeError('Local HTTP server not ready')
+          session=request('/session',{'capabilities':{'alwaysMatch':{'browserName':'chrome','goog:chromeOptions':{'args':['--headless=new','--no-sandbox','--disable-dev-shm-usage','--disable-background-networking','--no-proxy-server','--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost, EXCLUDE 127.0.0.1','--window-size=1280,900']}}}})['sessionId']
           root='/session/'+session
           def js(script,*args): return request(root+'/execute/sync',{'script':script,'args':list(args)})
           def nav(path): request(root+'/url',{'url':'http://127.0.0.1:8765/'+path})
