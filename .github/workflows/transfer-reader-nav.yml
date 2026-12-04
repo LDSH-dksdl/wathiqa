@@ -1,0 +1,32 @@
+name: Transfer approved reader navigation edit
+on:
+  push:
+    branches: ['transfer/reader-nav-labels-2026-12-04']
+permissions:
+  contents: write
+jobs:
+  transfer:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 798086d5eb4fe5fbeff51e4dc93bfbed60035224
+      - name: Apply exact reader change and push review branch
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib
+          p=Path('index.html')
+          data=p.read_bytes()
+          assert hashlib.sha256(data).hexdigest()=='dad4cd25634684b9ac2fab39288e955ebcf5b52ded6887ef22518e61a49d08ab'
+          first='<nav class="vw-tabs" aria-label="مسارات القراءة"><a class="vw-btn" href="references/">فهرس الروابط</a>'.encode()
+          last='<a class="vw-btn" href="r17-review.html">R17 — مراجعة غير معتمدة</a></nav>'.encode()
+          assert data.count(first)==data.count(last)==1
+          p.write_bytes(data.replace(first,first.split(b'><a',1)[0]+b'>').replace(last,'<a class="vw-btn" href="r17-review.html">مرصد التطوير</a><a class="vw-btn" href="references/">مستكشف الوثيقة</a></nav>'.encode()))
+          PY
+          test "$(git hash-object index.html)" = 776e379a264e4e029c59d44bf67344f8ccd10bb8
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- index.html
+          git commit -m 'Rename and reorder two reader navigation links'
+          git push origin HEAD:refs/heads/fix/reader-nav-labels-2026-12-04
