@@ -9,10 +9,10 @@ const chapters=[], clicks=[]; let start; const stamp=()=>+((Date.now()-start)/10
  const chapter=(id,name)=>{const time=stamp();chapters.push({id,name,time});console.log('CHAPTER',id,time,name)};
  const tap=async(sel)=>{const l=page.locator(sel).first();await l.scrollIntoViewIfNeeded();const b=await l.boundingBox();if(!b)throw Error('invisible '+sel);await page.mouse.move(b.x+b.width/2,b.y+b.height/2,{steps:6});await rest(600);clicks.push(stamp());await l.click();await rest(1000)};
  await rest(2200);chapter(1,'ما هذا السجل؟');await rest(6200);
- chapter(2,'كيف أقرأ مراحل البناء؟');await tap('#questionNav a');await rest(5200);await rest(3200);
+ chapter(2,'كيف أقرأ مراحل البناء؟');await tap('#questionNav button');await rest(5200);await rest(3200);
  chapter(3,'كيف أجد ملفًا؟');await page.locator('#q').fill('سجل');await page.locator('#kind').selectOption({label:'مرجع عمل'});await rest(5200);await page.locator('#kind').selectOption({label:'الكل'});await rest(3000);
- chapter(4,'ماذا أفتح في بطاقة الملف؟');await tap('.file .preview');await page.locator('#viewer').waitFor({state:'visible'});await rest(4200);await tap('#relation');await rest(3200);await tap('#close');
- chapter(5,'كيف ترتبط الملفات بالمشروع؟');await page.locator('.file').first().scrollIntoViewIfNeeded();await rest(2800);await tap('.file .relation');await rest(3600);await tap('#close');
+ chapter(4,'ماذا أفتح في بطاقة الملف؟');await tap('.file .preview');await page.locator('#viewer').waitFor({state:'visible'});await rest(4200);await tap('#close');await tap('.file .relation');await rest(3600);await tap('#close');
+ chapter(5,'كيف ترتبط الملفات بالمشروع؟');await page.locator('.file').first().scrollIntoViewIfNeeded();await rest(3200);await tap('.file .relation');await rest(3600);await tap('#close');
  chapter(6,'كيف أتتبع حركة؟');await page.locator('#trQ').fill('ت5');await tap('#trForm button[type="submit"]');await rest(5200);await tap('#trace a[href*="ت5"]');await rest(3600);
  chapter(7,'أين المراجعات والنسخ؟');await page.locator('#q').fill('مراجعة');await page.locator('#kind').selectOption({label:'سجل مراجعة'});await rest(5200);await page.locator('#kind').selectOption({label:'الكل'});await rest(2600);
  chapter(8,'كيف أصل إلى المصدر؟');await tap('.file .preview');await rest(3200);await tap('#original');await rest(2500);await tap('#close');await page.locator('header').first().scrollIntoViewIfNeeded();await rest(4200);
