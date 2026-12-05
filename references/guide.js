@@ -154,7 +154,7 @@
   }
   function row(e) {
     return '<article class="gd-row" data-k="' + e.k + '"><div class="gd-main"><h3><a data-e="' + esc(e.id) + '" href="#e=' + encodeURIComponent(e.id) + '"><span class="gd-code">' + esc(codeLabel(e)) + '</span>' + esc(e.t) + '</a></h3>'
-      + '<p>' + esc(meta(e)) + '</p></div><div class="gd-acts">' + actions(e) + '<a class="gd-rel" data-e="' + esc(e.id) + '" href="#e=' + encodeURIComponent(e.id) + '">العلاقات</a></div></article>';
+      + '<p>' + esc(meta(e)) + '</p></div><div class="gd-acts">' + actions(e) + '<a class="gd-rel" data-e="' + esc(e.id) + '" href="#e=' + encodeURIComponent(e.id) + '">العلاقات</a><button type="button" class="atlas-map-direct" data-map-e="' + esc(e.id) + '" aria-haspopup="dialog">خريطة العلاقات</button></div></article>';
   }
   function chip(id, suffix) {
     var e = BY[id]; if (!e) return '';
@@ -248,13 +248,14 @@
     if (!e) {
       var was = !side.hidden; side.removeAttribute('data-open'); side.hidden = true; document.documentElement.classList.remove('gd-lock');
       if (was && lastFocus && document.contains(lastFocus)) { try { lastFocus.focus({ preventScroll: true }); } catch (err) { /* ok */ } }
-      lastFocus = null; return;
+      lastFocus = null; atlasMapSync(null); return;
     }
     var wasHidden = side.hidden || side.getAttribute('data-id') !== e.id;
     side.hidden = false; side.setAttribute('data-open', '1'); side.setAttribute('data-id', e.id);
     $('gd-sbody').innerHTML = detail(e);
     document.documentElement.classList.add('gd-lock');
     if (wasHidden) { var t = $('gd-dt'); if (t) { try { t.focus({ preventScroll: true }); } catch (err) { /* ok */ } } $('gd-sbody').scrollTop = 0; }
+    atlasMapSync(e);
   }
   function tilesHtml(all) {
     var c = {}; ENT.forEach(function (e) { c[e.k] = (c[e.k] || 0) + 1; });
@@ -403,6 +404,7 @@
   $('gd-bk').addEventListener('change', function () { go({ bk: this.value }, true); });
   $('gd-close').addEventListener('click', function () { go({ e: '' }); });
   document.addEventListener('click', function (ev) {
+    var mb=ev.target.closest && ev.target.closest('button[data-map-e]');if(mb&&BY[mb.dataset.mapE]){ev.preventDefault();atlasMapPending=mb.dataset.mapE;if(!S.e)lastFocus=mb;go({e:atlasMapPending});return;}
     var a = ev.target.closest && ev.target.closest('a[data-e]');
     if (!a || ev.defaultPrevented || ev.button || ev.ctrlKey || ev.metaKey || ev.shiftKey) return;
     ev.preventDefault(); if (!S.e) lastFocus = a; go({ e: a.dataset.e });
@@ -414,7 +416,7 @@
     else if (w === 'cite') copyText(citation(e), 'نُسخت الإحالة.');
     else copyText(new URL('#e=' + encodeURIComponent(e.id), location.href.split('#')[0]).href, 'نُسخ رابط هذه الصفحة من الدليل.');
   });
-  document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape' && S.e && !document.querySelector('.sx-dlg[data-open]') && !document.querySelector('.sx-menu[data-open]')) { go({ e: '' }); } });
+  document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape' && S.e && !(atlasMapDialog && atlasMapDialog.open) && !document.querySelector('.sx-dlg[data-open]') && !document.querySelector('.sx-menu[data-open]')) { go({ e: '' }); } });
 
   /* ——— الإحالات القديمة: ?q= و?id= (روابط QR المطبوعة). السلوك كالصفحة القديمة، وsource-map.json يبقى مصدرها الوحيد ——— */
   function legacy() {
@@ -441,6 +443,69 @@
       if (ent) { var rel = el('a', 'علاقات هذا الموضع في الدليل'); rel.href = '#e=' + encodeURIComponent(ent.id); rel.dataset.e = ent.id; rel.className = 'gd-second'; box.append(rel); }
     }).catch(function () { head(); box.append(el('p', 'تعذّر تحميل خريطة المصادر. استخدم الفهرس أدناه.')); });
   }
+
+  /* Samia: optional visual lens of existing rendered relationships. No new knowledge or storage. */
+  var atlasMapDialog = null, atlasMapId = '', atlasMapGroup = 0, atlasMapPending = '';
+  function atlasEl(tag, cls, text) {
+    var el = document.createElement(tag); if (cls) el.className = cls;
+    if (text !== undefined) el.textContent = text; return el;
+  }
+  function atlasBtn(cls, label, fn) { var b = atlasEl('button',cls,label); b.type='button'; b.addEventListener('click',fn); return b; }
+  function atlasMapIcon(label) {
+    var name = /كتاب|صفحة|مواضع/.test(label) ? 'book' : /أدوات/.test(label) ? 'tool' : /عمل|أعمال/.test(label) ? 'work' : /طرف|أطراف/.test(label) ? 'people' : /مسار|مسارات/.test(label) ? 'path' : 'link';
+    var paths={book:'M3 5c4-2 7-1 9 2 2-3 5-4 9-2v14c-4-2-7-1-9 2-2-3-5-4-9-2z M12 7v14',tool:'M14 6a5 5 0 0 0-6 6L3 17l4 4 5-5a5 5 0 0 0 6-6l-4 4-4-4z',work:'M4 8h16v12H4z M8 8V4h8v4 M4 13h16 M10 13v3h4v-3',people:'M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z M5 21v-3a7 7 0 0 1 14 0v3 M2 13a3 3 0 0 0 1-6 M22 13a3 3 0 0 1-1-6',path:'M6 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M18 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M8 6h7a4 4 0 0 1 0 8H9a4 4 0 0 0 0 8h7',link:'M4 12h16 M12 4v16 M4 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z M20 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z M12 1a3 3 0 1 0 0 6 3 3 0 0 0 0-6z M12 17a3 3 0 1 0 0 6 3 3 0 0 0 0-6z'};
+    var svg=document.createElementNS('http://www.w3.org/2000/svg','svg'),p=document.createElementNS(svg.namespaceURI,'path'); svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');svg.setAttribute('fill','none');svg.setAttribute('stroke','currentColor');svg.setAttribute('stroke-width','1.6');svg.setAttribute('stroke-linecap','round');svg.setAttribute('stroke-linejoin','round');p.setAttribute('d',paths[name]);svg.append(p);return svg;
+  }
+  function atlasMapClose() { if (atlasMapDialog && atlasMapDialog.open) atlasMapDialog.close(); }
+  function atlasMapInit() {
+    var d=atlasEl('dialog','atlas-map-dialog'); d.id='atlas-map-dialog';d.setAttribute('aria-labelledby','atlas-map-title');
+    var header=atlasEl('header','am-header'),heading=atlasEl('div','am-heading'); heading.append(atlasEl('span','am-kicker','أطلس المعرفة · مستكشف الوثيقة'),atlasEl('h2','', 'خريطة العلاقات'));heading.lastChild.id='atlas-map-title';
+    var close=atlasBtn('am-close','العودة إلى التفاصيل',atlasMapClose);close.id='atlas-map-close';header.append(heading,close);d.append(header,atlasEl('div','am-content'));document.body.append(d);
+    d.addEventListener('cancel',function(ev){ev.preventDefault();atlasMapClose();});
+    d.addEventListener('close',function(){atlasMapId='';atlasMapGroup=0;if(d._observer)d._observer.disconnect();var b=$('atlas-map-open');if(b&&!$('gd-side').hidden)b.focus({preventScroll:true});});
+    atlasMapDialog=d;
+  }
+  function atlasMapGroups() {
+    return Array.from($('gd-sbody').querySelectorAll('.gd-rg')).map(function(g){
+      var heading=g.querySelector('h4').cloneNode(true);heading.querySelectorAll('small').forEach(function(n){n.remove();});
+      return {title:heading.textContent.trim(), links:Array.from(g.querySelectorAll('li a')),note:g.querySelector('.gd-fine')};
+    }).filter(function(g){return g.links.length;});
+  }
+  function atlasMapDraw(e) {
+    var d=atlasMapDialog, groups=atlasMapGroups(), body=d.querySelector('.am-content');
+    atlasMapGroup=Math.min(atlasMapGroup,Math.max(0,groups.length-1));
+    body.replaceChildren();
+    var lead=atlasEl('div','am-lead');lead.append(atlasEl('p','','اختر مجموعة، ثم انتقل إلى أي مدخل مرتبط. تُعرض الصلات المسجّلة فقط.'),atlasEl('span','am-count',groups.length+' مجموعات مرتبطة'));body.append(lead);
+    var grid=atlasEl('div','am-grid'), scene=atlasEl('section','am-scene'), panel=atlasEl('section','am-panel');panel.setAttribute('aria-label','محتويات المجموعة المختارة');
+    var orbit=atlasEl('div','am-orbit');orbit.setAttribute('aria-hidden','true');scene.append(orbit);
+    var ns='http://www.w3.org/2000/svg', wires=document.createElementNS(ns,'svg');wires.setAttribute('class','am-wires');wires.setAttribute('aria-hidden','true');scene.append(wires);
+    var center=atlasEl('div','am-center');center.append(atlasEl('span','am-kind',KI[e.k].s),atlasEl('span','am-code',codeLabel(e)),atlasEl('h3','',e.t));center.id='atlas-map-center';center.tabIndex=-1;scene.append(center);
+    var links=atlasEl('div','am-nodes');links.dataset.count=String(groups.length);scene.append(links);
+    var nodes=[], live=atlasEl('div','am-live');live.setAttribute('role','status');live.setAttribute('aria-live','polite');
+    function select(i,focus) {
+      atlasMapGroup=i;nodes.forEach(function(n,j){n.setAttribute('aria-pressed',String(i===j));});
+      var g=groups[i];panel.replaceChildren(); if(!g){panel.append(atlasEl('p','','لا توجد مجموعة صلات مدرجة لهذا المدخل.'));return;}
+      var ph=atlasEl('div','am-panel-head');ph.append(atlasEl('span','am-kicker','استكشف الصلات'),atlasEl('h3','',g.title),atlasEl('p','',g.links.length+' مداخل مسجّلة'));panel.append(ph);
+      var ul=atlasEl('ul','am-list');g.links.forEach(function(a){var li=atlasEl('li'),copy=a.cloneNode(true);copy.className='am-relation';li.append(copy);ul.append(li);});panel.append(ul);
+      if(g.note)panel.append(atlasEl('p','am-note',g.note.textContent));
+      live.textContent=g.title+'، '+g.links.length+' مداخل';if(focus)nodes[i].focus({preventScroll:true});
+    }
+    groups.forEach(function(g,i){var n=atlasBtn('am-node','',function(){select(i,false);if(innerWidth<=620)panel.scrollIntoView({block:'nearest',behavior:'auto'});});var art=atlasEl('span','am-island');art.setAttribute('aria-hidden','true');art.dataset.art=/كتاب|صفحة|مواضع/.test(g.title)?'book':/أدوات/.test(g.title)?'tool':/عمل|أعمال/.test(g.title)?'work':/طرف|أطراف/.test(g.title)?'people':/مسار|مسارات/.test(g.title)?'path':'link';var label=atlasEl('span','am-node-label');label.append(atlasEl('span','am-node-title',g.title),atlasEl('span','am-node-number',String(g.links.length)));n.append(art,label);n.setAttribute('aria-label',g.title+'، '+g.links.length+' مداخل');nodes.push(n);links.append(n);});
+    if(groups.length)select(atlasMapGroup,false);else panel.append(atlasEl('p','','لا توجد صلات مسجّلة. يمكنك فتح الموضع الأصلي.'));
+    grid.append(scene,panel);body.append(grid,live);
+    function drawWires(){if(!d.open||!scene.isConnected)return;var r=scene.getBoundingClientRect(),c=center.getBoundingClientRect(),x=c.x+c.width/2-r.x,y=c.y+c.height/2-r.y;wires.setAttribute('viewBox','0 0 '+r.width+' '+r.height);wires.replaceChildren();nodes.forEach(function(n){var a=n.getBoundingClientRect(),nx=a.x+a.width/2-r.x,ny=a.y+a.height/2-r.y,path=document.createElementNS(ns,'path');path.setAttribute('d','M'+x+' '+y+' C'+((x+nx)/2)+' '+y+' '+((x+nx)/2)+' '+ny+' '+nx+' '+ny);wires.append(path);});}
+    if(atlasMapDialog._observer)atlasMapDialog._observer.disconnect();atlasMapDialog._observer=new ResizeObserver(drawWires);atlasMapDialog._observer.observe(scene);requestAnimationFrame(drawWires);
+    var foot=atlasEl('footer','am-footer');var source=atlasEl('a','am-source','افتح الموضع الأصلي');source.href=openHref(e);foot.append(atlasEl('p','','خريطة عرض للصلات في الفهرس، لا إثبات للسببية أو التطبيق الميداني.'),source);body.append(foot);
+    atlasMapId=e.id;
+  }
+  function atlasMapSync(e) {
+    if(e&&atlasMapPending===e.id){atlasMapPending='';atlasMapShow(e);return;}
+    if(!atlasMapDialog||!atlasMapDialog.open)return;
+    if(!e){atlasMapClose();return;}
+    if(atlasMapId!==e.id){atlasMapGroup=0;atlasMapDraw(e);$('atlas-map-center').focus({preventScroll:true});}
+  }
+  function atlasMapShow(e){if(!e)return;if(!atlasMapDialog)atlasMapInit();atlasMapGroup=0;atlasMapDraw(e);if(!atlasMapDialog.open)atlasMapDialog.showModal();$('atlas-map-close').focus({preventScroll:true});}
+  var atlasMapButton=atlasBtn('atlas-map-open','استكشف خريطة العلاقات',function(){atlasMapShow(S.e&&BY[S.e]);});atlasMapButton.id='atlas-map-open';atlasMapButton.setAttribute('aria-haspopup','dialog');$('gd-close').parentNode.append(atlasMapButton);
 
   fromHash(); legacy();
   render();
