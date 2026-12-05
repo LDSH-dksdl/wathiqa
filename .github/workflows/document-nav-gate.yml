@@ -1,0 +1,126 @@
+name: Document header selective integration
+on:
+  push:
+    branches: ['watin/build-document-nav-2026-12-05']
+    paths: ['.github/workflows/document-nav-gate.yml']
+permissions:
+  contents: write
+jobs:
+  verify:
+    if: github.repository == 'LDSH-dksdl/wathiqa' && github.ref == 'refs/heads/watin/build-document-nav-2026-12-05'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Apply exact header-only delta on pinned reader
+        run: |
+          set -euo pipefail
+          BASE=522c6994e08551dc3aef8cd37d0e6cd9faad1891
+          git switch --detach "$BASE"
+          git checkout "$GITHUB_SHA" -- assets/site/document-nav.css assets/site/document-nav.js assets/site/thumbs
+          python3 - <<'PY'
+          from pathlib import Path
+          import re,hashlib
+          p=Path('index.html');s=p.read_text()
+          def blob(b):return hashlib.sha1(b'blob '+str(len(b)).encode()+b'\0'+b).hexdigest()
+          assert blob(p.read_bytes())=='c89fa032bb9823ad72757938a5ad1bb24cfb7192'
+          m=re.search(r'<nav class="vw-tabs" aria-label="مسارات القراءة">[\s\S]*?</nav>',s)
+          assert m and s.count(m[0])==1
+          old=m[0]
+          items=re.findall(r'<(?:button|a)\b[^>]*>[^<]*</(?:button|a)>',old)
+          assert len(items)==11,len(items)
+          def find(txt):
+            a=[x for x in items if '>'+txt+'<' in x]
+            assert len(a)==1,txt
+            return a[0]
+          prim=''.join(find(t) for t in ['الوثيقة كاملة','المسار القصير','الملحق التنفيذي','القرار'])
+          cards=[('مستكشف الحركات والعلاقات','explore','#e6b84a'),('التجارب العالمية','map','#e6b84a'),('فيديوهات المشروع','video','#e6b84a'),('مستكشف الوثيقة','guide','#5fc1cf'),('سجل بناء المشروع','log','#5fc1cf'),('مكتبة الكتب','lib','#5fc1cf'),('ملفات المشروع','files','#5fc1cf'),('مرصد التطوير','obs','#e2794b')]
+          out=[]
+          for title,img,color in cards:
+            a='<a href="explore.html" class="vw-btn">مستكشف الحركات والعلاقات</a>' if img=='explore' else find(title)
+            a=a.replace('class="vw-btn','style="--c:'+color+'" class="gn-card vw-btn',1)
+            label='<span class="gn-th"><img alt="" loading="lazy" width="900" height="333" src="assets/site/thumbs/'+img+'.jpg"></span><span class="gn-nm"><i aria-hidden="true"></i>'+title+'</span>'
+            a=a.replace('>'+title+'<','>'+label+'<',1)
+            out.append('<li>'+a+'</li>')
+          new='<nav class="vw-tabs" aria-label="مسارات القراءة">'+prim+'<details class="gn-more"><summary>استكشاف ومراجع</summary><div class="gn-panel"><ul class="gn-cards">'+''.join(out)+'</ul></div></details></nav>'
+          links='<link rel="stylesheet" href="assets/site/document-nav.css"><script defer src="assets/site/document-nav.js"></script>'
+          assert s.count('</head>')==1
+          v=s.replace(old,new,1).replace('</head>',links+'</head>',1)
+          assert v.replace(new,old,1).replace(links,'',1)==s
+          p.write_text(v)
+          assert len(re.findall(r'class="[^"]*gn-card[^"]*"',new))==8
+          for name in [i[1] for i in cards]:assert Path('assets/site/thumbs/'+name+'.jpg').is_file()
+          for f in ['explore.html','map.html','annex/index.html','references/index.html','development/index.html','books/index.html','observatory/index.html']:assert Path(f).is_file(),f
+          print('exact reader content preserved; header only')
+          PY
+          node --check assets/site/document-nav.js
+          git add index.html
+          git diff --cached --name-only
+          test "$(git diff --cached --name-only | wc -l)" -eq 11
+          test "$(git diff --cached --name-only | grep -c '^assets/site/')" -eq 10
+          test "$(git diff --cached --name-only | grep -cx 'index.html')" -eq 1
+      - name: Browser gate on existing reader and new navigation
+        run: |
+          npm install --no-save playwright@1.58.2
+          npx playwright install chromium --with-deps >/dev/null
+          python3 -m http.server 8765 >/dev/null 2>&1 &
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';import {chromium} from 'playwright';
+          const browser=await chromium.launch();
+          try{
+            for(const width of [1366,1012,390,320]){
+              const p=await browser.newPage({viewport:{width,height:768}});
+              const errors=[];p.on('pageerror',e=>errors.push(e.message));
+              await p.route('**/*',r=>new URL(r.request().url()).hostname==='127.0.0.1'?r.continue():r.abort());
+              await p.goto('http://127.0.0.1:8765/',{waitUntil:'domcontentloaded'});
+              if(await p.locator('#tour').isVisible())await p.locator('#tour-end').click();
+              const m=p.locator('.vw-bar .gn-more');
+              await m.locator('summary').click();
+              assert.equal(await m.evaluate(e=>e.open),true);
+              assert.equal(await m.locator('.gn-card').count(),8);
+              await m.locator('img').evaluateAll(async xs=>{await Promise.all(xs.map(x=>x.decode()))});
+              await p.keyboard.press('Escape');
+              assert.equal(await m.evaluate(e=>e.open),false);
+              assert.equal(await m.locator('summary').evaluate(e=>e===document.activeElement),true);
+              await p.locator('.vw-tabs [data-m="short"]').click();
+              assert.equal(await p.locator('.vw-tabs [data-m="short"]').getAttribute('aria-current'),'true');
+              await p.locator('.vw-tabs [data-m="decision"]').click();
+              assert.equal(await p.locator('.vw-tabs [data-m="decision"]').getAttribute('aria-current'),'true');
+              await p.locator('.vw-zoom [data-z="+"]').click();
+              await p.locator('.vw-brand').click();
+              await m.locator('summary').click();
+              assert.equal(await m.locator('a[href="references/"]').count(),1);
+              await m.locator('a[href="references/"]').click();
+              await p.waitForURL(/\/references\//);
+              assert.equal(await p.locator('#explorer-tour').evaluate(e=>e.open),true);
+              assert.equal(await p.locator('.gn-more').count(),0);
+              await p.locator('#tour-close').click();
+              assert.equal(await p.locator('#tour-chapters button').count(),9);
+              assert.deepEqual(errors,[]);
+              await p.close();console.log(JSON.stringify({width,reader:'pass',menu:8,images:8,escape:'pass',zoom:'pass',explorer:'unchanged',errors:0}));
+            }
+            const p=await browser.newPage({viewport:{width:1366,height:768}});
+            await p.goto('http://127.0.0.1:8765/');
+            if(await p.locator('#tour').isVisible())await p.locator('#tour-end').click();
+            await p.locator('.gn-more summary').click();
+            await p.emulateMedia({media:'print'});
+            assert.equal(await p.locator('.gn-more').isVisible(),false);
+            console.log('print navigation hidden');
+          }finally{await browser.close()}
+          JS
+      - name: Create tested branch only, no deployment
+        run: |
+          set -euo pipefail
+          BASE=522c6994e08551dc3aef8cd37d0e6cd9faad1891
+          test "$(git rev-parse HEAD)" = "$BASE"
+          test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$BASE"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Adapt approved navigation to the original document header only"
+          git diff --name-only "$BASE" HEAD
+          git push origin HEAD:refs/heads/watin/document-nav-tested-2026-12-05
