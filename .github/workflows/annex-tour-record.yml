@@ -1,0 +1,51 @@
+name: Record annex tour candidate
+on:
+  push:
+    branches: [waten/annex-tour-review-20261205]
+    paths:
+      - .github/workflows/annex-tour-record.yml
+      - annex/tour/record.js
+permissions:
+  contents: write
+jobs:
+  record:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install browser runtime
+        run: |
+          npm install --no-save playwright@1.56.1
+          npx playwright install --with-deps chromium
+      - name: Record actual public annex interface
+        run: node annex/tour/record.js
+      - name: Add audible clicks and compress recording
+        run: |
+          python3 - <<'PY'
+          import json, math, struct, wave
+          data=json.load(open('annex/tour/timing.json'))
+          rate=48000
+          n=int((max(data['clicks'] or [0])+2)*rate)
+          samples=[0.0]*n
+          for t in data['clicks']:
+              offset=int(t*rate)
+              for i in range(int(.10*rate)):
+                  samples[offset+i]+=0.22*math.sin(2*math.pi*660*i/rate)*math.exp(-40*i/rate)
+          with wave.open('annex/tour/clicks.wav','wb') as f:
+              f.setnchannels(1); f.setsampwidth(2); f.setframerate(rate)
+              f.writeframes(b''.join(struct.pack('<h',max(-32768,min(32767,int(x*32767)))) for x in samples))
+          PY
+          ffmpeg -hide_banner -loglevel error -y -i annex/tour/annex-tour.webm -i annex/tour/clicks.wav -c:v libx264 -preset fast -crf 28 -pix_fmt yuv420p -c:a aac -b:a 96k -shortest -movflags +faststart annex/tour/annex-tour.mp4
+          ffmpeg -hide_banner -loglevel error -y -ss 3 -i annex/tour/annex-tour.mp4 -frames:v 1 annex/tour/poster.jpg
+          ffprobe -v error -show_entries format=duration,size -of default=noprint_wrappers=1 annex/tour/annex-tour.mp4
+      - name: Publish only to isolated review branch
+        run: |
+          rm annex/tour/annex-tour.webm annex/tour/clicks.wav
+          git config user.name 'wathiqa-preview-bot'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add annex/tour/annex-tour.mp4 annex/tour/poster.jpg annex/tour/timing.json
+          git commit -m 'Record real annex tour for private review' || exit 0
+          git push origin HEAD:waten/annex-tour-review-20261205
