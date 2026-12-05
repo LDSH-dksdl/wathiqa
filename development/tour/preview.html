@@ -18,7 +18,7 @@ const chapters=[
  ['أين المراجعات والنسخ؟',['تتيح سجلات المراجعة فحص ما وُثّق من مراجعات وتصحيحات.','النسخ المرحلية تفيد تتبع الأثر، وتُقرأ مع المرجع الأحدث بدل استعمالها بديلاً عنه.']],
  ['كيف أصل إلى المصدر؟',['يمكن قراءة موضع الملف داخل السجل أو تنزيل نسخته من بطاقة المصدر.','عند الاستشهاد أو اتخاذ قرار، ارجع إلى الموضع نفسه وإلى الوثيقة والملحق المنشورين.']]
 ];
-const times=[0.55,14.94,34.07,52.34,70.18,81,114.57,131.24];let duration=151.2;
+const times=[0.94,15.32,34.45,52.71,70.56,89.88,123.45,140.15];let duration=160.12;
 const video=document.getElementById('video'),tour=document.getElementById('tour'),reopen=document.getElementById('reopen'),nav=document.getElementById('chapters');
 const fmt=t=>`${Math.floor(t/60)}:${String(Math.floor(t%60)).padStart(2,'0')}`;
 function render(){if(!times.length)return;const t=video.currentTime||0,i=Math.max(0,times.findLastIndex(x=>x<=t)),next=times[i+1]??(duration||times[i]+14),part=t-times[i]<(next-times[i])*.53?0:1;document.getElementById('title').textContent=chapters[i][0];document.getElementById('description').textContent=chapters[i][1][part];nav.querySelectorAll('button').forEach((b,j)=>b.classList.toggle('active',i===j))}
