@@ -4,6 +4,7 @@ on:
     branches: [waten/final-guides-20261205]
     paths:
       - .github/workflows/verify-guides.yml
+      - .github/guide-check.js
 permissions:
   contents: read
 jobs:
