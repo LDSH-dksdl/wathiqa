@@ -1,0 +1,53 @@
+name: Record project build guide candidate
+on:
+  push:
+    branches: [raad/development-tour-review-20261205]
+    paths:
+      - .github/workflows/record-development-tour.yml
+      - development/tour/record.js
+permissions:
+  contents: write
+jobs:
+  record:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install recording tools
+        run: |
+          npm install --no-save playwright@latest
+          npx playwright install chromium
+          sudo apt-get update -qq
+          sudo apt-get install -y ffmpeg
+      - name: Record actual public development interface
+        run: node development/tour/record.js
+      - name: Encode full recording with audible clicks
+        run: |
+          python3 - <<'PY'
+          import json,math,struct,subprocess,wave
+          d=json.load(open('development/tour/timing.json'))
+          raw='development/tour/development-tour.webm'
+          duration=float(subprocess.check_output(['ffprobe','-v','error','-show_entries','format=duration','-of','default=noprint_wrappers=1:nokey=1',raw]))
+          rate=48000; n=math.ceil((duration+0.3)*rate); sound=bytearray(n*2)
+          for t in d['clicks']:
+              offset=int(t*rate)
+              for i in range(min(int(.12*rate),n-offset)):
+                  sample=.24*math.sin(2*math.pi*660*i/rate)*math.exp(-38*i/rate)
+                  struct.pack_into('<h',sound,2*(offset+i),int(sample*32767))
+          with wave.open('development/tour/clicks.wav','wb') as f:
+              f.setnchannels(1);f.setsampwidth(2);f.setframerate(rate);f.writeframes(sound)
+          PY
+          ffmpeg -hide_banner -loglevel error -y -i development/tour/development-tour.webm -i development/tour/clicks.wav -c:v libx264 -preset fast -crf 28 -pix_fmt yuv420p -c:a aac -b:a 96k -shortest -movflags +faststart development/tour/development-tour.mp4
+          ffmpeg -hide_banner -loglevel error -y -ss 3 -i development/tour/development-tour.mp4 -frames:v 1 development/tour/poster.jpg
+          ffprobe -v error -show_entries format=duration,size -of default=noprint_wrappers=1 development/tour/development-tour.mp4
+      - name: Keep candidate in isolated review branch
+        run: |
+          rm development/tour/development-tour.webm development/tour/clicks.wav
+          git config user.name 'wathiqa-preview-bot'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add development/tour/development-tour.mp4 development/tour/poster.jpg development/tour/timing.json
+          git commit -m 'Record real project build guide for review'
+          git push origin HEAD:raad/development-tour-review-20261205
