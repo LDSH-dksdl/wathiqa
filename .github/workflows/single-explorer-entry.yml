@@ -1,0 +1,46 @@
+name: Apply approved single explorer entry
+on:
+  push:
+    branches: [fix/single-explorer-entry-2026-12-05]
+    paths: ['.github/workflows/single-explorer-entry.yml']
+permissions:
+  contents: write
+jobs:
+  edit:
+    if: github.repository == 'LDSH-dksdl/wathiqa' && github.ref == 'refs/heads/fix/single-explorer-entry-2026-12-05'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Remove only redundant top-level card
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          sfile=Path('index.html'); s=sfile.read_text()
+          start=s.index('<ul class="gn-cards">')
+          first=s.index('<li><a href="explore.html"',start)
+          end=s.index('</li>',first)+len('</li>')
+          card=s[first:end]
+          assert s.count(card)==1
+          assert 'مستكشف الحركات والعلاقات' in card
+          assert s.count('>مستكشف الوثيقة</span>')==1
+          assert s.count('class="gn-card vw-btn')==8
+          new=s[:first]+s[end:]
+          assert new.count('class="gn-card vw-btn')==7
+          assert new.count('>مستكشف الوثيقة</span>')==1
+          assert new.count('<li>')==s.count('<li>')-1
+          assert Path('explore.html').is_file()
+          assert '../explore.html' in Path('references/index.html').read_text()
+          assert 'group-select=' in Path('annex/index.html').read_text()
+          sfile.write_text(new)
+          PY
+          git diff --check
+          test "$(git diff --name-only)" = "index.html"
+          git diff --numstat
+      - name: Commit only on review branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html
+          git commit -m "Keep one visible explorer entry in document navigation"
+          git push origin HEAD:fix/single-explorer-entry-2026-12-05
