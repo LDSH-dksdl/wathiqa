@@ -11,6 +11,7 @@ const root=path.resolve(__dirname,'..');
    const errors=[];page.on('pageerror',e=>errors.push(String(e)));
    const uri='file://'+path.join(root,section,'index.html');
    await page.goto(uri,{waitUntil:'domcontentloaded'});
+   console.log('STATE',section,viewport.width,page.url(),await page.locator('dialog.wq-tour-open').count(),errors.slice(0,3));
    const d=page.locator('dialog.wq-tour-open');await d.waitFor({state:'visible'});
    assert(await d.evaluate(x=>x.open),section+' modal opening');
    assert.equal(await d.locator('[data-chapters] button').count(),section==='annex'?6:8);
