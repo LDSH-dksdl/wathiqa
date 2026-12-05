@@ -1,9 +1,9 @@
 const { chromium } = require('playwright');
 const fs = require('fs'), path = require('path');
 const out = path.resolve(process.env.TOUR_OUT || 'development/tour'); fs.mkdirSync(out,{recursive:true});
-const chapters=[], clicks=[]; let start; const stamp=()=>+((Date.now()-start)/1000).toFixed(2); const rest=ms=>page.waitForTimeout(ms);
+const chapters=[], clicks=[]; let start; const stamp=()=>+((Date.now()-start)/1000).toFixed(2);
 (async()=>{
- const browser=await chromium.launch({headless:true}); const context=await browser.newContext({viewport:{width:1440,height:900},recordVideo:{dir:out,size:{width:1440,height:900}},acceptDownloads:true}); const page=await context.newPage(); start=Date.now();
+ const browser=await chromium.launch({headless:true}); const context=await browser.newContext({viewport:{width:1440,height:900},recordVideo:{dir:out,size:{width:1440,height:900}},acceptDownloads:true}); const page=await context.newPage(); const rest=ms=>page.waitForTimeout(ms); start=Date.now();
  await page.goto('https://ldsh-dksdl.github.io/wathiqa/development/',{waitUntil:'domcontentloaded',timeout:60000}); await page.locator('#q').waitFor();
  await page.evaluate(()=>{const c=document.createElement('div');c.id='tour-cursor';c.style.cssText='position:fixed;z-index:2147483647;pointer-events:none;width:24px;height:24px;border:3px solid #fff;border-radius:50%;box-shadow:0 0 0 7px #00d9d077,0 0 25px #00fff0;left:50%;top:50%';document.body.append(c);document.addEventListener('mousemove',e=>{c.style.left=`${e.clientX-12}px`;c.style.top=`${e.clientY-12}px`},true);document.addEventListener('click',e=>{const r=document.createElement('div');r.style.cssText=`position:fixed;left:${e.clientX-20}px;top:${e.clientY-20}px;width:40px;height:40px;border:3px solid #00e9df;border-radius:50%;box-shadow:0 0 12px #fff;z-index:2147483647;pointer-events:none`;document.body.append(r);setTimeout(()=>r.remove(),500)},true)});
  const chapter=(id,name)=>{const time=stamp();chapters.push({id,name,time});console.log('CHAPTER',id,time,name)};
