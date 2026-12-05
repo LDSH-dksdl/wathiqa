@@ -15,6 +15,6 @@ const chapters=[], clicks=[]; let start; const stamp=()=>+((Date.now()-start)/10
  chapter(5,'كيف ترتبط الملفات بالمشروع؟');await page.locator('.file').first().scrollIntoViewIfNeeded();await rest(3200);await tap('.file .relation');await rest(3600);await tap('#close');
  chapter(6,'كيف أتتبع حركة؟');await page.locator('#trQ').fill('ت5');await tap('#trForm button[type="submit"]');await rest(5200);await tap('#trace a[href*="ت5"]');await rest(3600);
  chapter(7,'أين المراجعات والنسخ؟');await page.locator('#q').fill('مراجعة');await page.locator('#kind').selectOption({label:'سجل مراجعة'});await rest(5200);await page.locator('#kind').selectOption({label:'الكل'});await rest(2600);
- chapter(8,'كيف أصل إلى المصدر؟');await tap('.file .download');await rest(3000);await page.locator('header.hero').first().scrollIntoViewIfNeeded();await rest(4200);
+ chapter(8,'كيف أصل إلى المصدر؟');await tap('.file .download');await rest(3000);await page.evaluate(()=>window.scrollTo(0,0));await rest(4200);
  const video=page.video();await context.close();const raw=await video.path();fs.renameSync(raw,path.join(out,'development-tour.webm'));fs.writeFileSync(path.join(out,'timing.json'),JSON.stringify({source:'https://ldsh-dksdl.github.io/wathiqa/development/',chapters,clicks,generatedAt:new Date().toISOString()},null,2));await browser.close();console.log('COMPLETE',chapters.length,clicks.length)
 })().catch(e=>{console.error(e);process.exit(1)});
