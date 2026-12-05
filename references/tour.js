@@ -1,17 +1,15 @@
 (function(){'use strict';
  const d=document.getElementById('explorer-tour'),op=document.getElementById('tour-open'),v=document.getElementById('tour-video'),close=document.getElementById('tour-close'),start=document.getElementById('tour-start'),example=document.getElementById('tour-example');
  if(!d||!op||typeof d.showModal!=='function')return;
- let prior=null,seen=false,next=null;const key='wq-explorer-tour-v1';
- try{seen=sessionStorage.getItem(key)==='1'}catch(e){}
- function remember(){seen=true;try{sessionStorage.setItem(key,'1')}catch(e){}}
- function open(){if(d.open)return;prior=document.activeElement;d.showModal();document.documentElement.classList.add('tour-lock');close.focus({preventScroll:true});remember()}
+ let prior=null,next=null;
+ function open(){if(d.open)return;prior=document.activeElement;d.showModal();document.documentElement.classList.add('tour-lock');close.focus({preventScroll:true})}
  function finish(action){next=action;d.close()}
  op.addEventListener('click',open);close.addEventListener('click',()=>finish('return'));start.addEventListener('click',()=>finish('search'));example.addEventListener('click',()=>finish('example'));
  d.addEventListener('cancel',e=>{e.preventDefault();finish('return')});
  d.addEventListener('close',()=>{v.pause();document.documentElement.classList.remove('tour-lock');const action=next;next=null;if(action==='example'){const q=document.getElementById('gd-q');if(q)q.value='ما يطلبه إعلان الوظيفة';location.hash='q='+encodeURIComponent('ما يطلبه إعلان الوظيفة');requestAnimationFrame(()=>q?.focus());}else if(action==='search'){const q=document.getElementById('gd-q');(q&&q.getClientRects().length?q:op).focus()}else{const target=prior&&prior!==document.body&&prior.isConnected?prior:op;target.focus({preventScroll:true})}});
  op.hidden=false;
  // A deep link or restored hash/query must never be covered by introductory content.
- if(!seen&&!location.hash&&!location.search)open();
+ if(!location.hash&&!location.search)open();
 })();
 
 /* Chapter timing is generated from the recorded interaction sequence, not guessed. */
