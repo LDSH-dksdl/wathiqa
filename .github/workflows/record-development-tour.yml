@@ -1,0 +1,42 @@
+name: Record development tour candidate
+on:
+  push:
+    branches: [waten/annex-tour-review-20261205]
+    paths: [.github/workflows/record-development-tour.yml, annex/tour/record-development.js]
+permissions:
+  contents: write
+jobs:
+  record:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - name: Install browser and media tools
+        run: |
+          npm install --no-save playwright@latest
+          npx playwright install chromium
+          sudo apt-get update -qq
+          sudo apt-get install -y ffmpeg
+      - run: node annex/tour/record-development.js
+      - name: Mix audible clicks and encode
+        run: |
+          python3 - <<'PY'
+          import json,math,struct,wave
+          d=json.load(open('development/tour/timing.json')); rate=48000; n=int((max(d['clicks'] or [0])+2)*rate); a=[0.0]*n
+          for t in d['clicks']:
+            o=int(t*rate)
+            for i in range(int(.10*rate)): a[o+i]+=.22*math.sin(2*math.pi*660*i/rate)*math.exp(-40*i/rate)
+          with wave.open('development/tour/clicks.wav','wb') as f:
+            f.setnchannels(1);f.setsampwidth(2);f.setframerate(rate);f.writeframes(b''.join(struct.pack('<h',max(-32768,min(32767,int(x*32767)))) for x in a))
+          PY
+          ffmpeg -hide_banner -loglevel error -y -i development/tour/development-tour.webm -i development/tour/clicks.wav -c:v libx264 -preset fast -crf 28 -pix_fmt yuv420p -c:a aac -b:a 96k -shortest -movflags +faststart development/tour/development-tour.mp4
+          ffmpeg -hide_banner -loglevel error -y -ss 5 -i development/tour/development-tour.mp4 -frames:v 1 development/tour/poster.jpg
+      - name: Keep candidate only on review branch
+        run: |
+          rm development/tour/development-tour.webm development/tour/clicks.wav
+          git config user.name 'wathiqa-preview-bot';git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add development/tour/development-tour.mp4 development/tour/poster.jpg development/tour/timing.json
+          git commit -m 'Record real project build record tour' || exit 0
+          git push origin HEAD:waten/annex-tour-review-20261205
