@@ -1,0 +1,35 @@
+name: Align default full entry with existing full-document link
+on:
+  push:
+    branches:
+      - fix/default-full-document-toc-2026-12-05
+permissions:
+  contents: write
+jobs:
+  patch:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set the no-hash entry at the table of contents
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path('index.html')
+          s = p.read_text(encoding='utf-8')
+          before = "if (!h) { load(order); show('full', null, false); return; }"
+          after = "if (!h) { load(order); show('full', 'sec-toc', false); return; }"
+          assert s.count(before) == 1 and s.count(after) == 0
+          p.write_text(s.replace(before, after), encoding='utf-8')
+          assert p.read_text(encoding='utf-8').replace(after, before) == s
+          PY
+          git diff --check
+          git diff --exit-code -- . ':!index.html'
+          git diff --numstat -- index.html
+      - name: Commit the scoped change
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html
+          git commit -m "Start default full reading at table of contents"
+          git push
