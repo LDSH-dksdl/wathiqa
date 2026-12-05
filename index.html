@@ -1088,12 +1088,12 @@ button.vw-brand{background:none;border:0;padding:0;cursor:pointer;text-align:rig
 #pages .toc-extra a{padding:.75mm 0;} #pages .toc-extra .cb{line-height:1.55;}
 /* زر «النسخة التفاعلية» خاص بملف الـPDF؛ لا معنى له داخل النسخة التفاعلية نفسها */
 #pages .web-pill { display: none !important; }
+@media screen { #pages #cover > .fc.rm { display: none !important; } }
 
 </style>
 <div id="app" dir="rtl" lang="ar">
   <header class="vw-bar">
     <div class="vw-row">
-      <button type="button" class="vw-brand" data-m="home" aria-label="العودة إلى الصفحة الأولى" title="العودة إلى الصفحة الأولى"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15" style="fill:var(--vw-act)"/><g style="stroke:var(--vw-act-fg)" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11.5 8.5h6.2l3.8 3.8v11.2h-10z"/><path d="M17.7 8.5v3.8h3.8"/><path d="M14 17h5M14 20.2h5"/></g></svg><b>الوثيقة الجامعة</b></button>
       <nav class="vw-tabs" aria-label="مسارات القراءة"><button type="button" class="vw-btn" data-m="full">الوثيقة كاملة</button><button type="button" class="vw-btn" data-m="short">المسار القصير</button><a class="vw-btn" href="./annex/" target="_blank" rel="noopener">الملحق التنفيذي</a><button type="button" class="vw-btn warm" data-m="decision">القرار</button><details class="gn-more"><summary>استكشاف ومراجع</summary><div class="gn-panel"><ul class="gn-cards"><li><a style="--c:#e6b84a" class="gn-card vw-btn gold" href="map.html" target="_blank" rel="noopener"><span class="gn-th"><img alt="" loading="lazy" width="900" height="333" src="assets/site/thumbs/map.jpg"></span><span class="gn-nm"><i aria-hidden="true"></i>التجارب العالمية</span></a></li><li><button style="--c:#e6b84a" class="gn-card vw-btn vid-list-btn" type="button"><span class="gn-th"><img alt="" loading="lazy" width="900" height="333" src="assets/site/thumbs/video.jpg"></span><span class="gn-nm"><i aria-hidden="true"></i>فيديوهات المشروع</span></button></li><li><a style="--c:#5fc1cf" class="gn-card vw-btn" href="references/"><span class="gn-th"><img alt="" loading="lazy" width="900" height="333" src="assets/site/thumbs/guide.jpg"></span><span class="gn-nm"><i aria-hidden="true"></i>مستكشف الوثيقة</span></a></li><li><a style="--c:#5fc1cf" class="gn-card vw-btn" href="development/index.html" target="_blank" rel="noopener"><span class="gn-th"><img alt="" loading="lazy" width="900" height="333" src="assets/site/thumbs/log.jpg"></span><span class="gn-nm"><i aria-hidden="true"></i>سجل بناء المشروع</span></a></li><li><a style="--c:#5fc1cf" class="gn-card vw-btn" href="books/"><span class="gn-th"><img alt="" loading="lazy" width="900" height="333" src="assets/site/thumbs/lib.jpg"></span><span class="gn-nm"><i aria-hidden="true"></i>مكتبة الكتب</span></a></li><li><a style="--c:#5fc1cf" class="gn-card vw-btn" href="https://drive.google.com/drive/folders/1XvnJDx63ffhZ_GuZZ0H2_8gZKetMJHpf?usp=drive_link" target="_blank" rel="noopener"><span class="gn-th"><img alt="" loading="lazy" width="900" height="333" src="assets/site/thumbs/files.jpg"></span><span class="gn-nm"><i aria-hidden="true"></i>ملفات المشروع</span></a></li><li><a style="--c:#e2794b" class="gn-card vw-btn" href="observatory/"><span class="gn-th"><img alt="" loading="lazy" width="900" height="333" src="assets/site/thumbs/obs.jpg"></span><span class="gn-nm"><i aria-hidden="true"></i>مرصد التطوير</span></a></li></ul></div></details></nav>
       <div class="vw-zoom" role="group" aria-label="حجم الصفحة">
         <button type="button" class="vw-btn" data-z="+" aria-label="تكبير">+</button>
@@ -1229,7 +1229,7 @@ button.vw-brand{background:none;border:0;padding:0;cursor:pointer;text-align:rig
     if (tp && !tp.hidden) scrollToEl(tgt.matches && tgt.matches('section.sec-open, .page') ? tp : tgt);
     else window.scrollTo(0, 0);
   }
-  var MODEHASH = { home: 'home', idea: 'idea', short: 'short', decision: 'decision', full: 'full', 'full-inplace': 'full' };
+  var MODEHASH = { home: 'full', idea: 'idea', short: 'short', decision: 'decision', full: 'full', 'full-inplace': 'full' };
   function hashFor(m) { return m === 'full' ? (order === 'ip' ? 'full-inplace' : 'full') : m; }
   function goMode(m) { show(m); setHash(hashFor(m)); }
   function route(id) {
@@ -1281,7 +1281,7 @@ button.vw-brand{background:none;border:0;padding:0;cursor:pointer;text-align:rig
     var h = ''; try { h = decodeURIComponent(location.hash.slice(1)); } catch (e) {}
     if (h && h === lastHash) return;
     lastHash = h;
-    if (!h) { location.replace(location.pathname + location.search + '#sec-toc'); return; }
+    if (!h) { load(order); show('full', null, false); return; }
     var exact = /^page=(\d{1,3})$/.exec(h);
     if(exact && +exact[1]>=1 && +exact[1]<=118){ order='end'; load('end'); show('full',null,true); var pg=pages()[+exact[1]-1]; if(pg)scrollToEl(pg); return; }
     if (h === 'full-inplace') { order = 'ip'; }
