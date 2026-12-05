@@ -1,0 +1,35 @@
+name: Use canonical full document entry anchor
+on:
+  push:
+    branches:
+      - fix/default-full-entry-anchor-2026-12-05
+permissions:
+  contents: write
+jobs:
+  patch:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Redirect only the no-hash entry to the existing table of contents anchor
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path('index.html')
+          s = p.read_text(encoding='utf-8')
+          before = "if (!h) { load(order); show('full', 'sec-toc', false); return; }"
+          after = "if (!h) { location.replace(location.pathname + location.search + '#sec-toc'); return; }"
+          assert s.count(before) == 1 and s.count(after) == 0
+          p.write_text(s.replace(before, after), encoding='utf-8')
+          assert p.read_text(encoding='utf-8').replace(after, before) == s
+          PY
+          git diff --check
+          git diff --exit-code -- . ':!index.html'
+          git diff --numstat -- index.html
+      - name: Commit the scoped change
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html
+          git commit -m "Open canonical full document anchor by default"
+          git push
