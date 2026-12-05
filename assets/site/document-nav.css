@@ -60,7 +60,7 @@ html[data-gdnav] .sx-bar,html[data-gdnav] .sx-band{display:none!important}
 #app .vw-bar .vw-brand b{font-size:16px}
 #app .vw-bar .gn-more{display:block;flex:none;margin-inline-start:5px}
 #app .vw-bar .gn-panel{max-height:calc(100dvh - 125px);overflow-y:auto;overscroll-behavior:contain}
-#app .vw-bar .gn-panel .gn-card{width:100%;height:164px;white-space:normal;text-align:right;padding:0;border:0;font:inherit;cursor:pointer;text-decoration:none}
+#app .vw-bar .gn-panel .gn-card{width:100%;height:164px;border-radius:14px!important;white-space:normal;text-align:right;padding:0;border:0;font:inherit;cursor:pointer;text-decoration:none}
 #app .vw-bar .gn-panel .gn-nm{font-family:"Noto Kufi Arabic",Tahoma,sans-serif}
 #app .vw-bar .gn-panel .gn-card:focus-visible,#app .vw-bar .gn-more>summary:focus-visible{outline:3px solid #e6b84a;outline-offset:2px}
 #app .vw-bar:has(.gn-more[open]){transform:none}
