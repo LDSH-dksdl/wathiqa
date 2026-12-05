@@ -1,0 +1,68 @@
+{
+  "source": "https://ldsh-dksdl.github.io/wathiqa/development/",
+  "chapters": [
+    {
+      "name": "ما هذا السجل؟",
+      "time": 0.55
+    },
+    {
+      "name": "كيف أقرأ مراحل البناء؟",
+      "time": 14.94
+    },
+    {
+      "name": "كيف أجد ملفًا؟",
+      "time": 34.07
+    },
+    {
+      "name": "ماذا أفتح في بطاقة الملف؟",
+      "time": 52.34
+    },
+    {
+      "name": "كيف ترتبط الملفات بالمشروع؟",
+      "time": 70.18
+    },
+    {
+      "name": "كيف أتتبع حركة؟",
+      "time": 81
+    },
+    {
+      "name": "أين المراجعات والنسخ؟",
+      "time": 114.57
+    },
+    {
+      "name": "كيف أصل إلى المصدر؟",
+      "time": 131.24
+    }
+  ],
+  "clicks": [
+    30.59,
+    35.81,
+    42.01,
+    53.45,
+    63.01,
+    64.8,
+    75.92,
+    82.75,
+    99,
+    104.17,
+    119.2,
+    125.52,
+    132.38,
+    139.22
+  ],
+  "checks": [
+    "HTTP 200",
+    "24 cards",
+    "stage opens its card",
+    "question opens work preview",
+    "content search option shown",
+    "preview opens",
+    "relationship opens",
+    "direct file link exists in card",
+    "original page 3",
+    "annex card link",
+    "source location opens",
+    "original download link exists"
+  ],
+  "generatedAt": "2026-12-05T21:42:50.307Z"
+}
