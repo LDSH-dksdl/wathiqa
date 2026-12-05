@@ -18,7 +18,7 @@ const chapters=[
  ['أين المراجعات والنسخ؟',['تتيح سجلات المراجعة فحص ما وُثّق من مراجعات وتصحيحات.','النسخ المرحلية تفيد تتبع الأثر، وتُقرأ مع المرجع الأحدث بدل استعمالها بديلاً عنه.']],
  ['كيف أصل إلى المصدر؟',['يمكن قراءة موضع الملف داخل السجل أو تنزيل نسخته من بطاقة المصدر.','عند الاستشهاد أو اتخاذ قرار، ارجع إلى الموضع نفسه وإلى الوثيقة والملحق المنشورين.']]
 ];
-const times=[];let duration=0;
+const times=[0.55,14.94,34.07,52.34,70.18,81,114.57,131.24];let duration=151.2;
 const video=document.getElementById('video'),tour=document.getElementById('tour'),reopen=document.getElementById('reopen'),nav=document.getElementById('chapters');
 const fmt=t=>`${Math.floor(t/60)}:${String(Math.floor(t%60)).padStart(2,'0')}`;
 function render(){if(!times.length)return;const t=video.currentTime||0,i=Math.max(0,times.findLastIndex(x=>x<=t)),next=times[i+1]??(duration||times[i]+14),part=t-times[i]<(next-times[i])*.53?0:1;document.getElementById('title').textContent=chapters[i][0];document.getElementById('description').textContent=chapters[i][1][part];nav.querySelectorAll('button').forEach((b,j)=>b.classList.toggle('active',i===j))}
@@ -29,5 +29,5 @@ document.getElementById('underlay').inert=true;
 video.addEventListener('timeupdate',render);video.addEventListener('loadedmetadata',()=>{duration=video.duration;render()});
 video.addEventListener('error',()=>{const p=document.createElement('p');p.role='alert';p.textContent='تعذر تحميل التسجيل. يمكنك تجاوز الشرح واستخدام السجل دون عائق.';document.querySelector('.screen').append(p)});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!tour.hidden)closeTour();if(e.key==='Tab'&&!tour.hidden){const a=[...tour.querySelectorAll('button,video')],i=a.indexOf(document.activeElement);if(e.shiftKey&&i<=0){e.preventDefault();a.at(-1).focus()}else if(!e.shiftKey&&i===a.length-1){e.preventDefault();a[0].focus()}}});
-fetch('timing.json').then(r=>r.ok?r.json():Promise.reject(Error('timing'))).then(data=>{if(data.chapters.length!==chapters.length)throw Error('chapters');times.push(...data.chapters.map(x=>x.time));data.chapters.forEach((c,i)=>{const b=document.createElement('button');b.type='button';b.textContent=`${chapters[i][0]} · ${fmt(c.time)}`;b.onclick=()=>{video.currentTime=c.time;render();video.play().catch(()=>{})};nav.append(b)});render()}).catch(()=>{document.getElementById('description').textContent='تعذر تحميل فهرس الفصول؛ استخدم عناصر تحكم الفيديو.'});
+times.forEach((time,i)=>{const b=document.createElement('button');b.type='button';b.textContent=`${chapters[i][0]} · ${fmt(time)}`;b.onclick=()=>{video.currentTime=time;render();video.play().catch(()=>{})};nav.append(b)});render();
 </script></body></html>
