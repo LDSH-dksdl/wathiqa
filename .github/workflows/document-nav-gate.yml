@@ -53,7 +53,7 @@ jobs:
           v=s.replace(old,new,1).replace('</head>',links+'</head>',1)
           assert v.replace(new,old,1).replace(links,'',1)==s
           p.write_text(v)
-          assert len(re.findall(r'class="[^"]*gn-card[^"]*"',new))==8
+          assert new.count('class="gn-card vw-btn')==8
           for name in [i[1] for i in cards]:assert Path('assets/site/thumbs/'+name+'.jpg').is_file()
           for f in ['explore.html','map.html','annex/index.html','references/index.html','development/index.html','books/index.html','observatory/index.html']:assert Path(f).is_file(),f
           print('exact reader content preserved; header only')
