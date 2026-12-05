@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>معاينة دليل الملحق التنفيذي</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101d25;color:#eff8f7;font:16px/1.7 Tahoma,Arial,sans-serif}button{font:inherit;cursor:pointer}header{height:56px;display:flex;align-items:center;justify-content:space-between;padding:0 24px;border-bottom:1px solid #38515a}header strong{font-size:18px}header button{background:transparent;color:inherit;border:1px solid #61767c;border-radius:8px;padding:4px 14px}main{display:grid;grid-template-columns:260px minmax(0,1fr);gap:20px;padding:20px;max-width:1600px;margin:auto;height:calc(100vh - 56px);min-height:570px}aside{overflow:auto;background:#182c35;border:1px solid #38515a;border-radius:14px;padding:16px}aside h2{font-size:17px;margin:0 0 12px}aside button{display:block;width:100%;text-align:right;padding:9px 12px;margin:5px 0;border-radius:9px;background:transparent;border:1px solid transparent;color:#d9ebea}aside button.active,aside button:hover{background:#24505b;border-color:#5197a0}.stage{display:flex;flex-direction:column;min-width:0;gap:12px}.screen{background:#081217;border:1px solid #38515a;border-radius:14px;display:grid;place-items:center;flex:1;min-height:0;position:relative;overflow:hidden}.screen p{text-align:center;padding:24px;color:#c6d9db;max-width:560px}.screen a{color:#86d3da}.caption{background:#182c35;border:1px solid #38515a;border-radius:12px;padding:12px 18px;min-height:95px}.caption h2{font-size:18px;margin:0}.caption p{margin:2px 0 0}.note{font-size:12px;color:#b1c8cc}.clock{font-variant-numeric:tabular-nums;color:#a6c1c5}@media(max-width:720px){main{height:auto;min-height:calc(100vh - 56px);grid-template-columns:1fr;padding:12px}aside{order:2;max-height:210px}.stage{order:1}.screen{height:52vh;min-height:260px}header{padding:0 12px}}
+</style>
+<div id="annexUnderlay"><iframe title="الملحق التنفيذي الحي" src="https://ldsh-dksdl.github.io/wathiqa/annex/"></iframe><button id="reopen" type="button" hidden>شاهد دليل الاستخدام</button></div><div id="tour" role="dialog" aria-modal="true" aria-label="دليل الملحق التنفيذي"><header><strong>دليل الملحق التنفيذي</strong><button id="skip" type="button">تجاوز الشرح</button></header>
+<main><aside><h2>فصول الدليل</h2><nav id="chapters"></nav></aside><section class="stage"><div class="screen"><video id="video" controls playsinline preload="metadata" poster="poster.jpg" aria-label="شرح مسجل من الملحق التنفيذي الحقيقي"><source src="annex-tour.mp4" type="video/mp4">متصفحك لا يدعم عرض الفيديو. <a href="annex-tour.mp4">نزّل التسجيل</a>.</video></div><div class="caption" aria-live="polite"><h2 id="title"></h2><p id="description"></p><span class="note">القياس يُفعّل عند الاختبار. لا تمثل المراجعة المكتبية تحققًا ميدانيًا.</span></div></section></main></div>
+<style>
+#annexUnderlay iframe{border:0;width:100vw;height:100vh;display:block}#reopen{position:fixed;top:12px;left:12px;z-index:3;background:#0d4e5b;color:white;border:1px solid #fff;border-radius:8px;padding:8px 14px}#tour{position:fixed;inset:0;z-index:5;background:#101d25}#tour[hidden]{display:none}#tour .screen video{width:100%;height:100%;object-fit:contain;background:#081217}#tour button:focus-visible{outline:3px solid #fff;outline-offset:2px}@media(max-width:720px){#tour{overflow:auto}#tour main{height:auto;min-height:calc(100vh - 56px)}}
+</style>
+<script>
+const chapters=[
+ ['البداية','ابدأ من مسار الإنسان أو دورك، أو افتح أي حركة مباشرة.'],
+ ['الحلقات والحزم','تجمع الحلقات قدرات الإنسان الخمس، وتُظهر الحزم مواضع الحركات.'],
+ ['الطرف ومسار الحياة','اختر المدارس والمعلمين ومسار طفل يتعلم أن يفهم ويختار، ثم اعرض ما يتصل بهما.'],
+ ['الحركات والعلاقات','افتح ت1 لتقرأ ما يلزم معها، ثم انتقل إلى مجموعة الاحتياج المتبادل.'],
+ ['العمل والأداة والمصدر','من بطاقة ت1 افتح العمل و01-01 والأداة تخ02 وموضع الحركة في سجل البناء.'],
+ ['التطبيق والقياس','افتح القالب وسجّل مثالًا غير شخصي واحفظه على جهازك؛ راجع شروط البدء وعلامة التحرك والقياس عند الاختبار.']
+];
+const times=[0, 3.31, 7.24, 13.53, 19.72, 26.06];
+const nav=document.getElementById('chapters');
+chapters.forEach(([name],index)=>{const b=document.createElement('button');b.textContent=`${name} · ${Math.floor(times[index]/60)}:${String(Math.floor(times[index]%60)).padStart(2,"0")}`;b.onclick=()=>{video.currentTime=times[index];select(index);video.play()};nav.append(b)});
+function select(index){document.querySelectorAll('#chapters button').forEach((b,i)=>b.classList.toggle('active',i===index));document.getElementById('title').textContent=chapters[index][0];document.getElementById('description').textContent=chapters[index][1]}
+const video=document.getElementById('video');
+const tour=document.getElementById('tour');
+const reopen=document.getElementById('reopen');
+function closeTour(){video.pause();tour.hidden=true;reopen.hidden=false;reopen.focus()}
+document.getElementById('skip').onclick=closeTour;
+reopen.onclick=()=>{tour.hidden=false;reopen.hidden=true;document.getElementById('skip').focus()};
+video.addEventListener('timeupdate',()=>{let index=times.findLastIndex(t=>t<=video.currentTime);if(index>=0)select(index)});
+video.addEventListener('error',()=>{document.querySelector('.screen').insertAdjacentHTML('beforeend','<p role="alert">تعذر تحميل التسجيل. يمكنك تجاوز الشرح واستخدام الملحق دون عائق.</p>')});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!tour.hidden)closeTour()});
+select(0);
+</script>
+</html>
