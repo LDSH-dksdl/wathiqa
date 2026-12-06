@@ -2,14 +2,16 @@ const {chromium}=require('playwright');
 const path=require('path');
 const assert=require('node:assert/strict');
 const fs=require('fs');
+const http=require('http');
 const root=path.resolve(__dirname,'..');
 (async()=>{
+ const server=http.createServer((req,res)=>{const u=new URL(req.url,'http://localhost');let f=path.resolve(root,'.'+decodeURIComponent(u.pathname));if(!f.startsWith(root+path.sep)){res.writeHead(403);return res.end()}if(fs.existsSync(f)&&fs.statSync(f).isDirectory())f=path.join(f,'index.html');const mime=f.endsWith('.js')||f.endsWith('.mjs')?'text/javascript':f.endsWith('.css')?'text/css':f.endsWith('.mp4')?'video/mp4':f.endsWith('.jpg')?'image/jpeg':'text/html';fs.createReadStream(f).on('error',()=>{res.writeHead(404);res.end()}).once('open',()=>res.setHeader('content-type',mime)).pipe(res)});await new Promise(r=>server.listen(8765,'127.0.0.1',r));
  const browser=await chromium.launch();
  for(const section of ['annex','development']){
   for(const viewport of [{width:1440,height:900},{width:390,height:844}]){
    const page=await browser.newPage({viewport});
-   const errors=[];page.on('pageerror',e=>errors.push(String(e)));
-   const uri='file://'+path.join(root,section,'index.html');
+   const errors=[];page.on('pageerror',e=>errors.push(String(e)));page.on('console',m=>{if(m.type()==='error')errors.push('console '+m.text())});page.on('requestfailed',q=>errors.push('request '+q.url()+' '+q.failure()?.errorText));
+   const uri='http://127.0.0.1:8765/'+section+'/';
    await page.goto(uri,{waitUntil:'domcontentloaded'});
    console.log('STATE',section,viewport.width,page.url(),await page.locator('dialog.wq-tour-open').count(),errors.slice(0,3));
    const d=page.locator('dialog.wq-tour-open');await d.waitFor({state:'visible'});
@@ -31,5 +33,5 @@ const root=path.resolve(__dirname,'..');
    console.log('PASS',section,viewport.width);
   }
  }
- await browser.close();
+ await browser.close();server.close();
 })().catch(e=>{console.error(e);process.exit(1)});
