@@ -15,7 +15,7 @@ const fmt=t=>`${Math.floor(t/60)}:${String(Math.floor(t%60)).padStart(2,'0')}`;l
 function render(){const i=Math.max(0,chapters.findLastIndex(c=>c[2]<=video.currentTime));[...nav.children].forEach((b,j)=>b.classList.toggle('active',i===j));title.textContent=chapters[i][0];description.textContent=chapters[i][1]}
 function close(){video.pause();dialog.close();lastFocus?.focus?.({preventScroll:true})}
 function open(){lastFocus=document.activeElement;dialog.showModal();dialog.querySelector('[data-close]').focus();render()}
-chapters.forEach((c,i)=>{const b=document.createElement('button');b.type='button';b.textContent=`${c[0]} · ${fmt(c[2])}`;b.onclick=()=>{video.currentTime=c[2];render();video.play().catch(()=>{description.textContent='اضغط تشغيل في الفيديو للمتابعة.'})};nav.append(b)});
+chapters.forEach((c,i)=>{const b=document.createElement('button');b.type='button';b.textContent=`${c[0]} · ${fmt(c[2])}`;b.onclick=()=>{const seek=()=>{video.currentTime=c[2];render();video.play().catch(()=>{description.textContent='اضغط تشغيل في الفيديو للمتابعة.'})};if(video.readyState===0)video.addEventListener('loadedmetadata',seek,{once:true});else seek()};nav.append(b)});
 dialog.querySelector('[data-close]').onclick=close;dialog.addEventListener('cancel',e=>{e.preventDefault();close()});reopen.onclick=open;video.addEventListener('timeupdate',render);video.addEventListener('error',()=>{description.textContent='تعذر تحميل التسجيل. يمكنك تجاوز الشرح واستخدام الملحق دون عائق.'});
 const deep=!!location.hash||!!location.search||!!document.querySelector('#card:not([hidden]), #viewer[open]');if(!deep)open();
 })();
