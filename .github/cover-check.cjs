@@ -2,7 +2,7 @@ const {chromium}=require('playwright');
 const fs=require('fs'),http=require('http'),path=require('path'),assert=require('node:assert/strict');
 const root=path.resolve(__dirname,'..');
 (async()=>{
- const server=http.createServer((req,res)=>{let f=path.resolve(root,'.'+decodeURIComponent(new URL(req.url,'http://localhost').pathname));if(!f.startsWith(root+path.sep)){res.writeHead(403);return res.end()}if(fs.existsSync(f)&&fs.statSync(f).isDirectory())f=path.join(f,'index.html');const mime=f.endsWith('.webp')?'image/webp':f.endsWith('.js')?'text/javascript':f.endsWith('.css')?'text/css':'text/html';res.setHeader('content-type',mime);fs.createReadStream(f).on('error',()=>{res.writeHead(404);res.end()}).pipe(res)});await new Promise(r=>server.listen(8766,'127.0.0.1',r));
+ const server=http.createServer((req,res)=>{let f=path.resolve(root,'.'+decodeURIComponent(new URL(req.url,'http://localhost').pathname));if(f!==root&&!f.startsWith(root+path.sep)){res.writeHead(403);return res.end()}if(fs.existsSync(f)&&fs.statSync(f).isDirectory())f=path.join(f,'index.html');const mime=f.endsWith('.webp')?'image/webp':f.endsWith('.js')?'text/javascript':f.endsWith('.css')?'text/css':'text/html';res.setHeader('content-type',mime);fs.createReadStream(f).on('error',()=>{res.writeHead(404);res.end()}).pipe(res)});await new Promise(r=>server.listen(8766,'127.0.0.1',r));
  const browser=await chromium.launch();
  for(const width of [1440,390]){
   const page=await browser.newPage({viewport:{width,height:900}});
@@ -14,6 +14,7 @@ const root=path.resolve(__dirname,'..');
   assert.deepEqual(result.links,['annex/','development/','references/','observatory/']);
   assert.equal(result.buttons,1);assert.equal(result.missing,false);
   assert(result.hero.includes('cover-landscape.webp'));assert.equal(result.overflow,false,JSON.stringify(result));
+  await page.locator('.page.cover.front').screenshot({path:width===1440?'cover-desktop.png':'cover-mobile.png'});
   const image=await page.request.get('http://127.0.0.1:8766/assets/site/cover-landscape.webp');assert.equal(image.status(),200);
   console.log('PASS',width,result.titles.join(' / '));await page.close();
  }
