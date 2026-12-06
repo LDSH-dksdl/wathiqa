@@ -35,3 +35,5 @@ const root=path.resolve(__dirname,'..');
  }
  await browser.close();server.close();
 })().catch(e=>{console.error(e);process.exit(1)});
+
+// Browser check of the restored complete documents.
