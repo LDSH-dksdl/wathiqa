@@ -37,7 +37,7 @@ const root=path.resolve(__dirname,'..');
    await broken.goto(uri);
    const bd=broken.locator('dialog.wq-tour-open');await bd.waitFor({state:'visible'});
    await bd.locator('video').evaluate(x=>x.load());
-   await broken.waitForFunction(()=>document.querySelector('dialog.wq-tour-open [data-description]').textContent.includes('تعذر تحميل'));
+   await broken.waitForFunction(()=>document.querySelector('dialog.wq-tour-open [data-description]').textContent.includes('تعذر تحميل'),null,{timeout:10000});
    await bd.locator('[data-close]').click();assert(!(await bd.evaluate(x=>x.open)));
    await broken.close();
    assert.equal(errors.length,0,errors.join('\n'));
