@@ -17,7 +17,7 @@ const fmt=t=>`${Math.floor(t/60)}:${String(Math.floor(t%60)).padStart(2,'0')}`;
 function render(){const t=video.currentTime||0,i=Math.max(0,chapters.findLastIndex(c=>c[2]<=t)),next=chapters[i+1]?.[2]??(video.duration||160.12),part=t-chapters[i][2]<(next-chapters[i][2])*.53?0:1;[...nav.children].forEach((b,j)=>b.classList.toggle('active',i===j));title.textContent=chapters[i][0];description.textContent=chapters[i][1][part]}
 function close(){video.pause();dialog.close();lastFocus?.focus?.({preventScroll:true})}
 function open(){lastFocus=document.activeElement;dialog.showModal();dialog.querySelector('[data-close]').focus();render()}
-chapters.forEach(c=>{const b=document.createElement('button');b.type='button';b.textContent=`${c[0]} · ${fmt(c[2])}`;b.onclick=()=>{video.currentTime=c[2];render();video.play().catch(()=>{description.textContent='اضغط تشغيل في الفيديو للمتابعة.'})};nav.append(b)});
+chapters.forEach(c=>{const b=document.createElement('button');b.type='button';b.textContent=`${c[0]} · ${fmt(c[2])}`;b.onclick=()=>{const seek=()=>{video.currentTime=c[2];render();video.play().catch(()=>{description.textContent='اضغط تشغيل في الفيديو للمتابعة.'})};if(video.readyState===0)video.addEventListener('loadedmetadata',seek,{once:true});else seek()};nav.append(b)});
 dialog.querySelector('[data-close]').onclick=close;dialog.addEventListener('cancel',e=>{e.preventDefault();close()});reopen.onclick=open;video.addEventListener('timeupdate',render);video.addEventListener('error',()=>{description.textContent='تعذر تحميل التسجيل. يمكنك تجاوز الشرح واستخدام السجل دون عائق.'});
 const deep=!!location.hash||!!location.search;if(!deep)open();
 })();
