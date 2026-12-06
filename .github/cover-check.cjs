@@ -14,6 +14,7 @@ const root=path.resolve(__dirname,'..');
   assert.deepEqual(result.links,['annex/','development/','references/','observatory/']);
   assert.equal(result.buttons,1);assert.equal(result.missing,false);
   assert(result.hero.includes('cover-landscape.webp'));assert.equal(result.overflow,false,JSON.stringify(result));
+  const start=page.getByRole('button',{name:'ابدأ القراءة'});if(await start.isVisible())await start.click();
   await page.locator('.page.cover.front').screenshot({path:width===1440?'cover-desktop.png':'cover-mobile.png'});
   const image=await page.request.get('http://127.0.0.1:8766/assets/site/cover-landscape.webp');assert.equal(image.status(),200);
   console.log('PASS',width,result.titles.join(' / '));await page.close();
