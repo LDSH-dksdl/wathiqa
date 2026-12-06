@@ -7,6 +7,7 @@ const root=path.resolve(__dirname,'..');
  for(const width of [1440,390]){
   const page=await browser.newPage({viewport:{width,height:900}});
   await page.goto('http://127.0.0.1:8766/',{waitUntil:'domcontentloaded'});
+  console.log('STATE',width,await page.evaluate(()=>({title:document.title,templates:[...document.querySelectorAll('template')].map(e=>[e.id,e.content.querySelectorAll('.page.cover.front').length]),pages:document.querySelectorAll('.page.cover.front').length,body:document.body.innerText.slice(0,350)})));
   await page.locator('.page.cover.front').waitFor({state:'visible',timeout:15000});
   const result=await page.locator('.page.cover.front').evaluate(el=>({titles:[...el.querySelectorAll('.home-section h2')].map(e=>e.textContent),links:[...el.querySelectorAll('.home-more-grid a')].map(e=>e.getAttribute('href')),buttons:el.querySelectorAll('.home-more-grid button.vid-list-btn').length,missing:el.textContent.includes('المعرفة الإنسانية'),hero:getComputedStyle(el.querySelector('.home-hero')).backgroundImage,overflow:el.scrollHeight>el.clientHeight+3}));
   assert.deepEqual(result.titles,['اختر طريقك بحسب وقتك','خريطة الوثيقة','شاهد أيضًا']);
