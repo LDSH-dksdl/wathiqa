@@ -18,6 +18,6 @@ function render(){const t=video.currentTime||0,i=Math.max(0,chapters.findLastInd
 function close(){video.pause();dialog.close();lastFocus?.focus?.({preventScroll:true})}
 function open(){lastFocus=document.activeElement;dialog.showModal();dialog.querySelector('[data-close]').focus();render()}
 chapters.forEach(c=>{const b=document.createElement('button');b.type='button';b.textContent=`${c[0]} · ${fmt(c[2])}`;b.onclick=()=>{const seek=()=>{video.currentTime=c[2];render();video.play().catch(()=>{description.textContent='اضغط تشغيل في الفيديو للمتابعة.'})};if(video.readyState===0)video.addEventListener('loadedmetadata',seek,{once:true});else seek()};nav.append(b)});
-dialog.querySelector('[data-close]').onclick=close;dialog.addEventListener('cancel',e=>{e.preventDefault();close()});reopen.onclick=open;video.addEventListener('timeupdate',render);video.addEventListener('error',()=>{description.textContent='تعذر تحميل التسجيل. يمكنك تجاوز الشرح واستخدام السجل دون عائق.'});
+dialog.querySelector('[data-close]').onclick=close;dialog.addEventListener('cancel',e=>{e.preventDefault();close()});reopen.onclick=open;video.addEventListener('timeupdate',render);const mediaError=()=>{description.textContent='تعذر تحميل التسجيل. يمكنك تجاوز الشرح واستخدام السجل دون عائق.'};video.addEventListener('error',mediaError);video.querySelector('source').addEventListener('error',mediaError);
 const deep=!!location.hash||!!location.search;if(!deep)open();
 })();
