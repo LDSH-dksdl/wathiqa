@@ -80,3 +80,14 @@ html[data-gdnav] .sx-bar,html[data-gdnav] .sx-band{display:none!important}
  #app .vw-bar .gn-more>summary{font-size:13px;min-height:40px;padding:8px}
 }
 @media print{#app .vw-bar .gn-more{display:none!important}}
+
+/* wathiqa-cover-experiences-fix — reclaim upper whitespace; preserve fixed A4, type and card sizes. */
+.page.front .home-hero{margin-top:3mm}
+.page.front .home-cover{padding-block:2mm;gap:1.5mm}
+.page.front .home-cover>.home-roads,.page.front .home-cover>.home-map{padding-block:2.5mm}
+.page.front .home-map .rm-st{padding-block:.25mm}
+.page.front .home-more .home-more-grid{grid-template-columns:repeat(5,minmax(0,1fr))}
+.page.front .home-more .home-more-grid>a,.page.front .home-more .home-more-grid>button{min-height:40mm;grid-column:auto}
+.page.front .home-more .home-experiences{grid-column:1/-1;display:flex;flex-direction:row;align-items:center;justify-content:space-between;box-sizing:border-box;width:100%;min-height:0;margin-top:2mm;padding:1.6mm 3.2mm;gap:3mm;border:1px solid #7ab8bd;border-radius:3mm;background:linear-gradient(90deg,#fbfdfd,#eef7f7);color:#064c50;text-align:right;text-decoration:none}
+.page.front .home-more .home-experiences .he-copy{display:flex;flex:1;min-width:0;flex-direction:column;gap:.5mm;text-align:right}
+.page.front .home-more .home-experiences .he-btn{flex:none;text-align:center;white-space:nowrap}

@@ -11,3 +11,28 @@
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();
+/* wathiqa-cover-experiences-fix: keep the strip outside the five-card grid, in both reader orders. */
+(function(){
+ function fixCover(cover){
+  var section=cover.querySelector('.home-more');
+  if(!section)return;
+  var grid=section.querySelector('.home-more-grid');
+  if(!grid)return;
+  var strip=section.querySelector('.home-experiences');
+  if(!strip){
+   strip=document.createElement('a');
+   strip.className='home-experiences';
+   strip.href='map.html';
+   strip.innerHTML='<span class="he-copy"><b>التجارب الحية</b><span>عِش بعض معاني الوثيقة من خلال قصص ومحاكاة واختيارات تفاعلية.</span></span><span class="he-btn">استكشف التجارب ›</span>';
+  }
+  if(strip.parentElement!==section||grid.nextElementSibling!==strip)grid.after(strip);
+ }
+ function init(){
+  ['tpl-end','tpl-ip'].forEach(function(id){
+   var t=document.getElementById(id);
+   if(t&&t.content){var cover=t.content.querySelector('.page.front');if(cover)fixCover(cover);}
+  });
+  document.querySelectorAll('#pages > .page.front').forEach(fixCover);
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
+})();
