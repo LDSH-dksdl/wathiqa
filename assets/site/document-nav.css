@@ -82,8 +82,8 @@ html[data-gdnav] .sx-bar,html[data-gdnav] .sx-band{display:none!important}
 @media print{#app .vw-bar .gn-more{display:none!important}}
 
 /* wathiqa-cover-experiences-fix — reclaim upper whitespace; preserve fixed A4, type and card sizes. */
-.page.front .home-hero{margin-top:3mm}
-.page.front .home-cover{padding-block:2mm;gap:1.5mm}
+#pages > .page.front .home-hero{margin-top:3mm}
+#pages > .page.front .home-cover{padding-block:2mm;gap:1.5mm}
 .page.front .home-cover>.home-roads,.page.front .home-cover>.home-map{padding-block:2.5mm}
 .page.front .home-map .rm-st{padding-block:.25mm}
 .page.front .home-more .home-more-grid{grid-template-columns:repeat(5,minmax(0,1fr))}
