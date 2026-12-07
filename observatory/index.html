@@ -430,11 +430,6 @@ function renderHome(){
   add(sg,add(box('tile'),h(3,'مستكشف الوثيقة'),p('ابحث في الحركات والعلاقات والمراجع، ثم افتح التفاصيل والسياق المرتبط بها.','muted'),aLink('افتح مستكشف الحركات والعلاقات','../explore.html')));
   add(sg,add(box('tile'),h(3,'الملحق التنفيذي وسجل البناء'),p('ارجع إلى المادة الأصلية وسجل القرارات عند الحاجة إلى السياق الكامل.','muted'),aLink('افتح الملحق التنفيذي','../annex/'),aLink('افتح سجل البناء','../development/')));
   add(secondary,sg);add(content,secondary);
-  const secondary=box();add(secondary,add(box('section-h'),h(2,'مداخل المرجعية'),p('للاستكشاف العام، استخدم المستكشف والملحق وسجل البناء. تبقى الروابط العميقة والقدرات الخاصة محفوظة داخل المختبر.','muted')));
-  const sg=box('grid2');
-  add(sg,add(box('tile'),h(3,'مستكشف الوثيقة'),p('ابحث في الحركات والعلاقات والمراجع، ثم افتح التفاصيل والسياق المرتبط بها.','muted'),aLink('افتح مستكشف الحركات والعلاقات','../explore.html')));
-  add(sg,add(box('tile'),h(3,'الملحق التنفيذي وسجل البناء'),p('ارجع إلى المادة الأصلية وسجل القرارات عند الحاجة إلى السياق الكامل.','muted'),aLink('افتح الملحق التنفيذي','../annex/'),aLink('افتح سجل البناء','../development/')));
-  add(secondary,sg);add(content,secondary);
   if(TEAM&&Object.keys(CASES).length){const pc=box();add(pc,add(box('section-h'),h(2,'ما الذي يحتاج إلى فهم أو مراجعة؟'),p('نواة لأربع قضايا حقيقية، مع كامل فهرس إضافات R17 ومراجع الملحق.','muted')));const g=box('casegrid');for(const [id,c] of Object.entries(CASES)){const t=box('casecard');add(t,E('div',id,'code'),h(3,c.title),miniTrack(c),p(c.historical?'مراجعة تاريخية — ليست قرارًا جديدًا':c.review,'muted'),button('فتح ملف القضية',()=>navTo('case',id),'case-'+safeId(id),'primary'));add(g,t)}add(pc,g);add(content,pc)}
   // capacities
   const pk=box();add(pk,add(box('section-h'),h(2,'خيط القدرات الخمس'),p('كل حركة في الملحق مصنفة تحت قدرة واحدة. اختر قدرة لترى حركاتها على الخريطة.','muted')));
