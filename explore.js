@@ -48,5 +48,6 @@ $('save').onclick=()=>{writeHash();try{localStorage.setItem(storageKey,savedHash
 // Keep the navigation skip link separate from the hash-encoded reader state.
 const skip=document.querySelector('a.skip[href="#main"]');
 if(skip)skip.addEventListener('click',e=>{if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey||e.button!==0)return;e.preventDefault();const main=$('main');main.setAttribute('tabindex','-1');main.focus({preventScroll:true});main.scrollIntoView({block:'start'});});
+document.addEventListener('wq-discovery-open-move',e=>{if(typeof e.detail==='string'&&Object.hasOwn(d.moves,e.detail))openMove(e.detail,true);else if(e.detail===''){clearDetail();renderResults();writeHash();$('detail-title').focus({preventScroll:true});$('details').scrollIntoView({block:'start'});}});
 fillCompare();restore();migrateSavedState();
 })();
