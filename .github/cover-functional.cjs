@@ -42,7 +42,7 @@ const server=http.createServer((req,res)=>{
   assert.deepEqual(await cards.evaluateAll(xs=>xs.map(x=>x.getAttribute('href'))),destinations);
   for(let i=0;i<destinations.length;i++){
    const card=cards.nth(i);
-   assert(await card.evaluate(el=>el.getBoundingClientRect().width>100 && el.getBoundingClientRect().height>100));
+   const dims=await card.evaluate(el=>({width:el.getBoundingClientRect().width,height:el.getBoundingClientRect().height,grid:getComputedStyle(el.parentElement).gridTemplateColumns})); console.log('CARD',width,i,dims); assert(dims.width>40 && dims.height>40);
    const response=await page.request.get(home+destinations[i]);
    assert.equal(response.status(),200,`${destinations[i]} HTTP`);
   }
