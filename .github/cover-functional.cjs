@@ -30,6 +30,7 @@ const server=http.createServer((req,res)=>{
    for(let i=0;i<links.length;i++){
     await page.goto(home,{waitUntil:'domcontentloaded'});
     if(await start.isVisible())await start.click();
+    if(width===390&&section==='toc') console.log('TOC DEBUG',await cover.locator(selector).nth(i).evaluate(el=>{const r=el.getBoundingClientRect();const p=el.parentElement.getBoundingClientRect();return {rect:[r.x,r.y,r.width,r.height],parent:[p.x,p.y,p.width,p.height],css:getComputedStyle(el).cssText,pointer:getComputedStyle(el).pointerEvents,at:document.elementFromPoint(r.x+12,r.y+12)?.outerHTML.slice(0,200)}}));
     await cover.locator(selector).nth(i).click({position:{x:12,y:12}});
     await page.waitForTimeout(100);
     assert.equal(new URL(page.url()).hash,links[i],`${width} ${section} ${i}`);
