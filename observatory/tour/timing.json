@@ -1,0 +1,48 @@
+{
+  "sourceCommit": "ba642bab7674f98868a3e72bed540a0468353cb3",
+  "sourceEdition": "public",
+  "chapters": [
+    {
+      "name": "مدخل المرصد",
+      "time": 0.42,
+      "voiceSeconds": 10.06
+    },
+    {
+      "name": "ثمار التطوير",
+      "time": 12.48,
+      "voiceSeconds": 10.68
+    },
+    {
+      "name": "الثمرة الأولى",
+      "time": 25.16,
+      "voiceSeconds": 18.29
+    },
+    {
+      "name": "الحركة وعدسة الاكتشاف",
+      "time": 45.46,
+      "voiceSeconds": 15.43
+    },
+    {
+      "name": "الثمرة الثانية",
+      "time": 62.89,
+      "voiceSeconds": 10.73
+    },
+    {
+      "name": "المداخل المرجعية",
+      "time": 75.62,
+      "voiceSeconds": 16.08
+    }
+  ],
+  "clicks": [
+    4.31,
+    46.63,
+    49.21
+  ],
+  "checks": [
+    "public edition",
+    "no private cases",
+    "move deep link D2",
+    "lens result"
+  ],
+  "generatedAt": "2026-12-07T06:43:32.846Z"
+}
