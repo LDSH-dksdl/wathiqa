@@ -1,0 +1,21 @@
+name: Verify integrated guides
+on:
+  push:
+    branches: [waten/final-guides-20261205]
+    paths:
+      - .github/workflows/verify-guides.yml
+      - .github/guide-check.js
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - run: |
+          npm install --no-save playwright@latest
+          npx playwright install chromium
+      - run: node .github/guide-check.js
