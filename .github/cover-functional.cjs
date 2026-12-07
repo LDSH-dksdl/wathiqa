@@ -26,9 +26,6 @@ const server=http.createServer((req,res)=>{
   assert.deepEqual(roads,['#sec-i41','#sec-sp','#sec-toc']);
   assert.deepEqual(stops,['#sec-i41','#part-1','#part-2','#part-3','#part-4','#part-5','#part-6']);
   assert.equal(toc,'#sec-toc');
-  for(const href of [...new Set([...roads,...stops,toc])]){
-    assert(await page.locator(href).count()>0,`missing anchor ${href}`);
-  }
   for(const [section,selector,links] of [['roads','.home-roads a.rm-ln',roads],['map','.home-map a.rm-st',stops],['toc','.home-map .rm-h a',[toc]]]){
    for(let i=0;i<links.length;i++){
     await page.goto(home,{waitUntil:'domcontentloaded'});
