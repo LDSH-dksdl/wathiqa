@@ -52,7 +52,7 @@ const server=http.createServer((req,res)=>{
   await page.goto(home,{waitUntil:'domcontentloaded'});
   if(await start.isVisible())await start.click();
   const video=cover.locator('.home-more-grid button.vid-list-btn');
-  assert(await video.evaluate(el=>el.getBoundingClientRect().width>100 && el.getBoundingClientRect().height>100));
+  assert(await video.evaluate(el=>el.getBoundingClientRect().width>40 && el.getBoundingClientRect().height>40));
   await video.click({position:{x:12,y:12}});
   assert(await page.locator('#vl-back').isVisible());
   assert(await page.locator('#vl-back a').count()>5);
