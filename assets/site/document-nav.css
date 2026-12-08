@@ -123,39 +123,39 @@ html[data-gdnav] .sx-bar,html[data-gdnav] .sx-band{display:none!important}
 .page[data-sec="sec-17"] .op,
 .page[data-sec="sec-i1011"] .op,
 .page[data-sec="sec-i1015"] .op,
-.page[data-sec="sec-ij"] .op{background-color:#0b4f5c;background-image:var(--tb);background-repeat:no-repeat;background-size:cover;background-position:var(--tbx,36%) 50%;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.page[data-sec="sec-ij"] .op{background-color:#0b4f5c;background-repeat:no-repeat;background-size:cover;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .page[data-sec] .op h1,.page[data-sec] .op .opk,.page[data-sec] .op .ops{text-shadow:0 1px 12px rgba(2,28,34,.55)}
-.page[data-sec="sec-i41"] .op{--tb:url("banners/sec-i41.webp");--tbx:35.8%}
-.page[data-sec="sec-1"] .op{--tb:url("banners/sec-1.webp");--tbx:24.4%}
-.page[data-sec="sec-2"] .op{--tb:url("banners/sec-2.webp");--tbx:33.1%}
-.page[data-sec="sec-9"] .op{--tb:url("banners/sec-9.webp");--tbx:24.6%}
-.page[data-sec="sec-18"] .op{--tb:url("banners/sec-18.webp");--tbx:26.6%}
-.page[data-sec="sec-19"] .op{--tb:url("banners/sec-19.webp");--tbx:20.2%}
-.page[data-sec="sec-i1006"] .op{--tb:url("banners/sec-i1006.webp");--tbx:39.9%}
-.page[data-sec="sec-sp"] .op{--tb:url("banners/sec-sp.webp");--tbx:24.4%}
-.page[data-sec="sec-3"] .op{--tb:url("banners/sec-3.webp");--tbx:35.0%}
-.page[data-sec="sec-20"] .op{--tb:url("banners/sec-20.webp");--tbx:36.8%}
-.page[data-sec="sec-5"] .op{--tb:url("banners/sec-5.webp");--tbx:28.8%}
-.page[data-sec="sec-7"] .op{--tb:url("banners/sec-7.webp");--tbx:35.0%}
-.page[data-sec="sec-14"] .op{--tb:url("banners/sec-14.webp");--tbx:47.1%}
-.page[data-sec="sec-4"] .op{--tb:url("banners/sec-4.webp");--tbx:38.6%}
-.page[data-sec="sec-12"] .op{--tb:url("banners/sec-12.webp");--tbx:43.6%}
-.page[data-sec="sec-13"] .op{--tb:url("banners/sec-13.webp");--tbx:35.0%}
-.page[data-sec="sec-hk"] .op{--tb:url("banners/sec-hk.webp");--tbx:20.0%}
-.page[data-sec="sec-16"] .op{--tb:url("banners/sec-16.webp");--tbx:35.0%}
-.page[data-sec="sec-21"] .op{--tb:url("banners/sec-21.webp");--tbx:20.0%}
-.page[data-sec="sec-toc"] .op{--tb:url("banners/sec-toc.webp");--tbx:20.0%}
-.page[data-sec="sec-ob"] .op{--tb:url("banners/sec-ob.webp");--tbx:29.1%}
-.page[data-sec="sec-10"] .op{--tb:url("banners/sec-10.webp");--tbx:38.8%}
-.page[data-sec="sec-11"] .op{--tb:url("banners/sec-11.webp");--tbx:27.7%}
-.page[data-sec="sec-15"] .op{--tb:url("banners/sec-15.webp");--tbx:35.0%}
-.page[data-sec="sec-6"] .op{--tb:url("banners/sec-6.webp");--tbx:35.0%}
-.page[data-sec="sec-8"] .op{--tb:url("banners/sec-8.webp");--tbx:43.2%}
-.page[data-sec="sec-17"] .op{--tb:url("banners/sec-17.webp");--tbx:38.5%}
-.page[data-sec="sec-i1011"] .op{--tb:url("banners/sec-i1011.webp");--tbx:30.0%}
-.page[data-sec="sec-i1015"] .op{--tb:url("banners/sec-i1015.webp");--tbx:20.8%}
-.page[data-sec="sec-ij"] .op{--tb:url("banners/sec-ij.webp");--tbx:20.0%}
-@media (max-width:700px){.page[data-sec="sec-i41"] .op,.page[data-sec="sec-1"] .op,.page[data-sec="sec-2"] .op,.page[data-sec="sec-9"] .op,.page[data-sec="sec-18"] .op,.page[data-sec="sec-19"] .op,.page[data-sec="sec-i1006"] .op,.page[data-sec="sec-sp"] .op,.page[data-sec="sec-3"] .op,.page[data-sec="sec-20"] .op,.page[data-sec="sec-5"] .op,.page[data-sec="sec-7"] .op,.page[data-sec="sec-14"] .op,.page[data-sec="sec-4"] .op,.page[data-sec="sec-12"] .op,.page[data-sec="sec-13"] .op,.page[data-sec="sec-hk"] .op,.page[data-sec="sec-16"] .op,.page[data-sec="sec-21"] .op,.page[data-sec="sec-toc"] .op,.page[data-sec="sec-ob"] .op,.page[data-sec="sec-10"] .op,.page[data-sec="sec-11"] .op,.page[data-sec="sec-15"] .op,.page[data-sec="sec-6"] .op,.page[data-sec="sec-8"] .op,.page[data-sec="sec-17"] .op,.page[data-sec="sec-i1011"] .op,.page[data-sec="sec-i1015"] .op,.page[data-sec="sec-ij"] .op{background-image:linear-gradient(90deg,rgba(5,48,58,.2),rgba(5,48,58,.5)),var(--tb);background-position:center,var(--tbx,36%) 50%}}
+.page[data-sec="sec-i41"] .op{background-image:url("banners/sec-i41.webp");background-position:35.8% 50%}
+.page[data-sec="sec-1"] .op{background-image:url("banners/sec-1.webp");background-position:24.4% 50%}
+.page[data-sec="sec-2"] .op{background-image:url("banners/sec-2.webp");background-position:33.1% 50%}
+.page[data-sec="sec-9"] .op{background-image:url("banners/sec-9.webp");background-position:24.6% 50%}
+.page[data-sec="sec-18"] .op{background-image:url("banners/sec-18.webp");background-position:26.6% 50%}
+.page[data-sec="sec-19"] .op{background-image:url("banners/sec-19.webp");background-position:20.2% 50%}
+.page[data-sec="sec-i1006"] .op{background-image:url("banners/sec-i1006.webp");background-position:39.9% 50%}
+.page[data-sec="sec-sp"] .op{background-image:url("banners/sec-sp.webp");background-position:24.4% 50%}
+.page[data-sec="sec-3"] .op{background-image:url("banners/sec-3.webp");background-position:35.0% 50%}
+.page[data-sec="sec-20"] .op{background-image:url("banners/sec-20.webp");background-position:36.8% 50%}
+.page[data-sec="sec-5"] .op{background-image:url("banners/sec-5.webp");background-position:28.8% 50%}
+.page[data-sec="sec-7"] .op{background-image:url("banners/sec-7.webp");background-position:35.0% 50%}
+.page[data-sec="sec-14"] .op{background-image:url("banners/sec-14.webp");background-position:47.1% 50%}
+.page[data-sec="sec-4"] .op{background-image:url("banners/sec-4.webp");background-position:38.6% 50%}
+.page[data-sec="sec-12"] .op{background-image:url("banners/sec-12.webp");background-position:43.6% 50%}
+.page[data-sec="sec-13"] .op{background-image:url("banners/sec-13.webp");background-position:35.0% 50%}
+.page[data-sec="sec-hk"] .op{background-image:url("banners/sec-hk.webp");background-position:20.0% 50%}
+.page[data-sec="sec-16"] .op{background-image:url("banners/sec-16.webp");background-position:35.0% 50%}
+.page[data-sec="sec-21"] .op{background-image:url("banners/sec-21.webp");background-position:20.0% 50%}
+.page[data-sec="sec-toc"] .op{background-image:url("banners/sec-toc.webp");background-position:20.0% 50%}
+.page[data-sec="sec-ob"] .op{background-image:url("banners/sec-ob.webp");background-position:29.1% 50%}
+.page[data-sec="sec-10"] .op{background-image:url("banners/sec-10.webp");background-position:38.8% 50%}
+.page[data-sec="sec-11"] .op{background-image:url("banners/sec-11.webp");background-position:27.7% 50%}
+.page[data-sec="sec-15"] .op{background-image:url("banners/sec-15.webp");background-position:35.0% 50%}
+.page[data-sec="sec-6"] .op{background-image:url("banners/sec-6.webp");background-position:35.0% 50%}
+.page[data-sec="sec-8"] .op{background-image:url("banners/sec-8.webp");background-position:43.2% 50%}
+.page[data-sec="sec-17"] .op{background-image:url("banners/sec-17.webp");background-position:38.5% 50%}
+.page[data-sec="sec-i1011"] .op{background-image:url("banners/sec-i1011.webp");background-position:30.0% 50%}
+.page[data-sec="sec-i1015"] .op{background-image:url("banners/sec-i1015.webp");background-position:20.8% 50%}
+.page[data-sec="sec-ij"] .op{background-image:url("banners/sec-ij.webp");background-position:20.0% 50%}
+@media (max-width:700px){.page[data-sec="sec-i41"] .op{background-image:linear-gradient(90deg,rgba(5,48,58,.2),rgba(5,48,58,.5)),url("banners/sec-i41.webp");background-position:center,35.8% 50%}.page[data-sec="sec-1"] .op{background-image:linear-gradient(90deg,rgba(5,48,58,.2),rgba(5,48,58,.5)),url("banners/sec-1.webp");background-position:center,24.4% 50%}.page[data-sec="sec-2"] .op{background-image:linear-gradient(90deg,rgba(5,48,58,.2),rgba(5,48,58,.5)),url("banners/sec-2.webp");background-position:center,33.1% 50%}.page[data-sec="sec-9"] .op{background-image:linear-gradient(90deg,rgba(5,48,58,.2),rgba(5,48,58,.5)),url("banners/sec-9.webp");background-position:center,24.6% 50%}.page[data-sec="sec-18"] .op{background-image:linear-gradient(90deg,rgba(5,48,58,.2),rgba(5,48,58,.5)),url("banners/sec-18.webp");background-position:center,26.6% 50%}.page[data-sec="sec-19"] .op{background-image:linear-gradient(90deg,rgba(5,48,58,.2),rgba(5,48,58,.5)),url("banners/sec-19.webp");background-position:center,20.2% 50%}.page[data-sec="sec-i1006"] .op{background-image:linear-gradient(90deg,rgba(5,48,58,.2),rgba(5,48,58,.5)),url("banners/sec-i1006.webp");background-position:center,39.9% 50%}.page[data-sec="sec-sp"] .op{background-image:linear-gradient(90deg,rgba(5,48,58,.2),rgba(5,48,58,.5)),url("banners/sec-sp.webp");background-position:center,24.4% 50%}.page[data-sec="sec-3"] .op{background-image:linear-gradient(90deg,rgba(5,48,58,.2),rgba(5,48,58,.5)),url("banners/sec-3.webp");background-position:center,35.0% 50%}.page[data-sec="sec-20"] .op{background-image:linear-gradient(90deg,rgba(5,48,58,.2),rgba(5,48,58,.5)),url("banners/sec-20.webp");background-position:center,36.8% 50%}.page[data-sec="sec-5"] .op{background-image:linear-gradient(90deg,rgba(5,48,58,.2),rgba(5,48,58,.5)),url("banners/sec-5.webp");background-position:center,28.8% 50%}.page[data-sec="sec-7"] .op{background-image:linear-gradient(90deg,rgba(5,48,58,.2),rgba(5,48,58,.5)),url("banners/sec-7.webp");background-position:center,35.0% 50%}.page[data-sec="sec-14"] .op{background-image:linear-gradient(90deg,rgba(5,48,58,.2),rgba(5,48,58,.5)),url("banners/sec-14.webp");background-position:center,47.1% 50%}.page[data-sec="sec-4"] .op{background-image:linear-gradient(90deg,rgba(5,48,58,.2),rgba(5,48,58,.5)),url("banners/sec-4.webp");background-position:center,38.6% 50%}.page[data-sec="sec-12"] .op{background-image:linear-gradient(90deg,rgba(5,48,58,.2),rgba(5,48,58,.5)),url("banners/sec-12.webp");background-position:center,43.6% 50%}.page[data-sec="sec-13"] .op{background-image:linear-gradient(90deg,rgba(5,48,58,.2),rgba(5,48,58,.5)),url("banners/sec-13.webp");background-position:center,35.0% 50%}.page[data-sec="sec-hk"] .op{background-image:linear-gradient(90deg,rgba(5,48,58,.2),rgba(5,48,58,.5)),url("banners/sec-hk.webp");background-position:center,20.0% 50%}.page[data-sec="sec-16"] .op{background-image:linear-gradient(90deg,rgba(5,48,58,.2),rgba(5,48,58,.5)),url("banners/sec-16.webp");background-position:center,35.0% 50%}.page[data-sec="sec-21"] .op{background-image:linear-gradient(90deg,rgba(5,48,58,.2),rgba(5,48,58,.5)),url("banners/sec-21.webp");background-position:center,20.0% 50%}.page[data-sec="sec-toc"] .op{background-image:linear-gradient(90deg,rgba(5,48,58,.2),rgba(5,48,58,.5)),url("banners/sec-toc.webp");background-position:center,20.0% 50%}.page[data-sec="sec-ob"] .op{background-image:linear-gradient(90deg,rgba(5,48,58,.2),rgba(5,48,58,.5)),url("banners/sec-ob.webp");background-position:center,29.1% 50%}.page[data-sec="sec-10"] .op{background-image:linear-gradient(90deg,rgba(5,48,58,.2),rgba(5,48,58,.5)),url("banners/sec-10.webp");background-position:center,38.8% 50%}.page[data-sec="sec-11"] .op{background-image:linear-gradient(90deg,rgba(5,48,58,.2),rgba(5,48,58,.5)),url("banners/sec-11.webp");background-position:center,27.7% 50%}.page[data-sec="sec-15"] .op{background-image:linear-gradient(90deg,rgba(5,48,58,.2),rgba(5,48,58,.5)),url("banners/sec-15.webp");background-position:center,35.0% 50%}.page[data-sec="sec-6"] .op{background-image:linear-gradient(90deg,rgba(5,48,58,.2),rgba(5,48,58,.5)),url("banners/sec-6.webp");background-position:center,35.0% 50%}.page[data-sec="sec-8"] .op{background-image:linear-gradient(90deg,rgba(5,48,58,.2),rgba(5,48,58,.5)),url("banners/sec-8.webp");background-position:center,43.2% 50%}.page[data-sec="sec-17"] .op{background-image:linear-gradient(90deg,rgba(5,48,58,.2),rgba(5,48,58,.5)),url("banners/sec-17.webp");background-position:center,38.5% 50%}.page[data-sec="sec-i1011"] .op{background-image:linear-gradient(90deg,rgba(5,48,58,.2),rgba(5,48,58,.5)),url("banners/sec-i1011.webp");background-position:center,30.0% 50%}.page[data-sec="sec-i1015"] .op{background-image:linear-gradient(90deg,rgba(5,48,58,.2),rgba(5,48,58,.5)),url("banners/sec-i1015.webp");background-position:center,20.8% 50%}.page[data-sec="sec-ij"] .op{background-image:linear-gradient(90deg,rgba(5,48,58,.2),rgba(5,48,58,.5)),url("banners/sec-ij.webp");background-position:center,20.0% 50%}}
 
 /* Long titles in sections 15 and 16: keep the title clear of the video button and QR on the left of the bar (screen, desktop only; on phones and in print the button sits under the title). */
 @media screen and (min-width:701px){.page[data-sec="sec-15"] .op,.page[data-sec="sec-16"] .op{padding-left:245px}}
