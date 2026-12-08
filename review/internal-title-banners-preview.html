@@ -4,7 +4,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>معاينة خلفيات العناوين الداخلية — مراجعة فقط</title>
-<link rel="stylesheet" href="https://raw.githubusercontent.com/LDSH-dksdl/wathiqa/review/internal-title-banner-backgrounds-2026-12-08/assets/site/document-nav.css?v=8789434">
 <style>
 :root{color-scheme:light;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Tahoma,sans-serif;color:#24343a;background:#edf2f2}
 *{box-sizing:border-box}
@@ -29,6 +28,74 @@ h1{margin:0 0 8px;color:#10262c;font-size:26px}
 .mobile-demo{width:min(390px,100%);margin-inline:auto}.mobile-demo .op{gap:3mm;padding:5mm}.mobile-demo .opn{width:13mm;height:13mm;font-size:16pt}.mobile-demo .op h1{font-size:16pt}.mobile-demo .ops{font-size:10pt}.mobile-demo .video-head-tools{position:static;transform:none;margin:8px 0}.mobile-demo .video-qr{width:48px;height:48px}
 @media(max-width:700px){body{padding:10px}.demo{padding:10px}.op{gap:3mm;padding:5mm}.opn{width:13mm;height:13mm;font-size:16pt}.op h1{font-size:16pt}.ops{font-size:10pt}}
 @media print{@page{size:A4;margin:14mm}body{padding:0;background:#fff}.demo{border:0;box-shadow:none;padding:0;margin:0 0 9mm;break-inside:avoid}.demo h2{font-size:9pt}.op{print-color-adjust:exact;-webkit-print-color-adjust:exact}}
+</style>
+<style>
+/* Internal title banner study — backgrounds only; original text, icons, geometry and tools stay in place. */
+.page[data-sec] .op{isolation:isolate}
+.page[data-sec] .op::before{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;opacity:.72}
+.page[data-sec] .op>.opn,.page[data-sec] .op>.opt{position:relative;z-index:1}
+.page[data-sec] .op>.video-head-tools{z-index:2}
+
+/* A / horizons: vision, beginnings, transitions and next steps. */
+.page[data-sec="sec-i41"] .op::before,
+.page[data-sec="sec-1"] .op::before,
+.page[data-sec="sec-2"] .op::before,
+.page[data-sec="sec-3"] .op::before,
+.page[data-sec="sec-5"] .op::before,
+.page[data-sec="sec-18"] .op::before,
+.page[data-sec="sec-19"] .op::before,
+.page[data-sec="sec-i1006"] .op::before,
+.page[data-sec="sec-sp"] .op::before,
+.page[data-sec="sec-20"] .op::before,
+.page[data-sec="sec-21"] .op::before{
+ background:
+  radial-gradient(ellipse 34% 150% at 47% 128%,transparent 55%,rgba(241,196,126,.38) 56%,transparent 57%),
+  radial-gradient(ellipse 27% 125% at 47% 128%,transparent 56%,rgba(241,196,126,.22) 57%,transparent 58%),
+  linear-gradient(110deg,transparent 15%,rgba(255,255,255,.035) 48%,transparent 78%);
+}
+
+/* B / connected knowledge: relations, systems, learning and integration. */
+.page[data-sec="sec-toc"] .op::before,
+.page[data-sec="sec-ob"] .op::before,
+.page[data-sec="sec-4"] .op::before,
+.page[data-sec="sec-6"] .op::before,
+.page[data-sec="sec-7"] .op::before,
+.page[data-sec="sec-8"] .op::before,
+.page[data-sec="sec-9"] .op::before,
+.page[data-sec="sec-10"] .op::before,
+.page[data-sec="sec-11"] .op::before,
+.page[data-sec="sec-12"] .op::before,
+.page[data-sec="sec-13"] .op::before,
+.page[data-sec="sec-14"] .op::before,
+.page[data-sec="sec-15"] .op::before,
+.page[data-sec="sec-hk"] .op::before,
+.page[data-sec="sec-16"] .op::before,
+.page[data-sec="sec-i1011"] .op::before,
+.page[data-sec="sec-i1015"] .op::before{
+ background:
+  radial-gradient(circle at 34% 35%,rgba(241,196,126,.72) 0 1px,transparent 1.8px),
+  radial-gradient(circle at 42% 68%,rgba(241,196,126,.62) 0 1px,transparent 1.8px),
+  radial-gradient(circle at 52% 32%,rgba(241,196,126,.7) 0 1px,transparent 1.8px),
+  radial-gradient(circle at 61% 66%,rgba(241,196,126,.62) 0 1px,transparent 1.8px),
+  linear-gradient(24deg,transparent 41.8%,rgba(241,196,126,.18) 42%,rgba(241,196,126,.18) 42.2%,transparent 42.4%),
+  linear-gradient(154deg,transparent 48.8%,rgba(241,196,126,.16) 49%,rgba(241,196,126,.16) 49.2%,transparent 49.4%),
+  linear-gradient(90deg,transparent 28%,rgba(255,255,255,.035) 50%,transparent 72%);
+}
+
+/* C / transparent geometry: project outputs, digital structure and tools. */
+.page[data-sec="sec-17"] .op::before,
+.page[data-sec="sec-ij"] .op::before{
+ background:
+  linear-gradient(135deg,transparent 34%,rgba(241,196,126,.19) 34.2%,transparent 34.6%),
+  linear-gradient(45deg,transparent 48%,rgba(255,255,255,.11) 48.2%,transparent 48.7%),
+  linear-gradient(135deg,transparent 60%,rgba(241,196,126,.14) 60.2%,transparent 60.6%),
+  linear-gradient(90deg,transparent 18%,rgba(255,255,255,.035) 50%,transparent 82%);
+}
+
+@media print{
+ .page[data-sec] .op::before{opacity:.55;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+}
+
 </style>
 </head>
 <body>
