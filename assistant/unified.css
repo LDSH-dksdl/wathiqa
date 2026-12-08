@@ -77,3 +77,11 @@ body.ai-open #ai-tools{display:none}
 /* Review-only local search: allow the notice and search region to share short viewport height. */
 #ai.wq-pending #ai-gate{flex:0 1 auto;min-height:0}
 #ai.wq-pending #wq-local{flex:1 1 100px;min-height:0}
+
+/* assistant-ui-privacy-fix-2026-12-08: keep the panel above the cover and keep its controls reachable. */
+#ai{z-index:2147482000;inset-block-start:max(0px,env(safe-area-inset-top,0px));inset-block-end:max(0px,env(safe-area-inset-bottom,0px));max-height:100dvh;overflow:hidden;isolation:isolate}
+#ai .ai-h{position:sticky;top:0;z-index:3;background:var(--vw-bar,#fbfdfd);flex:none}
+#ai .ai-h button{touch-action:manipulation}
+body.ai-open{overflow:hidden}
+#ai .wq-public-privacy{font-size:12px;color:var(--vw-ink2,#4a646b);border-top:1px solid var(--vw-line,#cfe0e3);padding-top:8px}
+@media(max-width:640px){#ai{inset-block-start:auto;height:84dvh;max-height:84dvh}#ai .ai-h{position:sticky;top:0}}

@@ -41,7 +41,12 @@ $('wq-scope').querySelector('option[value=development]').textContent='سجل ا�
 $('wq-scope').value=scope==='development'?'development':scope==='annex'?'annex':'current';
 for(const q of questions[scope]){let b=el('button',q);b.type='button';b.addEventListener('click',()=>{$('wq-q').value=q;run(q)});$('wq-questions').append(b)}
 $('wq-form').addEventListener('submit',e=>{e.preventDefault();run($('wq-q').value.trim())});$('wq-search-toggle').addEventListener('click',()=>fold(!$('wq-local').hidden));
-if(!live){$('ai').classList.add('wq-pending');$('ai-code').disabled=true;$('ai-enter').disabled=true;$('ai-gate').querySelector('.ai-note').textContent='المساعد الذكي والبحث في المصادر الخاصة غير متاحين في نسخة المراجعة. البحث المحلي في المصادر العامة المفهرسة متاح دون رمز.';fold(false);}
+if(!live){$('ai').classList.add('wq-pending');$('ai-code').disabled=true;$('ai-enter').disabled=true;
+ const gateNote=$('ai-gate').querySelector('.ai-note');
+ $('ai-gate').querySelector('p:first-child').textContent='المساعد الذكي غير مفعّل للزوار في هذه النسخة العامة.';
+ if(gateNote)gateNote.textContent='يمكنك استخدام البحث المحلي في المصادر العامة دون رمز. لا تُرسل أسئلتك إلى الخادم ولا تُحفظ محادثاتك هنا.';
+ fold(false);
+}
 else{ $('ai-code').disabled=false;$('ai-enter').disabled=false;fold(true);}
 // Privacy information is available before entering an invitation and while chatting.
 const privacyURL=new URL('../privacy/',base).href;
@@ -51,11 +56,9 @@ $('ai-gate').append(privacyLink());
 const chatPrivacy=el('div','لا تكتب معلومات شخصية أو سرية. ');chatPrivacy.className='wq-chat-privacy';chatPrivacy.append(privacyLink());$('ai-chat').insertBefore(chatPrivacy,$('ai-chat').firstChild);
 $('wq-local').append(el('p','البحث المحلي في فهرس عام تجريبي من 449 سجلًا: 106 صفحات مختارة من الوثيقة و319 بطاقة من الملحق و24 عنوانًا لملفات سجل البناء وأسماء أوراقه. لا يشمل صفوف السجل أو المسودات أو الصفحتين 98 و118 أو أي فهرس خاص. الصفحات غير المفهرسة تُقرأ مباشرة من الوثيقة. لا يُرسل السؤال إلى الخادم أو نموذج الذكاء الاصطناعي.'));
 const alternatives=el('p','للقراءة والتصفح المباشر: ');for(const [label,path] of [['الملحق','../annex/'],['سجل البناء','../development/'],['فهرس الروابط','../references/'],['بحث إضافات R17 (مراجعة غير معتمدة)','../r17-review.html#r17-search']]){const a=el('a',label);a.href=new URL(path,base).href;alternatives.append(a,document.createTextNode(' · '));}$('wq-local').append(alternatives);
-// The separately labelled prior interface is reached only by an explicit navigation.
-const legacyEntry=el('p','للانتقال الاختياري إلى الخدمة السابقة (ليست جزءًا من بحث R17): ');
-const legacyLink=el('a','المساعد الأصلي — واجهة الإصدار السابق');
-legacyLink.id='wq-original-reader';legacyLink.href=new URL('../original-reader.html',base).href;
-legacyEntry.append(legacyLink,document.createTextNode(' · قد تحفظ الخدمة السابقة المحادثات وتسترجعها برمز الدعوة. لا تكتب معلومات شخصية أو سرية.'));
-$('wq-local').append(legacyEntry);
+// Public pages never expose the legacy conversation service or its history.
+const publicPrivacy=el('p','المحادثات الخاصة والمحفوظة خارج هذه الواجهة العامة. لا يستطيع الزائر الوصول إلى محادثات غيره أو استرجاع سجلها، ولا تُرسل أسئلة البحث المحلي إلى الخادم.');
+publicPrivacy.className='wq-public-privacy';
+$('wq-local').append(publicPrivacy);
 
 const script=document.createElement('script');script.src=new URL('shared-engine.js',base).href;document.body.append(script);
