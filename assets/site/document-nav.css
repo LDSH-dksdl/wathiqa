@@ -93,13 +93,14 @@ html[data-gdnav] .sx-bar,html[data-gdnav] .sx-band{display:none!important}
 .page.front .home-more .home-experiences .he-copy{display:flex;flex:1;min-width:0;flex-direction:column;gap:.5mm;text-align:right}
 .page.front .home-more .home-experiences .he-btn{flex:none;text-align:center;white-space:nowrap}
 
-/* Internal title banner study — backgrounds only; original text, icons, geometry and tools stay in place. */
+/* Internal title banner study — backgrounds only; no layout or tool changes. */
 .page[data-sec] .op{isolation:isolate}
-.page[data-sec] .op::before{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;opacity:.72}
+.page[data-sec] .op::before,.page[data-sec] .op::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:0}
+.page[data-sec] .op::after{background-image:var(--banner-symbol,none);background-repeat:no-repeat;background-size:32% 80%;background-position:45% 50%;opacity:.27}
 .page[data-sec] .op>.opn,.page[data-sec] .op>.opt{position:relative;z-index:1}
 .page[data-sec] .op>.video-head-tools{z-index:2}
-
-/* A / horizons: vision, beginnings, transitions and next steps. */
+/* The original petrol is retained beneath every layer. The glow remains in the open centre. */
+/* A: vision and transition */
 .page[data-sec="sec-i41"] .op::before,
 .page[data-sec="sec-1"] .op::before,
 .page[data-sec="sec-2"] .op::before,
@@ -110,14 +111,8 @@ html[data-gdnav] .sx-bar,html[data-gdnav] .sx-band{display:none!important}
 .page[data-sec="sec-i1006"] .op::before,
 .page[data-sec="sec-sp"] .op::before,
 .page[data-sec="sec-20"] .op::before,
-.page[data-sec="sec-21"] .op::before{
- background:
-  radial-gradient(ellipse 34% 150% at 47% 128%,transparent 55%,rgba(241,196,126,.38) 56%,transparent 57%),
-  radial-gradient(ellipse 27% 125% at 47% 128%,transparent 56%,rgba(241,196,126,.22) 57%,transparent 58%),
-  linear-gradient(110deg,transparent 15%,rgba(255,255,255,.035) 48%,transparent 78%);
-}
-
-/* B / connected knowledge: relations, systems, learning and integration. */
+.page[data-sec="sec-21"] .op::before{background:radial-gradient(ellipse 42% 100% at 45% 52%,rgba(153,211,211,.21),transparent 77%),radial-gradient(ellipse 48% 95% at 51% 116%,transparent 53%,rgba(242,195,112,.25) 54%,transparent 55%,rgba(242,195,112,.14) 60%,transparent 61%),linear-gradient(115deg,#073b49 0%,#0b5864 47%,#083d4a 100%)}
+/* B: systems and learning */
 .page[data-sec="sec-toc"] .op::before,
 .page[data-sec="sec-ob"] .op::before,
 .page[data-sec="sec-4"] .op::before,
@@ -134,27 +129,45 @@ html[data-gdnav] .sx-bar,html[data-gdnav] .sx-band{display:none!important}
 .page[data-sec="sec-hk"] .op::before,
 .page[data-sec="sec-16"] .op::before,
 .page[data-sec="sec-i1011"] .op::before,
-.page[data-sec="sec-i1015"] .op::before{
- background:
-  radial-gradient(circle at 34% 35%,rgba(241,196,126,.72) 0 1px,transparent 1.8px),
-  radial-gradient(circle at 42% 68%,rgba(241,196,126,.62) 0 1px,transparent 1.8px),
-  radial-gradient(circle at 52% 32%,rgba(241,196,126,.7) 0 1px,transparent 1.8px),
-  radial-gradient(circle at 61% 66%,rgba(241,196,126,.62) 0 1px,transparent 1.8px),
-  linear-gradient(24deg,transparent 41.8%,rgba(241,196,126,.18) 42%,rgba(241,196,126,.18) 42.2%,transparent 42.4%),
-  linear-gradient(154deg,transparent 48.8%,rgba(241,196,126,.16) 49%,rgba(241,196,126,.16) 49.2%,transparent 49.4%),
-  linear-gradient(90deg,transparent 28%,rgba(255,255,255,.035) 50%,transparent 72%);
-}
-
-/* C / transparent geometry: project outputs, digital structure and tools. */
+.page[data-sec="sec-i1015"] .op::before{background:radial-gradient(ellipse 37% 100% at 46% 50%,rgba(129,205,208,.19),transparent 80%),radial-gradient(circle at 54% 17%,rgba(238,193,113,.12),transparent 35%),linear-gradient(118deg,#073947 0%,#0b5361 46%,#073945 100%)}
+/* C: outputs and digital structure */
 .page[data-sec="sec-17"] .op::before,
-.page[data-sec="sec-ij"] .op::before{
- background:
-  linear-gradient(135deg,transparent 34%,rgba(241,196,126,.19) 34.2%,transparent 34.6%),
-  linear-gradient(45deg,transparent 48%,rgba(255,255,255,.11) 48.2%,transparent 48.7%),
-  linear-gradient(135deg,transparent 60%,rgba(241,196,126,.14) 60.2%,transparent 60.6%),
-  linear-gradient(90deg,transparent 18%,rgba(255,255,255,.035) 50%,transparent 82%);
-}
-
-@media print{
- .page[data-sec] .op::before{opacity:.55;print-color-adjust:exact;-webkit-print-color-adjust:exact}
-}
+.page[data-sec="sec-ij"] .op::before{background:radial-gradient(ellipse 46% 115% at 45% 52%,rgba(179,219,218,.19),transparent 72%),linear-gradient(143deg,transparent 36%,rgba(243,204,137,.09) 36.2%,transparent 48%),linear-gradient(115deg,#073947 0%,#0c5662 48%,#073a49 100%)}
+/* idea: semantic diagram in the available centre of the banner. */
+.page[data-sec="sec-i41"] .op,
+.page[data-sec="sec-1"] .op,
+.page[data-sec="sec-2"] .op,
+.page[data-sec="sec-3"] .op,
+.page[data-sec="sec-5"] .op{--banner-symbol:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20280%20100%22%20fill%3D%22none%22%20stroke%3D%22%23e9c580%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M34%2079c33-37%2060-50%2094-36%2037%2015%2061%204%2098-30%22%2F%3E%3Cpath%20d%3D%22M126%2043c9-22%2027-32%2048-30-4%2023-19%2038-48%2040Z%22%2F%3E%3Ccircle%20cx%3D%2246%22%20cy%3D%2275%22%20r%3D%224%22%2F%3E%3Ccircle%20cx%3D%22226%22%20cy%3D%2213%22%20r%3D%223%22%2F%3E%3C%2Fsvg%3E")}
+/* path: semantic diagram in the available centre of the banner. */
+.page[data-sec="sec-18"] .op,
+.page[data-sec="sec-19"] .op,
+.page[data-sec="sec-i1006"] .op,
+.page[data-sec="sec-sp"] .op,
+.page[data-sec="sec-20"] .op,
+.page[data-sec="sec-21"] .op{--banner-symbol:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20280%20100%22%20fill%3D%22none%22%20stroke%3D%22%23e9c580%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M18%2072c44-35%2074%2028%20118-10%2034-29%2065-48%20112-34%22%2F%3E%3Ccircle%20cx%3D%2218%22%20cy%3D%2272%22%20r%3D%226%22%2F%3E%3Ccircle%20cx%3D%22135%22%20cy%3D%2262%22%20r%3D%226%22%2F%3E%3Cpath%20d%3D%22m236%2017%2017%2011-18%2010%22%2F%3E%3C%2Fsvg%3E")}
+/* network: semantic diagram in the available centre of the banner. */
+.page[data-sec="sec-toc"] .op,
+.page[data-sec="sec-ob"] .op,
+.page[data-sec="sec-4"] .op,
+.page[data-sec="sec-6"] .op,
+.page[data-sec="sec-7"] .op,
+.page[data-sec="sec-8"] .op,
+.page[data-sec="sec-9"] .op,
+.page[data-sec="sec-10"] .op,
+.page[data-sec="sec-11"] .op,
+.page[data-sec="sec-12"] .op,
+.page[data-sec="sec-13"] .op,
+.page[data-sec="sec-hk"] .op,
+.page[data-sec="sec-i1011"] .op,
+.page[data-sec="sec-i1015"] .op{--banner-symbol:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20280%20100%22%20fill%3D%22none%22%20stroke%3D%22%23e9c580%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M32%2070%2082%2032l62%2029%2062-37%2046%2032M82%2032l22%2048%2040-19%2041%2022%2021-59%22%2F%3E%3Ccircle%20cx%3D%2232%22%20cy%3D%2270%22%20r%3D%226%22%2F%3E%3Ccircle%20cx%3D%2282%22%20cy%3D%2232%22%20r%3D%228%22%2F%3E%3Ccircle%20cx%3D%22104%22%20cy%3D%2280%22%20r%3D%225%22%2F%3E%3Ccircle%20cx%3D%22144%22%20cy%3D%2261%22%20r%3D%229%22%2F%3E%3Ccircle%20cx%3D%22185%22%20cy%3D%2283%22%20r%3D%225%22%2F%3E%3Ccircle%20cx%3D%22206%22%20cy%3D%2224%22%20r%3D%227%22%2F%3E%3Ccircle%20cx%3D%22252%22%20cy%3D%2256%22%20r%3D%226%22%2F%3E%3C%2Fsvg%3E")}
+/* capability: semantic diagram in the available centre of the banner. */
+.page[data-sec="sec-14"] .op{--banner-symbol:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20280%20100%22%20fill%3D%22none%22%20stroke%3D%22%23e9c580%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Ccircle%20cx%3D%2295%22%20cy%3D%2251%22%20r%3D%2231%22%2F%3E%3Ccircle%20cx%3D%22145%22%20cy%3D%2251%22%20r%3D%2231%22%2F%3E%3Ccircle%20cx%3D%22195%22%20cy%3D%2251%22%20r%3D%2231%22%2F%3E%3Cpath%20d%3D%22M36%2051h28m162%200h28%22%2F%3E%3Ccircle%20cx%3D%2236%22%20cy%3D%2251%22%20r%3D%225%22%2F%3E%3Ccircle%20cx%3D%22254%22%20cy%3D%2251%22%20r%3D%225%22%2F%3E%3C%2Fsvg%3E")}
+/* learning: semantic diagram in the available centre of the banner. */
+.page[data-sec="sec-15"] .op,
+.page[data-sec="sec-16"] .op{--banner-symbol:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20280%20100%22%20fill%3D%22none%22%20stroke%3D%22%23e9c580%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M34%2078h214M34%2078V16%22%2F%3E%3Cpath%20d%3D%22m49%2067%2043-12%2037%209%2044-33%2042%2013%2027-25%22%2F%3E%3Ccircle%20cx%3D%2292%22%20cy%3D%2255%22%20r%3D%224%22%2F%3E%3Ccircle%20cx%3D%22173%22%20cy%3D%2231%22%20r%3D%224%22%2F%3E%3Ccircle%20cx%3D%22242%22%20cy%3D%2219%22%20r%3D%224%22%2F%3E%3C%2Fsvg%3E")}
+/* outputs: semantic diagram in the available centre of the banner. */
+.page[data-sec="sec-17"] .op{--banner-symbol:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20280%20100%22%20fill%3D%22none%22%20stroke%3D%22%23e9c580%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M40%2025h88v53H40zM99%2013h92v53h-92zM156%2027h91v53h-91z%22%2F%3E%3Cpath%20d%3D%22M55%2040h35m-35%2011h49m70-8h43m-43%2011h55%22%2F%3E%3C%2Fsvg%3E")}
+/* browser: semantic diagram in the available centre of the banner. */
+.page[data-sec="sec-ij"] .op{--banner-symbol:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20280%20100%22%20fill%3D%22none%22%20stroke%3D%22%23e9c580%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Crect%20x%3D%2235%22%20y%3D%2217%22%20width%3D%22220%22%20height%3D%2268%22%20rx%3D%228%22%2F%3E%3Cpath%20d%3D%22M35%2035h220M60%2026h3m12%200h3m12%200h3M57%2053h55v17H57zM130%2053h98m-98%2013h67%22%2F%3E%3C%2Fsvg%3E")}
+@media print{.page[data-sec] .op::before,.page[data-sec] .op::after{print-color-adjust:exact;-webkit-print-color-adjust:exact}.page[data-sec] .op::after{opacity:.20}}
