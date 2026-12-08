@@ -220,7 +220,12 @@ if(tpAsk)tpAsk.addEventListener('click',function(){
 });
 if(aiTbtn)aiTbtn.addEventListener('click',function(){if(!aiTpanel)return;aiTpanel.hidden=!aiTpanel.hidden;this.setAttribute('aria-expanded',String(!aiTpanel.hidden))});
 const feedback=$('#ai-fbtn');
-if(feedback)feedback.addEventListener('click',()=>location.assign(new URL('feedback.html',window.WQ.siteRoot)));
+if(feedback)feedback.addEventListener('click',()=>{
+  if(aiTpanel)aiTpanel.hidden=true;
+  if(aiTbtn)aiTbtn.setAttribute('aria-expanded','false');
+  open(feedback);
+  window.WQ.fold(false);
+});
 function post(messages,signal){
   if(!window.WQ.live||!verified)return Promise.reject({error:'pending'});
   const payload={protocol:3,scope:window.WQ.toolScope,messages};
