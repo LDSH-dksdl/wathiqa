@@ -54,6 +54,7 @@ html[data-gdnav] .sx-bar,html[data-gdnav] .sx-band{display:none!important}
 
 /* Adapt only the reader's existing header. No page, template or reader changes. */
 #app .vw-bar{border-top:4px solid #1d2b44}
+#app .vw-bar{z-index:1000}
 #app .vw-bar .vw-tabs{overflow:visible;align-items:center;gap:6px;flex-wrap:wrap}
 #app .vw-bar .vw-tabs>.vw-btn{background:transparent;color:var(--vw-ink);box-shadow:none;border:0;border-bottom:3px solid transparent;border-radius:4px;padding:12px 9px;white-space:nowrap;font-size:14px}
 #app .vw-bar .vw-tabs>.vw-btn[aria-current="true"]{border-bottom-color:#b89548;background:var(--vw-chip);color:var(--vw-ink)}
