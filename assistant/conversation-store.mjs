@@ -122,6 +122,12 @@ export function createConversationStore(storage, scope, {persistent = true, lock
         if (state.current === id) state.current = null;
       });
     },
+    discardTemporary() {
+      return run(() => {
+        temporary = empty();
+        if (!saving) current = null;
+      });
+    },
     clear() {
       return run(async () => {
         if (saving) {

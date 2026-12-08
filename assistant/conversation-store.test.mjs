@@ -33,7 +33,7 @@ await first.select(tmp);
 assert.equal(first.snapshot().conversations.length,1);
 await first.clear();
 assert.equal(make(a).snapshot().conversations.length,3);
-await first.setSaving(true);
+await Promise.all([first.setSaving(true), first.discardTemporary()]);
 assert.equal(first.snapshot().conversations.length,3);
 await first.select(old);
 await second.remove(old);

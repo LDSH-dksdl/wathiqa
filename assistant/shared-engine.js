@@ -79,7 +79,7 @@ function close(){
   cancelQuestion();showList(false);
   if(store&&!store.saving){
     q.value='';verified=false;hist=[];body.replaceChildren();
-    handleChange(()=>store.clear());
+    store.discardTemporary();
   }
   var target=[assistantOpener,aiTbtn,fab].find(canRestoreFocus);
   assistantOpener=null;
@@ -104,7 +104,10 @@ function initHistory(){
   },window.WQ.toolScope);
   var controls=document.createElement('div');
   controls.className='wq-chat-privacy wq-history-controls';
-  saveToggle=control('استخدام دون حفظ',()=>handleChange(()=>store.setSaving(!store.saving)));
+  saveToggle=control('استخدام دون حفظ',()=>handleChange(async ()=>{
+    await store.setSaving(!store.saving);
+    q.value='';q.style.height='auto';
+  }));
   notice=document.createElement('span');
   notice.setAttribute('role','status');
   controls.append(saveToggle,notice);
