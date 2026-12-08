@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>معاينة أزرار الفيديو ورموز QR</title>
+<style>
+html,body{margin:0;height:100%;background:#eef4f3;font-family:system-ui,sans-serif}
+.note{position:fixed;z-index:5;top:10px;left:10px;background:#10262c;color:#fff;border-radius:10px;padding:8px 12px;font-size:13px;box-shadow:0 3px 12px #0003}
+iframe{display:block;width:100%;height:100vh;border:0}
+</style>
+</head>
+<body>
+<div class="note">معاينة مستقلة — أزرار الفيديو وQR فقط</div>
+<iframe id="doc" src="index.html" title="معاينة الوثيقة"></iframe>
+<script>
+const qr=u=>'https://api.qrserver.com/v1/create-qr-code/?size=180x180&margin=8&data='+encodeURIComponent(u);
+document.getElementById('doc').addEventListener('load',()=>{
+ const d=document.getElementById('doc').contentDocument;
+ const style=d.createElement('style');
+ style.textContent='.video-head-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-inline-start:auto}.video-head-tools a{display:inline-flex!important;align-items:center;gap:6px!important;background:#10262c!important;color:#fff!important;border-radius:999px!important;padding:6px 12px!important;font-size:13px!important;font-weight:700!important;text-decoration:none!important}.video-qr{width:54px;height:54px;background:#fff;padding:3px;border-radius:6px;border:1px solid #d5e0de;object-fit:contain}.vidrow{display:none!important}.page .strip{position:relative}.video-head-tools{position:absolute;left:12px;top:50%;transform:translateY(-50%)}@media(max-width:700px){.video-head-tools{position:static;transform:none;margin:8px 0}.video-qr{width:48px;height:48px}}';
+ d.head.appendChild(style);
+ d.querySelectorAll('.page').forEach(page=>{
+   const original=page.querySelector('.vidrow a[href]');
+   if(!original)return;
+   const href=original.href;
+   const tools=d.createElement('div'); tools.className='video-head-tools';
+   const a=d.createElement('a'); a.href=href; a.target='_blank'; a.rel='noopener'; a.textContent='شاهد المقطع';
+   const im=d.createElement('img'); im.className='video-qr'; im.alt='رمز QR للفيديو'; im.src=qr(href);
+   tools.append(a,im);
+   const strip=page.querySelector('.strip');
+   if(strip)strip.appendChild(tools);
+ });
+});
+</script>
+</body>
+</html>
+
