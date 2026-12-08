@@ -1493,6 +1493,7 @@ var code='',hist=[],busy=false,idx=null,ctl=null,histLoaded=false;
 try { localStorage.removeItem('ai-code'); } catch (e) {}
 try { code = sessionStorage.getItem('wathiqa-reading-code') || ''; } catch (e) {}
 document.getElementById('reading-logout').addEventListener('click', function () {
+  revokeVoice();
   try { sessionStorage.removeItem('wathiqa-reading-code'); } catch (e) {}
   location.reload();
 });
@@ -1583,7 +1584,7 @@ function open(){
   panel.classList.add('on');document.body.classList.add('ai-open');
   if(code||SAMPLE){showChat()}else{showGate()}
 }
-function close(){endConv();stopListen();stopSpeak();panel.classList.remove('on');document.body.classList.remove('ai-open');if(ctl){try{ctl.abort()}catch(e){}}fab.focus()}
+function close(){revokeVoice();panel.classList.remove('on');document.body.classList.remove('ai-open');if(ctl){try{ctl.abort()}catch(e){}}fab.focus()}
 function showGate(){gate.hidden=false;chat.style.display='none';btnNew.hidden=true;setTimeout(function(){codeIn.focus()},60)}
 /* ——— المحادثات المتعددة: تُحفظ على الخادم، بحدّ عشر محادثات ——— */
 var convs=[],curId=null,listBtn=$('#ai-list');
@@ -1757,7 +1758,7 @@ function ask(text,viaVoice){
   }));
   return run.then(function(){
     if(!acc){ab.className='ai-m ai-err';ab.textContent='لم يصلني جواب. حاول مرة أخرى.'}
-    else{hist.push({role:'user',content:text},{role:'assistant',content:acc});saveHist();if(!conv&&speakOn)speakP(acc)}
+    else{hist.push({role:'user',content:text},{role:'assistant',content:acc});saveHist();if(!conv&&speakOn&&panel.classList.contains('on'))speakP(acc)}
   }).catch(function(j){
     if(j&&j.name==='AbortError')return;
     var m='تعذّر الاتصال بالمساعد الآن. حاول بعد قليل.';
@@ -1768,8 +1769,24 @@ function ask(text,viaVoice){
   }).then(function(){busy=false;send.disabled=false;body.scrollTop=body.scrollHeight;showWhere();return acc});
 }
 /* ——— الصوت: إملاء + محاورة متواصلة ——— */
-var conv=false,empty=0,listening=false,speakOn=false,V={dict:null,tts:null,cb:null,rec:null,speaking:false};
-try{speakOn=localStorage.getItem('ai-speak')==='1'}catch(e){}
+var conv=false,empty=0,listening=false,speakOn=false,V={dict:null,tts:null,cb:null,rec:null,speaking:false,listenFinish:null,speakFinish:null,epoch:0,micOK:false,externalOK:false};
+try{localStorage.removeItem('ai-speak')}catch(e){}
+function localArabicVoice(){
+  try{return (window.speechSynthesis.getVoices()||[]).find(function(v){return /^ar(?:-|_|$)/i.test(v.lang)&&v.localService===true})||null}catch(e){return null}
+}
+function permitMic(){
+  if(!V.micOK)V.micOK=window.confirm('قد يرسل المتصفح صوتك إلى خدمة خارجية لتحويل الكلام إلى نص. هل توافق على الإملاء لهذه الجلسة فقط؟');
+  return V.micOK;
+}
+function permitSpeak(){
+  if(!V.tts&&localArabicVoice())return true;
+  if(!V.externalOK)V.externalOK=window.confirm('لا يتوفر صوت عربي محلي مناسب الآن، وقد يُرسل نص الإجابة إلى خدمة قراءة خارجية. هل توافق لهذه الجلسة فقط؟');
+  return V.externalOK;
+}
+function revokeVoice(){
+  V.micOK=false;V.externalOK=false;speakOn=false;endConv();
+}
+window.addEventListener('pagehide',revokeVoice);
 function WS(){return window.SpeechRecognition||window.webkitSpeechRecognition}
 function canListen(){return !!(V.dict||WS())}
 function canSpeak(){return !!(V.tts||window.speechSynthesis)}
@@ -1796,40 +1813,52 @@ function initVoice(){
 /* يصغي مرة واحدة ويعيد النص (فارغًا إن لم يسمع شيئًا) أو يرفض بخطأ الإذن */
 function listenOnce(){
   return new Promise(function(res,rej){
-    var got='';listening=true;voiceUI();
-    function done(t){listening=false;V.cb=null;V.rec=null;voiceUI();res((t||'').trim())}
+    if(!V.micOK){res('');return}
+    var got='',epoch=V.epoch,settled=false;listening=true;voiceUI();
+    function active(){return !settled&&epoch===V.epoch&&V.micOK}
+    function done(t){if(settled)return;var valid=active();settled=true;listening=false;V.cb=null;V.rec=null;V.listenFinish=null;voiceUI();res(valid?(t||'').trim():'')}
+    function fail(er){if(!active())return;settled=true;listening=false;V.cb=null;V.rec=null;V.listenFinish=null;voiceUI();rej({error:er})}
+    V.listenFinish=function(){done('')};
     if(V.dict){
-      V.cb={partial:function(t){q.value=got+(got?' ':'')+t},final:function(t){got+=(got?' ':'')+t;q.value=got},end:function(){done(got)}};
-      V.dict.start().catch(function(e){listening=false;V.cb=null;voiceUI();rej({error:'mic'})});
+      V.cb={partial:function(t){if(active())q.value=got+(got?' ':'')+t},final:function(t){if(active()){got+=(got?' ':'')+t;q.value=got}},end:function(){done(got)}};
+      V.dict.start().catch(function(){fail('mic')});
     }else{
       var R=WS(),r=new R();r.lang='ar-SA';r.interimResults=true;r.continuous=false;r.maxAlternatives=1;
       var txt='',fin=false;
-      r.onresult=function(e){var t='';for(var i=0;i<e.results.length;i++)t+=e.results[i][0].transcript;txt=t;q.value=t};
-      r.onerror=function(e){var er=e&&e.error;if(er==='no-speech'||er==='aborted')return;fin=true;listening=false;V.rec=null;voiceUI();rej({error:(er==='not-allowed'||er==='service-not-allowed')?'mic':(er||'mic')})};
+      r.onresult=function(e){if(!active())return;var t='';for(var i=0;i<e.results.length;i++)t+=e.results[i][0].transcript;txt=t;q.value=t};
+      r.onerror=function(e){var er=e&&e.error;if(er==='no-speech'||er==='aborted')return;fin=true;fail((er==='not-allowed'||er==='service-not-allowed')?'mic':(er||'mic'))};
       r.onend=function(){if(!fin){fin=true;done(txt)}};
-      V.rec=r;try{r.start()}catch(e){listening=false;voiceUI();rej({error:'mic'})}
+      V.rec=r;try{r.start()}catch(e){fail('mic')}
     }
   });
 }
 function stopListen(){
-  try{if(V.dict&&V.cb)V.dict.stop()}catch(e){}
-  try{if(V.rec)V.rec.stop()}catch(e){}
+  V.epoch++;
+  var r=V.rec,cb=V.cb,finish=V.listenFinish;
+  if(finish)finish();
+  try{if(V.dict&&cb)V.dict.stop()}catch(e){}
+  try{if(r){r.onresult=null;r.onerror=null;r.onend=null;if(r.abort)r.abort();else r.stop()}}catch(e){}
 }
 function speakP(text){
-  var t=plain(text);if(!t||!canSpeak())return Promise.resolve();
-  V.speaking=true;voiceUI();
-  var fin=function(){V.speaking=false;voiceUI()};
-  if(V.tts)return V.tts.speak(t,{language:'ar'}).then(fin,fin);
+  var t=plain(text),local=localArabicVoice();if(!t||!canSpeak()||(!local&&!V.externalOK))return Promise.resolve();
+  stopSpeak();
   return new Promise(function(res){
-    var u=new SpeechSynthesisUtterance(t);u.lang='ar-SA';
-    try{var vs=speechSynthesis.getVoices();for(var i=0;i<vs.length;i++){if(/^ar/i.test(vs[i].lang)){u.voice=vs[i];break}}}catch(e){}
-    u.onend=u.onerror=function(){fin();res()};
-    speechSynthesis.cancel();speechSynthesis.speak(u);
+    var ended=false;
+    function fin(){if(ended)return;ended=true;V.speaking=false;V.speakFinish=null;voiceUI();res()}
+    V.speakFinish=fin;V.speaking=true;voiceUI();
+    try{
+      if(!local&&V.tts){Promise.resolve(V.tts.speak(t,{language:'ar'})).then(fin,fin);return}
+      var u=new SpeechSynthesisUtterance(t);u.lang='ar-SA';
+      if(local)u.voice=local;
+      u.onend=u.onerror=fin;
+      speechSynthesis.speak(u);
+    }catch(e){fin()}
   });
 }
 function stopSpeak(){
   try{if(V.tts)V.tts.stop()}catch(e){}
   try{if(window.speechSynthesis)speechSynthesis.cancel()}catch(e){}
+  if(V.speakFinish)V.speakFinish();
   V.speaking=false;voiceUI();
 }
 function micDenied(e){
@@ -1842,43 +1871,36 @@ function micDenied(e){
 function dictate(){
   if(conv)return;
   if(listening){stopListen();return}
+  if(!permitMic())return;
   stopSpeak();
   listenOnce().then(function(t){if(t){q.value=t;q.focus();q.style.height='auto';q.style.height=Math.min(120,q.scrollHeight)+'px'}}).catch(micDenied);
 }
-function bargeWatch(){
-  var txt='',r=null;
-  try{var R=WS();r=new R();r.lang='ar-SA';r.interimResults=true;r.continuous=true;r.maxAlternatives=1;
-    r.onresult=function(e){var t='';for(var i=0;i<e.results.length;i++)t+=e.results[i][0].transcript;t=t.trim();
-      if(t.length>=2){txt=t;if(V.speaking)stopSpeak()}};
-    r.onerror=function(){};r.onend=function(){};r.start();
-  }catch(e){r=null}
-  return {done:function(){try{if(r)r.stop()}catch(e){}return Promise.resolve(txt)}};
-}
+/* Half-duplex voice: no second microphone while the answer is being read. */
 function answerAndSpeak(t){
+  var epoch=V.epoch;
   return ask(t,true).then(function(ans){
-    if(!conv)return;
+    if(!conv||epoch!==V.epoch)return;
     if(!ans){endConv();return}
     status('أتكلم…');
-    var bw=(V.dict||window.matchMedia('(max-width: 640px)').matches)?null:bargeWatch();
-    return speakP(ans).then(function(){return bw?bw.done():''}).then(function(heard){
-      if(!conv)return;
-      if(heard)return answerAndSpeak(heard);
-      return convLoop();
+    return speakP(ans).then(function(){
+      if(conv&&epoch===V.epoch)return convLoop();
     });
   });
 }
 function convLoop(){
-  if(!conv)return;
+  if(!conv||!V.micOK)return;
+  var epoch=V.epoch;
   status('أصغي إليك…');voiceUI();
   listenOnce().then(function(t){
-    if(!conv)return;
+    if(!conv||epoch!==V.epoch)return;
     if(!t){if(++empty>=2){endConv('لم أسمع شيئًا فأوقفت المحاورة. اضغط الزر لتبدأ من جديد.');return}return convLoop()}
     empty=0;status('أفكّر…');
     return answerAndSpeak(t);
-  }).catch(function(e){if(conv){endConv();micDenied(e)}});
+  }).catch(function(e){if(conv&&epoch===V.epoch){endConv();micDenied(e)}});
 }
 function startConv(){
-  if(conv){endConv();return}
+  if(conv){revokeVoice();return}
+  if(!permitMic()||!permitSpeak()){revokeVoice();return}
   stopSpeak();var c=$('#ai-chips');if(c)c.remove();
   conv=true;empty=0;voiceUI();convLoop();
 }
@@ -1889,8 +1911,9 @@ function endConv(msg){
 mic.addEventListener('click',dictate);
 wave.addEventListener('click',startConv);
 spk.addEventListener('click',function(){
-  if(V.speaking){stopSpeak();return}
-  speakOn=!speakOn;try{localStorage.setItem('ai-speak',speakOn?'1':'0')}catch(e){}voiceUI();
+  if(V.speaking||speakOn){revokeVoice();return}
+  if(!permitSpeak())return;
+  speakOn=true;voiceUI();
 });
 initVoice();
 
