@@ -2,7 +2,7 @@
 .video-head-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-inline-start:auto}
 .video-head-tools a{display:inline-flex!important;align-items:center;gap:6px!important;background:#10262c!important;color:#fff!important;border-radius:999px!important;padding:6px 12px!important;font-size:13px!important;font-weight:700!important;text-decoration:none!important;white-space:nowrap}
 .video-qr{width:54px;height:54px;background:#fff;padding:3px;border-radius:6px;border:1px solid #d5e0de;object-fit:contain}
-.page .strip{position:relative}
+.page .op{position:relative}
 .video-head-tools{position:absolute;left:12px;top:50%;transform:translateY(-50%)}
 .vidrow .video-qr{vertical-align:middle;margin-inline-start:8px}
 @media(max-width:700px){.video-head-tools{position:static;transform:none;margin:8px 0}.video-qr{width:48px;height:48px}}
@@ -20,7 +20,7 @@ document.addEventListener('DOMContentLoaded',function(){
   const tools=document.createElement('div'); tools.className='video-head-tools';
   const a=original.cloneNode(true); a.textContent='شاهد المقطع'; a.removeAttribute('style');
   tools.append(a,im);
-  const strip=page.querySelector('.strip'); if(strip)strip.appendChild(tools);
+  const header=page.querySelector('.op'); if(header)header.appendChild(tools);
   row.style.display='none';
  });
 });
@@ -1587,7 +1587,7 @@ body.ai-open #ai-tools{display:none}
 .video-head-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-inline-start:auto}
 .video-head-tools a{display:inline-flex!important;align-items:center;gap:6px!important;background:#10262c!important;color:#fff!important;border-radius:999px!important;padding:6px 12px!important;font-size:13px!important;font-weight:700!important;text-decoration:none!important}
 .video-qr{width:54px;height:54px;background:#fff;padding:3px;border-radius:6px;border:1px solid #d5e0de;object-fit:contain}
-.page .strip{position:relative}
+.page .op{position:relative}
 .video-head-tools{position:absolute;left:12px;top:50%;transform:translateY(-50%)}
 @media(max-width:700px){.video-head-tools{position:static;transform:none;margin:8px 0}.video-qr{width:48px;height:48px}}
 @media print{.video-head-tools{position:static;transform:none;margin:8px 0;break-inside:avoid}.video-head-tools a{color:#10262c!important;background:#fff!important;border:1px solid #10262c!important}.video-qr{width:62px;height:62px}.vidrow{display:none!important}}
@@ -1605,8 +1605,8 @@ body.ai-open #ai-tools{display:none}
       var a=document.createElement("a"); a.href=href; a.target="_blank"; a.rel="noopener"; a.textContent="شاهد المقطع";
       var im=document.createElement("img"); im.className="video-qr"; im.alt="رمز QR للفيديو"; im.loading="eager"; im.src=qr(href);
       tools.append(a,im);
-      var strip=page.querySelector(".strip");
-      if(strip) strip.appendChild(tools);
+      var header=page.querySelector(".op");
+      if(header) header.appendChild(tools);
     });
   }
   if(document.readyState==="loading") document.addEventListener("DOMContentLoaded",enhance); else enhance();
