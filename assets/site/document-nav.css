@@ -92,3 +92,69 @@ html[data-gdnav] .sx-bar,html[data-gdnav] .sx-band{display:none!important}
 .page.front .home-more .home-experiences{grid-column:1/-1;display:flex;flex-direction:row;align-items:center;justify-content:space-between;box-sizing:border-box;width:100%;min-height:0;margin-top:2mm;padding:1.6mm 3.2mm;gap:3mm;border:1px solid #7ab8bd;border-radius:3mm;background:linear-gradient(90deg,#fbfdfd,#eef7f7);color:#064c50;text-align:right;text-decoration:none}
 .page.front .home-more .home-experiences .he-copy{display:flex;flex:1;min-width:0;flex-direction:column;gap:.5mm;text-align:right}
 .page.front .home-more .home-experiences .he-btn{flex:none;text-align:center;white-space:nowrap}
+
+/* Internal title banner study — backgrounds only; original text, icons, geometry and tools stay in place. */
+.page[data-sec] .op{isolation:isolate}
+.page[data-sec] .op::before{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;opacity:.72}
+.page[data-sec] .op>.opn,.page[data-sec] .op>.opt{position:relative;z-index:1}
+.page[data-sec] .op>.video-head-tools{z-index:2}
+
+/* A / horizons: vision, beginnings, transitions and next steps. */
+.page[data-sec="sec-i41"] .op::before,
+.page[data-sec="sec-1"] .op::before,
+.page[data-sec="sec-2"] .op::before,
+.page[data-sec="sec-3"] .op::before,
+.page[data-sec="sec-5"] .op::before,
+.page[data-sec="sec-18"] .op::before,
+.page[data-sec="sec-19"] .op::before,
+.page[data-sec="sec-i1006"] .op::before,
+.page[data-sec="sec-sp"] .op::before,
+.page[data-sec="sec-20"] .op::before,
+.page[data-sec="sec-21"] .op::before{
+ background:
+  radial-gradient(ellipse 34% 150% at 47% 128%,transparent 55%,rgba(241,196,126,.38) 56%,transparent 57%),
+  radial-gradient(ellipse 27% 125% at 47% 128%,transparent 56%,rgba(241,196,126,.22) 57%,transparent 58%),
+  linear-gradient(110deg,transparent 15%,rgba(255,255,255,.035) 48%,transparent 78%);
+}
+
+/* B / connected knowledge: relations, systems, learning and integration. */
+.page[data-sec="sec-toc"] .op::before,
+.page[data-sec="sec-ob"] .op::before,
+.page[data-sec="sec-4"] .op::before,
+.page[data-sec="sec-6"] .op::before,
+.page[data-sec="sec-7"] .op::before,
+.page[data-sec="sec-8"] .op::before,
+.page[data-sec="sec-9"] .op::before,
+.page[data-sec="sec-10"] .op::before,
+.page[data-sec="sec-11"] .op::before,
+.page[data-sec="sec-12"] .op::before,
+.page[data-sec="sec-13"] .op::before,
+.page[data-sec="sec-14"] .op::before,
+.page[data-sec="sec-15"] .op::before,
+.page[data-sec="sec-hk"] .op::before,
+.page[data-sec="sec-16"] .op::before,
+.page[data-sec="sec-i1011"] .op::before,
+.page[data-sec="sec-i1015"] .op::before{
+ background:
+  radial-gradient(circle at 34% 35%,rgba(241,196,126,.72) 0 1px,transparent 1.8px),
+  radial-gradient(circle at 42% 68%,rgba(241,196,126,.62) 0 1px,transparent 1.8px),
+  radial-gradient(circle at 52% 32%,rgba(241,196,126,.7) 0 1px,transparent 1.8px),
+  radial-gradient(circle at 61% 66%,rgba(241,196,126,.62) 0 1px,transparent 1.8px),
+  linear-gradient(24deg,transparent 41.8%,rgba(241,196,126,.18) 42%,rgba(241,196,126,.18) 42.2%,transparent 42.4%),
+  linear-gradient(154deg,transparent 48.8%,rgba(241,196,126,.16) 49%,rgba(241,196,126,.16) 49.2%,transparent 49.4%),
+  linear-gradient(90deg,transparent 28%,rgba(255,255,255,.035) 50%,transparent 72%);
+}
+
+/* C / transparent geometry: project outputs, digital structure and tools. */
+.page[data-sec="sec-17"] .op::before,
+.page[data-sec="sec-ij"] .op::before{
+ background:
+  linear-gradient(135deg,transparent 34%,rgba(241,196,126,.19) 34.2%,transparent 34.6%),
+  linear-gradient(45deg,transparent 48%,rgba(255,255,255,.11) 48.2%,transparent 48.7%),
+  linear-gradient(135deg,transparent 60%,rgba(241,196,126,.14) 60.2%,transparent 60.6%),
+  linear-gradient(90deg,transparent 18%,rgba(255,255,255,.035) 50%,transparent 82%);
+}
+
+@media print{
+ .page[data-sec] .op::before{opacity:.55;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+}
