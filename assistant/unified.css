@@ -85,3 +85,9 @@ body.ai-open #ai-tools{display:none}
 body.ai-open{overflow:hidden}
 #ai .wq-public-privacy{font-size:12px;color:var(--vw-ink2,#4a646b);border-top:1px solid var(--vw-line,#cfe0e3);padding-top:8px}
 @media(max-width:640px){#ai{inset-block-start:auto;height:84dvh;max-height:84dvh}#ai .ai-h{position:sticky;top:0}}
+
+#ai .wq-history-controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#ai .wq-history-controls button,#ai-convs>button{border:1px solid var(--vw-line,#cfe0e3);border-radius:8px;padding:5px 8px;min-height:32px;background:var(--vw-chip,#eef5f6);color:var(--vw-ink,#0b3a44);font:inherit;cursor:pointer}
+#ai .wq-history-controls span{flex:1;min-width:140px}
+/* Keep the expanded assistant entry above the document content. */
+#ai-tools:has(#ai-tbtn[aria-expanded="true"]){z-index:2147481999}
