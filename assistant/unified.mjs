@@ -7,7 +7,7 @@ const questions={document:['ما الفكرة الأساسية للمشروع؟'
 const titles={document:'الوثيقة الجامعة',map:'الخريطة التفاعلية',guide:'دليل القراءة',annex:'الملحق التنفيذي',development:'سجل بناء المشروع'};
 const config=await fetch(new URL('config.json',base),{cache:'no-store'}).then(r=>{if(!r.ok)throw Error('config');return r.json()}).catch(()=>({live:false,version:''}));
 const toolScope=scope;
-const publicEndpoint='https://wathiqa-assistant-public.dbyan5919.workers.dev/chat';
+const publicEndpoint='https://wathiqa-assistant-public-test.dbyan5919.workers.dev/chat';
 const previewEndpoint='https://wathiqa-assistant-public-test.dbyan5919.workers.dev/chat';
 const release=location.origin==='https://ldsh-dksdl.github.io'&&location.pathname.startsWith('/wathiqa/');
 const preview=location.origin==='http://127.0.0.1:8765'&&config.publicPreview===true;
