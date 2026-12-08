@@ -1,21 +1,139 @@
-// Browser-only public conversations. Never used as identity or server authorization.
-export function createConversationStore(storage, scope, {persistent = true} = {}) {
- const key = 'wq-public-conversations-v1:' + scope;
- let state = {schema:1, current:null, conversations:[]};
- let saving = persistent;
- const valid = v => v?.schema===1 && Array.isArray(v.conversations) && v.conversations.length<=50 &&
- v.conversations.every(c=>typeof c.id==='string' && typeof c.title==='string' && Number.isFinite(c.updated) &&
- Array.isArray(c.messages) && c.messages.length<=100 && c.messages.every(m=>['user','assistant'].includes(m.role) && typeof m.content==='string' && m.content.length<=20000));
- if(saving) { try { const v=JSON.parse(storage.getItem(key)); if(valid(v)) state=v; } catch {} }
- function commit() { if(saving) storage.setItem(key,JSON.stringify(state)); }
- function snapshot(){return JSON.parse(JSON.stringify(state));}
- return {
- snapshot, get saving(){return saving;},
- create(){const id=globalThis.crypto.randomUUID();state.current=id;state.conversations.unshift({id,title:'محادثة جديدة',updated:Date.now(),messages:[]});state.conversations=state.conversations.slice(0,50);commit();return id;},
- select(id){if(!state.conversations.some(c=>c.id===id))throw Error('unknown conversation');state.current=id;commit();},
- append(id,role,content){if(!['user','assistant'].includes(role)||typeof content!=='string'||content.length>20000)throw Error('invalid message');const c=state.conversations.find(c=>c.id===id);if(!c)throw Error('unknown conversation');c.messages.push({role,content});c.messages=c.messages.slice(-100);if(role==='user'&&c.messages.length===1)c.title=content.slice(0,60);c.updated=Date.now();commit();},
- remove(id){state.conversations=state.conversations.filter(c=>c.id!==id);if(state.current===id)state.current=state.conversations[0]?.id||null;commit();},
- clear(){state={schema:1,current:null,conversations:[]};storage.removeItem(key);},
- setSaving(enabled){if(enabled===saving)return;if(!enabled){saving=false;state={schema:1,current:null,conversations:[]};}else{saving=true;state={schema:1,current:null,conversations:[]};commit();}}
- };
+const empty = () => ({schema: 1, current: null, conversations: []});
+const validMessage = m => m && ['user','assistant'].includes(m.role) &&
+  typeof m.content === 'string' && m.content.length <= 20000;
+
+function decode(raw) {
+  if (raw === null) return empty();
+  const state = JSON.parse(raw);
+  if (state?.schema !== 1 || !Array.isArray(state.conversations) ||
+      !state.conversations.every(c => c && typeof c.id === 'string' &&
+        typeof c.title === 'string' && Number.isFinite(c.updated) &&
+        Array.isArray(c.messages) && c.messages.every(validMessage))) {
+    throw Error('unreadable history');
+  }
+  return state;
+}
+
+export function createConversationStore(storage, scope, {persistent = true, locks = globalThis.navigator?.locks} = {}) {
+  const key = 'wq-public-conversations-v1:' + scope;
+  let saving = persistent && !!locks;
+  let temporary = empty();
+  let current = null;
+  let error = persistent && !locks ? 'unavailable' : null;
+  let pending = Promise.resolve();
+
+  function read() {
+    try {
+      const state = decode(storage.getItem(key));
+      error = null;
+      return state;
+    } catch {
+      error = 'unavailable';
+      throw Error('unavailable');
+    }
+  }
+
+  function run(action) {
+    const result = pending.then(() => action());
+    pending = result.catch(() => {});
+    return result;
+  }
+
+  function mutate(change, write = true) {
+    return run(async () => {
+      if (!saving) return change(temporary);
+      return locks.request(key, () => {
+        const state = read();
+        const result = change(state);
+        try {
+          if (write) storage.setItem(key, JSON.stringify(state));
+        } catch {
+          error = 'unavailable';
+          throw Error('unavailable');
+        }
+        return result;
+      });
+    });
+  }
+
+  function create(state, messages = []) {
+    if (state.conversations.length >= 50) throw Error('limit');
+    const id = globalThis.crypto.randomUUID();
+    state.conversations.unshift({
+      id, title: messages[0]?.content.slice(0, 60) || 'محادثة جديدة',
+      updated: Date.now(), messages
+    });
+    state.current = id;
+    return id;
+  }
+
+  return {
+    key,
+    get saving() { return saving; },
+    get error() { return error; },
+    snapshot() {
+      const state = saving ? read() : temporary;
+      if (current === null) current = state.current ?? '';
+      const selection = current;
+      return structuredClone({
+        ...state,
+        current: state.conversations.some(c => c.id === selection) ? selection : null
+      });
+    },
+    setSaving(enabled) {
+      return run(() => {
+        if (enabled === saving) return;
+        if (enabled) {
+          if (!locks) throw Error('unavailable');
+          read();
+        }
+        temporary = empty();
+        current = null;
+        saving = enabled;
+        error = null;
+      });
+    },
+    select(id) {
+      return mutate(state => {
+        if (id !== null && !state.conversations.some(c => c.id === id)) throw Error('missing');
+        current = id ?? '';
+      }, false);
+    },
+    saveTurn(id, revision, user, assistant) {
+      const turn = [{role:'user', content:user}, {role:'assistant', content:assistant}];
+      if (!turn.every(validMessage)) return Promise.reject(Error('invalid message'));
+      return mutate(state => {
+        if (!id) return create(state, turn);
+        const chat = state.conversations.find(c => c.id === id);
+        if (!chat) throw Error('missing');
+        if ((chat.revision ?? 0) !== revision) throw Error('conflict');
+        if (chat.messages.length >= 100) throw Error('full');
+        chat.messages.push(...turn);
+        chat.revision = revision + 1;
+        chat.updated = Date.now();
+        chat.title = chat.messages[0].content.slice(0, 60);
+        state.current = id;
+        return id;
+      });
+    },
+    remove(id) {
+      return mutate(state => {
+        state.conversations = state.conversations.filter(c => c.id !== id);
+        if (state.current === id) state.current = null;
+      });
+    },
+    clear() {
+      return run(async () => {
+        if (saving) {
+          await locks.request(key, () => {
+            try { storage.removeItem(key); }
+            catch { error = 'unavailable'; throw Error('unavailable'); }
+          });
+        }
+        temporary = empty();
+        current = null;
+        error = null;
+      });
+    }
+  };
 }
