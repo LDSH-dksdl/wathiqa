@@ -1779,7 +1779,7 @@ function permitMic(){
   return V.micOK;
 }
 function permitSpeak(){
-  if(!V.tts&&localArabicVoice())return true;
+  if(localArabicVoice())return true;
   if(!V.externalOK)V.externalOK=window.confirm('لا يتوفر صوت عربي محلي مناسب الآن، وقد يُرسل نص الإجابة إلى خدمة قراءة خارجية. هل توافق لهذه الجلسة فقط؟');
   return V.externalOK;
 }
