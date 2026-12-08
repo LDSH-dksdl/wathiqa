@@ -333,13 +333,6 @@ function voiceUI(){
 }
 function status(t){wt.textContent=t}
 function initVoice(){
-  if(SAMPLE&&window.claude&&window.claude.use){
-    window.claude.use('dictation').then(function(d){if(!d)return;V.dict=d;
-      d.onPartial(function(o){if(V.cb)V.cb.partial(o.text)});
-      d.onFinal(function(o){if(V.cb)V.cb.final(o.text)});
-      d.onState(function(o){if(o.state==='idle'&&V.cb)V.cb.end()});voiceUI()}).catch(function(){});
-    window.claude.use('tts').then(function(t){if(t){V.tts=t;voiceUI()}}).catch(function(){});
-  }
   if(window.speechSynthesis&&window.speechSynthesis.getVoices)window.speechSynthesis.getVoices();
   voiceUI();
 }
