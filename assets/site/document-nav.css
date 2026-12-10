@@ -172,17 +172,19 @@ html[data-gdnav] .sx-bar,html[data-gdnav] .sx-band{display:none!important}
 #app .vw-bar .dt-btn[aria-expanded="true"] .dt-ic,#app .vw-bar .dt-btn[aria-expanded="true"] .dt-ch{color:#e6b84a}
 #app .vw-bar .dt-btn[aria-expanded="true"] .dt-ch{transform:rotate(180deg)}
 #app .vw-bar .dt-btn:focus-visible,#app .vw-bar .dt-it:focus-visible{outline:3px solid var(--vw-focus,#c0612b);outline-offset:2px}
-#app .vw-bar .dt-panel{position:absolute;z-index:5;top:calc(100% + 8px);inset-inline-end:0;width:min(310px,calc(100vw - 32px));box-sizing:border-box;padding:8px;border-radius:12px;background:#0b3a44;border-top:4px solid #e6b84a;box-shadow:0 18px 30px rgba(0,0,0,.28);color:#fff;text-align:right}
+#app .vw-bar .dt-panel{position:absolute;z-index:5;top:calc(100% + 10px);inset-inline-end:0;width:min(320px,calc(100vw - 32px));box-sizing:border-box;padding:8px;border-radius:18px;overflow:hidden;isolation:isolate;background-color:rgba(7,40,50,.87);background-image:radial-gradient(120% 90% at 100% 0%,rgba(230,184,74,.20),transparent 56%),radial-gradient(110% 100% at 0% 100%,rgba(95,193,207,.18),transparent 62%),linear-gradient(135deg,rgba(255,255,255,.12),rgba(255,255,255,.02) 52%);-webkit-backdrop-filter:blur(28px) saturate(1.7);backdrop-filter:blur(28px) saturate(1.7);border:1px solid rgba(255,255,255,.28);box-shadow:inset 1px 1px 0 rgba(255,255,255,.42),inset -1px -1px 0 rgba(255,255,255,.08),0 26px 50px -14px rgba(4,26,32,.6),0 0 0 1px rgba(4,26,32,.16);color:#fff;text-align:right}
 #app .vw-bar .dt-panel[hidden]{display:none!important}
+#app .vw-bar .dt-panel::before{content:"";position:absolute;top:0;inset-inline:18px;height:2px;border-radius:2px;background:linear-gradient(90deg,transparent,#e6b84a,#fff3cc,#e6b84a,transparent);opacity:.9;pointer-events:none}
+#app .vw-bar .dt-panel>*{position:relative}
 #app .vw-bar .dt-it{appearance:none;display:flex;align-items:center;gap:12px;width:100%;box-sizing:border-box;min-height:56px;padding:8px 10px;margin:0;border:0;border-radius:9px;background:transparent;color:#fff;font:inherit;font-family:inherit;text-align:right;text-decoration:none;cursor:pointer}
 #app .vw-bar .dt-it+.dt-it{margin-top:2px}
-#app .vw-bar .dt-it:hover{background:rgba(255,255,255,.11)}
+#app .vw-bar .dt-it:hover{background:rgba(255,255,255,.15)}
 #app .vw-bar .dt-it:focus-visible{outline-color:#e6b84a;outline-offset:-3px}
-#app .vw-bar .dt-ii{width:34px;height:34px;padding:7px;box-sizing:border-box;flex:none;border-radius:9px;background:rgba(230,184,74,.16);color:#e6b84a}
+#app .vw-bar .dt-ii{width:36px;height:36px;padding:8px;box-sizing:border-box;flex:none;border-radius:11px;background:linear-gradient(145deg,rgba(255,255,255,.12),rgba(3,22,28,.42));border:1px solid rgba(255,255,255,.24);box-shadow:inset 0 1px 0 rgba(255,255,255,.28);color:#f2c14e}
 #app .vw-bar .dt-tx{display:flex;flex-direction:column;gap:2px;min-width:0}
 #app .vw-bar .dt-l{font:700 14.5px/1.35 var(--vw-display,inherit);font-family:inherit}
-#app .vw-bar .dt-d{font-size:12.5px;line-height:1.5;color:#c9dde0}
-#app .vw-bar .dt-tip{display:none;margin:6px 4px 2px;padding:9px 6px 2px;border-top:1px solid rgba(207,227,230,.22);font-size:12.5px;line-height:1.7;color:#c9dde0}
+#app .vw-bar .dt-d{font-size:12.5px;line-height:1.5;color:#e4f1f3}
+#app .vw-bar .dt-tip{display:none;margin:6px 4px 2px;padding:9px 6px 2px;border-top:1px solid rgba(255,255,255,.22);font-size:12.5px;line-height:1.7;color:#e4f1f3}
 @media(max-width:900px){#app .vw-bar .dt-tip{display:block}}
 @media(max-width:640px){
  #app .vw-bar .vw-end{flex-direction:column;align-items:stretch;gap:8px;order:6;margin-inline-start:0}
@@ -190,9 +192,12 @@ html[data-gdnav] .sx-bar,html[data-gdnav] .sx-band{display:none!important}
  #app .vw-bar .dt-btn{width:100%;min-height:44px;justify-content:center;gap:6px;padding:0 8px;font-size:13px}
  #app .vw-bar .dt-ch{display:none}
  #app .vw-bar .dt-t2{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
- #app .vw-bar .dt-panel{width:min(310px,calc(100vw - 32px))}
+ #app .vw-bar .dt-panel{width:min(320px,calc(100vw - 32px))}
  #app .vw-bar .dt-it{min-height:60px}
 }
 @media (prefers-reduced-motion:reduce){#app .vw-bar .dt-btn,#app .vw-bar .dt-ch{transition:none}}
 @media (forced-colors:active){#app .vw-bar .dt-btn,#app .vw-bar .dt-panel{border:1px solid CanvasText}}
 @media print{#app .vw-bar .dt{display:none!important}}
+
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){#app .vw-bar .dt-panel{background-color:#0b3a44}}
+@media (prefers-reduced-transparency:reduce){#app .vw-bar .dt-panel{background-color:#0b3a44;background-image:none;-webkit-backdrop-filter:none;backdrop-filter:none}}
