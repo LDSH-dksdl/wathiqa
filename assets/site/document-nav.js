@@ -36,3 +36,38 @@
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
 })();
+
+/* أدوات الوثيقة: قائمة الشريط العلوي. إفصاح بسيط (زر + لوحة) لا role=menu: Tab بين العناصر، Escape يغلق ويعيد التركيز، والنقر خارجها يغلقها. */
+(function(){
+ function init(){
+  var wrap=document.getElementById('dt');if(!wrap)return;
+  var btn=wrap.querySelector('.dt-btn'),panel=wrap.querySelector('.dt-panel');
+  var tour=document.getElementById('tour'),tourFromMenu=false;
+  if(!btn||!panel)return;
+  function isOpen(){return !panel.hidden}
+  function set(open,focusBtn){
+   panel.hidden=!open;btn.setAttribute('aria-expanded',String(open));
+   if(!open&&focusBtn)btn.focus({preventScroll:true});
+  }
+  btn.addEventListener('click',function(){
+   if(!isOpen()){var m=document.querySelector('#app .vw-bar .gn-more[open]');if(m)m.open=false;}
+   set(!isOpen(),false);
+  });
+  panel.addEventListener('click',function(e){
+   var it=e.target.closest('.dt-it');if(!it)return;
+   if(it.id==='tp-tour'){tourFromMenu=true;if(tour&&!tour.hidden){var n=document.getElementById('tour-next');if(n)n.focus({preventScroll:true});}}
+   set(false,it.tagName==='A');
+  });
+  document.addEventListener('keydown',function(e){if(e.key==='Escape'&&isOpen()){e.preventDefault();set(false,true);}});
+  document.addEventListener('click',function(e){if(isOpen()&&!wrap.contains(e.target))set(false,false);});
+  wrap.addEventListener('focusout',function(e){if(isOpen()&&e.relatedTarget&&!wrap.contains(e.relatedTarget))set(false,false);});
+  if(tour&&window.MutationObserver){
+   new MutationObserver(function(){
+    if(!tourFromMenu)return;
+    if(!tour.hidden){var n=document.getElementById('tour-next');if(n)n.focus({preventScroll:true});}
+    else{tourFromMenu=false;btn.focus({preventScroll:true});}
+   }).observe(tour,{attributes:true,attributeFilter:['hidden']});
+  }
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
+})();
