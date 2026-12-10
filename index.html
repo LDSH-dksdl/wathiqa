@@ -2,6 +2,7 @@
 .vq-defs{position:absolute;width:0;height:0;overflow:hidden}
 .page .op{position:relative}
 .page:has(.vq) .op{padding-left:124px}
+.page:has(.vq):not([data-sec="sec-i41"]) .op{min-height:152px;box-sizing:border-box}
 .vq{position:absolute;left:10px;top:50%;transform:translateY(-50%);width:max-content;z-index:2}
 .vq-in{display:flex;flex-direction:column;gap:5px;background:linear-gradient(160deg,rgba(10,42,50,.93),rgba(6,28,34,.93));
  border:1px solid rgba(241,196,126,.7);border-radius:10px;padding:6px;
@@ -21,6 +22,7 @@
 .page[data-sec="sec-i41"] .vq-btn .vq-ic{width:11px;height:11px}
 @media (max-width:700px){
  .vq-qr{width:80px;height:80px}
+ .page:has(.vq):not([data-sec="sec-i41"]) .op{min-height:146px}
  .page[data-sec="sec-i41"] .op{min-height:90px;padding-left:92px}
  .page[data-sec="sec-i41"] .vq-in{gap:3px;padding:4px}
  .page[data-sec="sec-i41"] .vq-qr{width:41px;height:41px}
