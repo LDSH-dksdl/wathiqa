@@ -1,0 +1,142 @@
+/* Cover motion: the shapes on the cover bars move (SVG + CSS only). Static in print and with reduced motion. */
+.op.cm{isolation:isolate}
+.op.cm>.cmg{position:absolute;z-index:-1;pointer-events:none;overflow:visible}
+.cmg *{animation-play-state:paused}
+.cm-on .cmg *{animation-play-state:running}
+.cmg .cm-halo{opacity:0;transform-box:view-box}
+.cmg .cm-st{opacity:0;transform-box:fill-box;transform-origin:center}
+.cmg .cm-ring,.cmg .cm-rip{opacity:0;transform-box:view-box}
+.cmg .cm-sweepg{opacity:0}
+.cmg .cm-spark{opacity:0;stroke-dasharray:7 93;stroke-dashoffset:7}
+.cmg .cm-o{transform-box:view-box}
+@media (prefers-reduced-motion:no-preference){
+ .cmg .cm-halo{animation:cm-halo 5s ease-in-out infinite}
+ .cmg .cm-st{animation:cm-tw 3.6s ease-in-out infinite;animation-delay:calc(var(--i)*-.55s)}
+ .cmg .cm-sweepg{opacity:1}
+ .cmg .cm-sweep{animation:cm-sweep 10s cubic-bezier(.5,0,.25,1) infinite}
+ .cmg .cm-ring{animation:cm-ring 4.4s ease-out infinite;animation-delay:var(--d)}
+ .cmg .cm-rip{animation:cm-rip 4.8s ease-out infinite;animation-delay:var(--d)}
+ .cmg .cm-f{animation:cm-float var(--t) ease-in-out infinite;animation-delay:var(--d)}
+ .cmg .cm-s{animation:cm-sun 6s ease-in-out infinite}
+ .cmg .cm-r{animation:cm-rot 7s ease-in-out infinite}
+ .cmg .cm-g{animation:cm-grow 4.4s ease-in-out infinite}
+ .cmg .cm-p{animation:cm-pulse 3.6s ease-in-out infinite}
+ .cmg .cm-pin{animation:cm-pin 3.6s ease-in-out infinite}
+ .cmg .cm-spark{animation:cm-spark 4.5s cubic-bezier(.4,0,.2,1) infinite}
+}
+@keyframes cm-halo{0%,100%{opacity:.35;transform:scale(.85)}50%{opacity:1;transform:scale(1.3)}}
+@keyframes cm-tw{0%,100%{opacity:.12;transform:scale(.5)}50%{opacity:1;transform:scale(1.8)}}
+@keyframes cm-sweep{0%{transform:translateX(0) skewX(-16deg)}45%,100%{transform:translateX(2100px) skewX(-16deg)}}
+@keyframes cm-ring{0%{opacity:.8;transform:scale(1)}100%{opacity:0;transform:scale(var(--g,1.7))}}
+@keyframes cm-rip{0%{opacity:.85;transform:scale(.4)}100%{opacity:0;transform:scale(4)}}
+@keyframes cm-float{0%,100%{transform:translateY(calc(var(--a)*.6)) rotate(.35deg)}50%{transform:translateY(calc(var(--a)*-1.6)) rotate(-.45deg)}}
+@keyframes cm-sun{0%,100%{transform:scale(.95) rotate(-1.6deg)}50%{transform:scale(1.09) rotate(1.6deg)}}
+@keyframes cm-rot{0%,100%{transform:rotate(-9deg)}50%{transform:rotate(9deg)}}
+@keyframes cm-grow{0%,100%{transform:scaleY(.9)}50%{transform:scaleY(1.06)}}
+@keyframes cm-pulse{0%,100%{transform:scale(.92)}50%{transform:scale(1.18)}}
+@keyframes cm-pin{0%,100%{transform:translateY(3px)}50%{transform:translateY(-11px)}}
+@keyframes cm-spark{0%{stroke-dashoffset:7;opacity:0}8%{opacity:.95}46%{stroke-dashoffset:-100;opacity:.95}52%{opacity:0}100%{stroke-dashoffset:-100;opacity:0}}
+@media print{.cmg *{animation:none!important}.cmg .cm-sweepg,.cmg .cm-spark,.cmg .cm-ring,.cmg .cm-rip,.cmg .cm-halo{display:none}}
+
+/* COVER-MOTION-02: الأشكال نفسها تتحرك (SVG + CSS)، والصورة الخلفية بلا المصباح والبطاقة */
+.cmg .cmi-halo{opacity:.8;transform-box:view-box;transform-origin:572.5px 76px}
+.cmg .cmi-ray{opacity:.6;transform-box:view-box;transform-origin:572.5px 76px}
+.cmg .cmi-card{transform-box:view-box;transform-origin:574px 132px}
+.cmg .cmi-ln{opacity:.8}
+.cmg .cmi-st{opacity:.55;transform-box:fill-box;transform-origin:center}
+.cmg .cmi-arc{opacity:0}
+.cmg .cmi-spark{opacity:0;stroke-dasharray:7 93;stroke-dashoffset:7}
+.cmg .cmi-sweepg{opacity:0}
+.cmg .cmi-bulb{opacity:1}
+@media (prefers-reduced-motion:no-preference){
+ .cmg .cmi-halo{animation:cmi-halo 6s ease-in-out infinite}
+ .cmg .cmi-bulb{animation:cmi-bulb 6s ease-in-out infinite}
+ .cmg .cmi-ray{animation:cmi-ray 6s ease-in-out infinite;animation-delay:calc(var(--i)*-.22s)}
+ .cmg .cmi-card{animation:cmi-float 8s ease-in-out infinite}
+ .cmg .cmi-ln{animation:cmi-ln 8s ease-in-out infinite;animation-delay:calc(var(--i)*.45s)}
+ .cmg .cmi-st{animation:cmi-tw 4.2s ease-in-out infinite;animation-delay:calc(var(--i)*-.67s)}
+ .cmg .cmi-sweepg{opacity:1}
+ .cmg .cmi-sweep{animation:cmi-sweep 10s cubic-bezier(.5,0,.25,1) infinite}
+ .cmg .cmi-spark{animation:cmi-spark 4.5s cubic-bezier(.4,0,.2,1) infinite}
+}
+@keyframes cmi-halo{0%,100%{opacity:.35;transform:scale(.85)}50%{opacity:1;transform:scale(1.35)}}
+@keyframes cmi-bulb{0%,100%{opacity:.7}50%{opacity:1}}
+@keyframes cmi-ray{0%,100%{opacity:.3;transform:scale(.88)}50%{opacity:1;transform:scale(1.22)}}
+@keyframes cmi-float{0%,100%{transform:translateY(3px) rotate(.8deg)}50%{transform:translateY(-8px) rotate(-1.4deg)}}
+@keyframes cmi-ln{0%,100%{opacity:.5}12%,22%{opacity:1}34%{opacity:.5}}
+@keyframes cmi-tw{0%,100%{opacity:.12;transform:scale(.5)}50%{opacity:1;transform:scale(1.9)}}
+@keyframes cmi-sweep{0%{transform:translateX(0) skewX(-16deg)}42%{transform:translateX(2000px) skewX(-16deg)}100%{transform:translateX(2000px) skewX(-16deg)}}
+@keyframes cmi-spark{0%{stroke-dashoffset:7;opacity:0}8%{opacity:.95}46%{stroke-dashoffset:-100;opacity:.95}52%{opacity:0}100%{stroke-dashoffset:-100;opacity:0}}
+@media print{.cmg *{animation:none!important}.cmg .cmi-sweepg,.cmg .cmi-spark{display:none}}
+
+@media print{.cmg .cmi-sweepg,.cmg .cmi-spark{display:none}}
+.page[data-sec="sec-1"] .op.cm{background-image:url("banners/anim/sec-1-bg.webp");background-position:24.4% 50%}
+.page[data-sec="sec-2"] .op.cm{background-image:url("banners/anim/sec-2-bg.webp");background-position:33.1% 50%}
+.page[data-sec="sec-3"] .op.cm{background-image:url("banners/anim/sec-3-bg.webp");background-position:35.0% 50%}
+.page[data-sec="sec-4"] .op.cm{background-image:url("banners/anim/sec-4-bg.webp");background-position:38.6% 50%}
+.page[data-sec="sec-5"] .op.cm{background-image:url("banners/anim/sec-5-bg.webp");background-position:28.8% 50%}
+.page[data-sec="sec-6"] .op.cm{background-image:url("banners/anim/sec-6-bg.webp");background-position:35.0% 50%}
+.page[data-sec="sec-7"] .op.cm{background-image:url("banners/anim/sec-7-bg.webp");background-position:35.0% 50%}
+.page[data-sec="sec-8"] .op.cm{background-image:url("banners/anim/sec-8-bg.webp");background-position:43.2% 50%}
+.page[data-sec="sec-9"] .op.cm{background-image:url("banners/anim/sec-9-bg.webp");background-position:24.6% 50%}
+.page[data-sec="sec-10"] .op.cm{background-image:url("banners/anim/sec-10-bg.webp");background-position:38.8% 50%}
+.page[data-sec="sec-11"] .op.cm{background-image:url("banners/anim/sec-11-bg.webp");background-position:27.7% 50%}
+.page[data-sec="sec-12"] .op.cm{background-image:url("banners/anim/sec-12-bg.webp");background-position:43.6% 50%}
+.page[data-sec="sec-13"] .op.cm{background-image:url("banners/anim/sec-13-bg.webp");background-position:35.0% 50%}
+.page[data-sec="sec-14"] .op.cm{background-image:url("banners/anim/sec-14-bg.webp");background-position:47.1% 50%}
+.page[data-sec="sec-15"] .op.cm{background-image:url("banners/anim/sec-15-bg.webp");background-position:35.0% 50%}
+.page[data-sec="sec-16"] .op.cm{background-image:url("banners/anim/sec-16-bg.webp");background-position:35.0% 50%}
+.page[data-sec="sec-17"] .op.cm{background-image:url("banners/anim/sec-17-bg.webp");background-position:38.5% 50%}
+.page[data-sec="sec-18"] .op.cm{background-image:url("banners/anim/sec-18-bg.webp");background-position:26.6% 50%}
+.page[data-sec="sec-19"] .op.cm{background-image:url("banners/anim/sec-19-bg.webp");background-position:20.2% 50%}
+.page[data-sec="sec-20"] .op.cm{background-image:url("banners/anim/sec-20-bg.webp");background-position:36.8% 50%}
+.page[data-sec="sec-21"] .op.cm{background-image:url("banners/anim/sec-21-bg.webp");background-position:20.0% 50%}
+.page[data-sec="sec-hk"] .op.cm{background-image:url("banners/anim/sec-hk-bg.webp");background-position:20.0% 50%}
+.page[data-sec="sec-i1006"] .op.cm{background-image:url("banners/anim/sec-i1006-bg.webp");background-position:39.9% 50%}
+.page[data-sec="sec-i1011"] .op.cm{background-image:url("banners/anim/sec-i1011-bg.webp");background-position:30.0% 50%}
+.page[data-sec="sec-i1015"] .op.cm{background-image:url("banners/anim/sec-i1015-bg.webp");background-position:20.8% 50%}
+.page[data-sec="sec-ij"] .op.cm{background-image:url("banners/anim/sec-ij-bg.webp");background-position:20.0% 50%}
+.page[data-sec="sec-ob"] .op.cm{background-image:url("banners/anim/sec-ob-bg.webp");background-position:29.1% 50%}
+.page[data-sec="sec-sp"] .op.cm{background-image:url("banners/anim/sec-sp-bg.webp");background-position:24.4% 50%}
+.page[data-sec="sec-toc"] .op.cm{background-image:url("banners/anim/sec-toc-bg.webp");background-position:20.0% 50%}
+.page[data-sec="sec-i41"] .op.cm{background-image:url("banners/anim/sec-i41-bg.webp");background-position:35.8% 50%}
+@media (max-width:700px){
+.page[data-sec="sec-i41"] .op.cm{background-image:linear-gradient(90deg,rgba(5,48,58,.2),rgba(5,48,58,.5)),url("banners/anim/sec-i41-bg.webp");background-position:center,35.8% 50%}
+.page[data-sec="sec-1"] .op.cm{background-image:linear-gradient(90deg,rgba(5,48,58,.2),rgba(5,48,58,.5)),url("banners/anim/sec-1-bg.webp");background-position:center,24.4% 50%}
+.page[data-sec="sec-2"] .op.cm{background-image:linear-gradient(90deg,rgba(5,48,58,.2),rgba(5,48,58,.5)),url("banners/anim/sec-2-bg.webp");background-position:center,33.1% 50%}
+.page[data-sec="sec-9"] .op.cm{background-image:linear-gradient(90deg,rgba(5,48,58,.2),rgba(5,48,58,.5)),url("banners/anim/sec-9-bg.webp");background-position:center,24.6% 50%}
+.page[data-sec="sec-18"] .op.cm{background-image:linear-gradient(90deg,rgba(5,48,58,.2),rgba(5,48,58,.5)),url("banners/anim/sec-18-bg.webp");background-position:center,26.6% 50%}
+.page[data-sec="sec-19"] .op.cm{background-image:linear-gradient(90deg,rgba(5,48,58,.2),rgba(5,48,58,.5)),url("banners/anim/sec-19-bg.webp");background-position:center,20.2% 50%}
+.page[data-sec="sec-i1006"] .op.cm{background-image:linear-gradient(90deg,rgba(5,48,58,.2),rgba(5,48,58,.5)),url("banners/anim/sec-i1006-bg.webp");background-position:center,39.9% 50%}
+.page[data-sec="sec-sp"] .op.cm{background-image:linear-gradient(90deg,rgba(5,48,58,.2),rgba(5,48,58,.5)),url("banners/anim/sec-sp-bg.webp");background-position:center,24.4% 50%}
+.page[data-sec="sec-3"] .op.cm{background-image:linear-gradient(90deg,rgba(5,48,58,.2),rgba(5,48,58,.5)),url("banners/anim/sec-3-bg.webp");background-position:center,35.0% 50%}
+.page[data-sec="sec-20"] .op.cm{background-image:linear-gradient(90deg,rgba(5,48,58,.2),rgba(5,48,58,.5)),url("banners/anim/sec-20-bg.webp");background-position:center,36.8% 50%}
+.page[data-sec="sec-5"] .op.cm{background-image:linear-gradient(90deg,rgba(5,48,58,.2),rgba(5,48,58,.5)),url("banners/anim/sec-5-bg.webp");background-position:center,28.8% 50%}
+.page[data-sec="sec-7"] .op.cm{background-image:linear-gradient(90deg,rgba(5,48,58,.2),rgba(5,48,58,.5)),url("banners/anim/sec-7-bg.webp");background-position:center,35.0% 50%}
+.page[data-sec="sec-14"] .op.cm{background-image:linear-gradient(90deg,rgba(5,48,58,.2),rgba(5,48,58,.5)),url("banners/anim/sec-14-bg.webp");background-position:center,47.1% 50%}
+.page[data-sec="sec-4"] .op.cm{background-image:linear-gradient(90deg,rgba(5,48,58,.2),rgba(5,48,58,.5)),url("banners/anim/sec-4-bg.webp");background-position:center,38.6% 50%}
+.page[data-sec="sec-12"] .op.cm{background-image:linear-gradient(90deg,rgba(5,48,58,.2),rgba(5,48,58,.5)),url("banners/anim/sec-12-bg.webp");background-position:center,43.6% 50%}
+.page[data-sec="sec-13"] .op.cm{background-image:linear-gradient(90deg,rgba(5,48,58,.2),rgba(5,48,58,.5)),url("banners/anim/sec-13-bg.webp");background-position:center,35.0% 50%}
+.page[data-sec="sec-hk"] .op.cm{background-image:linear-gradient(90deg,rgba(5,48,58,.2),rgba(5,48,58,.5)),url("banners/anim/sec-hk-bg.webp");background-position:center,20.0% 50%}
+.page[data-sec="sec-16"] .op.cm{background-image:linear-gradient(90deg,rgba(5,48,58,.2),rgba(5,48,58,.5)),url("banners/anim/sec-16-bg.webp");background-position:center,35.0% 50%}
+.page[data-sec="sec-21"] .op.cm{background-image:linear-gradient(90deg,rgba(5,48,58,.2),rgba(5,48,58,.5)),url("banners/anim/sec-21-bg.webp");background-position:center,20.0% 50%}
+.page[data-sec="sec-toc"] .op.cm{background-image:linear-gradient(90deg,rgba(5,48,58,.2),rgba(5,48,58,.5)),url("banners/anim/sec-toc-bg.webp");background-position:center,20.0% 50%}
+.page[data-sec="sec-ob"] .op.cm{background-image:linear-gradient(90deg,rgba(5,48,58,.2),rgba(5,48,58,.5)),url("banners/anim/sec-ob-bg.webp");background-position:center,29.1% 50%}
+.page[data-sec="sec-10"] .op.cm{background-image:linear-gradient(90deg,rgba(5,48,58,.2),rgba(5,48,58,.5)),url("banners/anim/sec-10-bg.webp");background-position:center,38.8% 50%}
+.page[data-sec="sec-11"] .op.cm{background-image:linear-gradient(90deg,rgba(5,48,58,.2),rgba(5,48,58,.5)),url("banners/anim/sec-11-bg.webp");background-position:center,27.7% 50%}
+.page[data-sec="sec-15"] .op.cm{background-image:linear-gradient(90deg,rgba(5,48,58,.2),rgba(5,48,58,.5)),url("banners/anim/sec-15-bg.webp");background-position:center,35.0% 50%}
+.page[data-sec="sec-6"] .op.cm{background-image:linear-gradient(90deg,rgba(5,48,58,.2),rgba(5,48,58,.5)),url("banners/anim/sec-6-bg.webp");background-position:center,35.0% 50%}
+.page[data-sec="sec-8"] .op.cm{background-image:linear-gradient(90deg,rgba(5,48,58,.2),rgba(5,48,58,.5)),url("banners/anim/sec-8-bg.webp");background-position:center,43.2% 50%}
+.page[data-sec="sec-17"] .op.cm{background-image:linear-gradient(90deg,rgba(5,48,58,.2),rgba(5,48,58,.5)),url("banners/anim/sec-17-bg.webp");background-position:center,38.5% 50%}
+.page[data-sec="sec-i1011"] .op.cm{background-image:linear-gradient(90deg,rgba(5,48,58,.2),rgba(5,48,58,.5)),url("banners/anim/sec-i1011-bg.webp");background-position:center,30.0% 50%}
+.page[data-sec="sec-i1015"] .op.cm{background-image:linear-gradient(90deg,rgba(5,48,58,.2),rgba(5,48,58,.5)),url("banners/anim/sec-i1015-bg.webp");background-position:center,20.8% 50%}
+.page[data-sec="sec-ij"] .op.cm{background-image:linear-gradient(90deg,rgba(5,48,58,.2),rgba(5,48,58,.5)),url("banners/anim/sec-ij-bg.webp");background-position:center,20.0% 50%}
+}
+/* A gentle tap on the "watch" hand and a soft ring around the button, so the click invitation is noticed. */
+@media (prefers-reduced-motion:no-preference){
+ .op.cm-on .vq-btn{animation:cm-btn 3.6s ease-in-out infinite}
+ .op.cm-on .vq-btn>svg:first-child{transform-origin:50% 90%;animation:cm-tap 3.6s ease-in-out infinite}
+}
+@keyframes cm-tap{0%,66%,100%{transform:translateY(0) rotate(0) scale(1)}74%{transform:translateY(2px) rotate(-8deg) scale(.86)}82%{transform:translateY(-1px) rotate(4deg) scale(1.08)}90%{transform:translateY(0) rotate(0) scale(1)}}
+@keyframes cm-btn{0%,70%,100%{box-shadow:0 0 0 0 rgba(241,196,126,0)}76%{box-shadow:0 0 0 0 rgba(241,196,126,.55)}96%{box-shadow:0 0 0 8px rgba(241,196,126,0)}}
+@media print{.vq-btn,.vq-btn>svg{animation:none!important}}
