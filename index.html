@@ -24,6 +24,16 @@
  .vq-qr{width:80px;height:80px}
  .page:has(.vq) .op{min-height:146px}
 }
+@media (max-width:360px){
+ .page[data-sec="sec-12"] .op:has(.vq),.page[data-sec="sec-13"] .op:has(.vq){padding-left:420px;min-height:450px}
+ .page[data-sec="sec-12"] .op:has(.vq) .vq-qr,.page[data-sec="sec-13"] .op:has(.vq) .vq-qr{width:340px;height:340px}
+ .page[data-sec="sec-12"] .op:has(.vq) .vq-code,.page[data-sec="sec-13"] .op:has(.vq) .vq-code{padding:24px}
+}
+@media (min-width:361px) and (max-width:700px){
+ .page[data-sec="sec-12"] .op:has(.vq),.page[data-sec="sec-13"] .op:has(.vq){padding-left:400px;min-height:390px}
+ .page[data-sec="sec-12"] .op:has(.vq) .vq-qr,.page[data-sec="sec-13"] .op:has(.vq) .vq-qr{width:280px;height:280px}
+ .page[data-sec="sec-12"] .op:has(.vq) .vq-code,.page[data-sec="sec-13"] .op:has(.vq) .vq-code{padding:24px}
+}
 @media print{
  .page:has(.vq) .op{padding-left:3.4cm}
  .vq-in{background:#fff!important;border:.4mm solid #0b4f5c!important;box-shadow:none!important}
