@@ -201,3 +201,6 @@ html[data-gdnav] .sx-bar,html[data-gdnav] .sx-band{display:none!important}
 
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){#app .vw-bar .dt-panel{background-color:#0b3a44}}
 @media (prefers-reduced-transparency:reduce){#app .vw-bar .dt-panel{background-color:#0b3a44;background-image:none;-webkit-backdrop-filter:none;backdrop-filter:none}}
+
+/* Reading journey: contextual section entrances only; avoid a top-bar flash before JS. */
+#app .vw-bar .vw-tabs > a.vw-btn[href="reading-12-13.html"]{display:none!important}
