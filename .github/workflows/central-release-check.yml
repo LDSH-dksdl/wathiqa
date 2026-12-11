@@ -1,0 +1,87 @@
+name: Central release check (public reader only)
+on:
+  push:
+    branches: [review/central-release-check-01]
+    paths: ['.github/workflows/central-release-check.yml']
+permissions:
+  contents: read
+jobs:
+  reader:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: dbf9db73bcfb2effd709952ac6fd2cee55fe803b
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install isolated browser test dependencies
+        run: |
+          npm install --prefix "$RUNNER_TEMP/wathiqa-test" --no-audit --no-fund playwright@1.57.0
+          "$RUNNER_TEMP/wathiqa-test/node_modules/.bin/playwright" install chromium
+      - name: Check integrated public candidate
+        env:
+          NODE_PATH: ${{ runner.temp }}/wathiqa-test/node_modules
+        run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 > /tmp/wathiqa-http.log 2>&1 &
+          node <<'JS'
+          const assert = require('node:assert/strict');
+          const {chromium} = require('playwright');
+          const root='http://127.0.0.1:8765/';
+          (async()=>{
+            const browser=await chromium.launch({headless:true});
+            const errors=[];
+            try {
+              for(const width of [1365,390,320]){
+                const ctx=await browser.newContext({viewport:{width,height:900},serviceWorkers:'block',reducedMotion:'reduce'});
+                await ctx.route('**/*',r=>r.request().url().startsWith(root)?r.continue():r.abort());
+                const page=await ctx.newPage();
+                await page.goto(root+'index.html#sec-12',{waitUntil:'domcontentloaded'});
+                await page.locator('#pages #sec-12').waitFor({state:'attached',timeout:30000});
+                await page.evaluate(()=>document.fonts.ready);
+                const nav='#app .vw-bar .vw-tabs > a.vw-btn[href="reading-12-13.html"]';
+                assert.equal(await page.locator(nav).count(),0,'global journey removed from actual DOM');
+                for(const order of ['end','ip']){
+                  const control=page.locator('button[data-o="'+order+'"]');
+                  await control.click();
+                  await page.locator('#pages #sec-12').waitFor({state:'attached'});
+                  for(const [section,station,qr] of [[12,1,'qrv13'],[13,8,'qrv3']]){
+                    const sec=page.locator('#pages #sec-'+section);
+                    assert.equal(await sec.count(),1);
+                    const link=page.locator('#pages a[href="reading-12-13.html#station-'+station+'"]');
+                    assert.equal(await link.count(),1,'one contextual entry in current reading order');
+                    await link.scrollIntoViewIfNeeded();
+                    assert(await link.isVisible());
+                    const code=sec.locator('.vq-code'), video=sec.locator('.vq-btn');
+                    assert.equal(await code.count(),1);
+                    assert.equal(await code.getAttribute('href'),await video.getAttribute('href'));
+                    assert((await video.textContent()).includes('اضغط لمشاهدة المقطع'));
+                    assert.equal(await code.locator('use').getAttribute('href'),'#'+qr);
+                    const size=await code.boundingBox(); assert(size&&size.width>0&&size.height>0);
+                    console.log('PASS '+width+' '+order+' section '+section+' QR '+Math.round(size.width)+'x'+Math.round(size.height));
+                  }
+                  assert.equal(await page.locator(nav).count(),0);
+                }
+                await page.goto(root+'reading-12-13.html#station-1',{waitUntil:'domcontentloaded'});
+                for(let n=1;n<=14;n++){
+                  await page.goto(root+'reading-12-13.html#station-'+n,{waitUntil:'domcontentloaded'});
+                  const a=page.locator('#station-'+n);
+                  await a.waitFor({state:'visible',timeout:10000});
+                  const anchors=await a.locator('a[href^="index.html#"]').evaluateAll(es=>es.map(e=>e.getAttribute('href')));
+                  assert(anchors.length>0);
+                  assert.equal(await a.locator('a[href*="reading-12-13-compare"]').count(),0);
+                }
+                assert.equal(await page.locator('article.station').count(),14);
+                for(const name of ['reading-12-13-compare.html','reading-12-13-text.html']){
+                  await page.goto(root+name);
+                  assert((await page.locator('h1').textContent()).includes('لم تعد متاحة للعامة'));
+                }
+                console.log('PASS '+width+' journey stations 1–14 and public placeholders');
+                await ctx.close();
+              }
+              console.log('INTEGRATED PUBLIC READER CHECK PASSED');
+            } finally {await browser.close();}
+          })().catch(e=>{console.error(e.message);process.exit(1)});
+          JS
