@@ -26,12 +26,48 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #93b4
 <main>
 <header>
 <h1>بوابة التطوير الآمنة</h1>
-<p class="muted">تحتفظ هذه الواجهة بمعرّفات السجل والروابط المباشرة، ولا تعرض مادة قبل اعتمادها للنشر.</p>
-<p class="status" id="gate-status" role="status">لا توجد مواد مأذونة متاحة للعرض في هذه النسخة.</p>
+<p class="muted">تعرض هذه الواجهة مراحل البناء العامة، وتحافظ بصورة منفصلة على معرّفات مصادر العمل المحجوبة.</p>
+<p class="status" id="gate-status" role="status">مصادر العمل الأصلية محجوبة؛ سجل المراحل العامة متاح أدناه.</p>
 <a class="button" href="../">العودة إلى الوثيقة</a>
 </header>
+<section class="panel" aria-labelledby="public-build-title" id="public-build">
+<h2 id="public-build-title">سجل البناء العام</h2>
+<p class="muted">ملخصات مستقلة لمراحل النشر العامة، وليست نسخًا من مصادر العمل أو بديلًا عن أرشيفها الخاص.</p>
+<form id="build-search-form"><label for="build-query">البحث في مراحل البناء</label><input id="build-query" type="search" autocomplete="off" placeholder="القراءة أو النشر أو التكامل"><button type="submit">بحث</button><button type="reset">عرض الكل</button></form>
+<p id="build-status" role="status" aria-live="polite">4 مراحل موثقة.</p>
+<div class="grid" id="build-list">
+<article class="record build-entry" id="build-reading" data-category="القراءة" tabindex="-1">
+<h3><a href="#build-reading">تطوير تجربة القراءة</a></h3>
+<p><time datetime="2026-12-11">11/12/2026</time> · القراءة</p>
+<p>اعتمدت المداخل السياقية لرحلة فهم القسمين 12 و13 مع المحافظة على النص الرسمي والمحطات الأربع عشرة.</p>
+<p>مراحل مرتبطة: <a href="#build-integration">تكامل النسخة العامة</a></p>
+<button type="button" class="build-copy" data-target="build-reading">نسخ رابط المرحلة</button>
+</article>
+<article class="record build-entry" id="build-integration" data-category="التكامل" tabindex="-1">
+<h3><a href="#build-integration">تكامل النسخة العامة</a></h3>
+<p><time datetime="2026-12-12">12/12/2026</time> · التكامل</p>
+<p>جُمعت تحسينات القراءة والفيديو ورموز QR في إصدار موحد، مع تثبيت العودة إلى مواضع القراءة.</p>
+<p>مراحل مرتبطة: <a href="#build-reading">تطوير تجربة القراءة</a> · <a href="#build-release">تثبيت تحديثات الموقع</a></p>
+<button type="button" class="build-copy" data-target="build-integration">نسخ رابط المرحلة</button>
+</article>
+<article class="record build-entry" id="build-release" data-category="النشر" tabindex="-1">
+<h3><a href="#build-release">تثبيت تحديثات الموقع</a></h3>
+<p><time datetime="2026-12-12">12/12/2026</time> · النشر</p>
+<p>حُدّث تحميل ملفات الواجهة، ونجح بناء النسخة العامة ونشرها. استمرت الوثيقة وجهة القراءة الأساسية.</p>
+<p>مراحل مرتبطة: <a href="#build-integration">تكامل النسخة العامة</a> · <a href="#build-separation">الفصل بين سجل النشر ومصادر العمل</a></p>
+<button type="button" class="build-copy" data-target="build-release">نسخ رابط المرحلة</button>
+</article>
+<article class="record build-entry" id="build-separation" data-category="التنظيم" tabindex="-1">
+<h3><a href="#build-separation">الفصل بين سجل النشر ومصادر العمل</a></h3>
+<p><time datetime="2026-12-12">12/12/2026</time> · التنظيم</p>
+<p>أُعيد تنظيم إتاحة مواد العمل، مع المحافظة على محتوى القارئ العام. يعرض هذا السجل ملخصات مراحل النشر فقط.</p>
+<p>مراحل مرتبطة: <a href="#build-release">تثبيت تحديثات الموقع</a></p>
+<button type="button" class="build-copy" data-target="build-separation">نسخ رابط المرحلة</button>
+</article>
+</div>
+</section>
 <section class="panel" aria-labelledby="search-title">
-<h2 id="search-title">البحث في المواد المتاحة</h2>
+<h2 id="search-title">البحث في مصادر العمل</h2>
 <form id="search-form"><label for="query">عبارة البحث</label><input id="query" type="search" autocomplete="off" placeholder="البحث في المواد المأذونة"><button type="submit">بحث</button></form>
 <p id="search-status" class="muted" role="status" aria-live="polite">لا توجد مادة مأذونة للبحث حاليًا.</p><ul id="search-results"></ul>
 </section>
@@ -96,6 +132,34 @@ document.getElementById("share-link").addEventListener("click",async()=>{
 });
 const initialIndex=indexFromHash();if(initialIndex!==null)selectRecord(initialIndex,false);
 window.addEventListener("hashchange",()=>{const index=indexFromHash();if(index!==null)selectRecord(index,false);});
+
+// Independent public milestones; never populate restricted source slots.
+const buildCards = Array.from(document.querySelectorAll(".build-entry"));
+const buildForm = document.getElementById("build-search-form");
+const buildQuery = document.getElementById("build-query");
+const buildStatus = document.getElementById("build-status");
+function filterBuild(value){
+ const query=String(value).trim().normalize("NFC").toLocaleLowerCase();
+ let count=0;
+ for(const card of buildCards){card.hidden=!!query&&!card.textContent.normalize("NFC").toLocaleLowerCase().includes(query);if(!card.hidden)count++;}
+ buildStatus.textContent=count?"عدد المراحل الظاهرة: "+count:"لا توجد مراحل مطابقة.";
+}
+buildForm.addEventListener("submit",event=>{event.preventDefault();filterBuild(buildQuery.value);});
+buildQuery.addEventListener("input",()=>filterBuild(buildQuery.value));
+buildForm.addEventListener("reset",()=>filterBuild(""));
+function revealBuildLink(){
+ const hash=location.hash.slice(1);
+ const card=buildCards.find(item=>item.id===hash);
+ if(!card)return;
+ if(card.hidden){buildQuery.value="";filterBuild("");}
+ card.focus();
+}
+window.addEventListener("hashchange",revealBuildLink);
+revealBuildLink();
+for(const button of document.querySelectorAll(".build-copy"))button.addEventListener("click",async()=>{
+ const url=location.origin+location.pathname+"#"+button.dataset.target;
+ try{await navigator.clipboard.writeText(url);buildStatus.textContent="نُسخ رابط المرحلة.";}catch{location.hash=button.dataset.target;buildStatus.textContent="استخدم رابط المرحلة الظاهر في شريط العنوان.";}
+});
 </script>
 </body>
 </html>
