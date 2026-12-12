@@ -18,6 +18,7 @@ jobs:
           from pathlib import Path
           import concurrent.futures
           import json
+          import subprocess
           import urllib.error
           import urllib.parse
           import urllib.request
@@ -57,8 +58,12 @@ jobs:
           print("Public control status:", public_statuses)
           print("Quarantine status counts:", json.dumps(counts, sort_keys=True))
           print("Comparison route statuses:", comparison_statuses)
+          expected_placeholder_blob = "e33680187157d7f3cdcc0a5d80e778e7d216d8dd"
+          comparison_blobs = [subprocess.check_output(["git", "rev-parse", "HEAD:" + path], text=True).strip() for path in comparisons]
+          print("Comparison placeholder blobs:", comparison_blobs)
           assert public_statuses == [200, 200, 200], "A public control did not return HTTP 200"
           assert len(routes) == 37 and all(code in (404, 410) for code in quarantine_statuses), "A quarantined route was not blocked"
-          assert all(code in (404, 410) for code in comparison_statuses), "An author comparison route is publicly accessible"
-          print("PASS: 37 quarantined routes and 2 author comparison routes blocked with HEAD only.")
+          assert comparison_statuses == [200, 200], "Neutral comparison pages should remain reachable"
+          assert comparison_blobs == [expected_placeholder_blob, expected_placeholder_blob], "A comparison route is not the exact reviewed neutral placeholder"
+          print("PASS: 37 source routes blocked; both comparison URLs serve the exact neutral placeholder.")
           PY
