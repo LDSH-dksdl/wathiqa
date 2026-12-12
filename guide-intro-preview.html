@@ -158,7 +158,8 @@ var scenes=[
 {title:"ميّز بين التصميم والنتيجة",text:"تشرح هذه الوثيقة تصميمًا مكتوبًا، وتعرض أدوات استكشاف ومراجعة. لكنها لا تثبت أثرًا ميدانيًا؛ فهذا الأثر لم يُختبر بعد. ابدأ من السؤال الأقرب إلى مسؤوليتك، واستكشف الفكرة بنفسك.",nodes:["person","institutions","life"],step:4}
 ];
 var idx=0,playing=false,finished=false,utterance=null,voices=[],voiceConsent=false;
-var visual=document.getElementById("visual"),caption=document.getElementById("caption"),title=document.getElementById("sceneTitle"),num=document.getElementById("sceneNumber"),status=document.getElementById("voiceStatus"),play=document.getElementById("play"),pause=document.getElementById("pause"),prev=document.getElementById("prev"),next=document.getElementById("next"),progress=document.getElementById("progress");\nvar nodeLabels={person:"الإنسان",home:"الأسرة",learning:"التعلّم",work:"العمل",institutions:"المؤسسات",rules:"القواعد",life:"الحياة اليومية"};
+var visual=document.getElementById("visual"),caption=document.getElementById("caption"),title=document.getElementById("sceneTitle"),num=document.getElementById("sceneNumber"),status=document.getElementById("voiceStatus"),play=document.getElementById("play"),pause=document.getElementById("pause"),prev=document.getElementById("prev"),next=document.getElementById("next"),progress=document.getElementById("progress");
+var nodeLabels={person:"الإنسان",home:"الأسرة",learning:"التعلّم",work:"العمل",institutions:"المؤسسات",rules:"القواعد",life:"الحياة اليومية"};
 function number(n){return String(n).replace(/[0-9]/g,function(d){return "٠١٢٣٤٥٦٧٨٩"[Number(d)]})}
 scenes.forEach(function(s,i){var b=document.createElement("button");b.type="button";b.setAttribute("aria-label","انتقل إلى المشهد "+number(i+1));b.addEventListener("click",function(){stopSpeech();idx=i;finished=false;render();if(playing)speak()});b.textContent=number(i+1);progress.appendChild(b)});
 function render(){
