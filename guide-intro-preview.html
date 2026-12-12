@@ -115,7 +115,7 @@ h2{font-size:1.24rem;margin:0}
 <section class="stage" aria-label="مشاهد الدليل">
 <article class="narration">
 <div class="scenehead"><span class="sceneNum" id="sceneNumber">١</span><h2 id="sceneTitle">نبدأ من حياة الإنسان</h2></div>
-<p class="caption" id="caption" aria-live="polite">ما يصل إلى الإنسان في يومه لا تصنعه جهة واحدة؛ فالتعلّم والعمل والأسرة والخدمات تتجاور، وتؤثر اختياراتها بعضها في بعض.</p>
+<p class="caption" id="caption" aria-live="polite" tabindex="-1">ما يصل إلى الإنسان في يومه لا تصنعه جهة واحدة؛ فالتعلّم والعمل والأسرة والخدمات تتجاور، وتؤثر اختياراتها بعضها في بعض.</p>
 <div class="controls">
 <button class="iconbtn" id="prev" type="button" aria-label="المشهد السابق">السابق</button>
 <button class="iconbtn" id="pause" type="button" disabled>إيقاف مؤقت</button>
@@ -173,7 +173,7 @@ function stopSpeech(){if("speechSynthesis" in window)window.speechSynthesis.canc
 function chooseVoice(){
 if(!("speechSynthesis" in window))return null;
 voices=window.speechSynthesis.getVoices()||[];
-return voices.find(function(v){return /salma/i.test(v.name)})||voices.find(function(v){return /^ar[-_]/i.test(v.lang)})||null
+var arabic=voices.filter(function(v){return /^ar(?:[-_]|$)/i.test(v.lang)});return arabic.find(function(v){return /salma/i.test(v.name)})||arabic[0]||null
 }
 function speak(){
 if(!("speechSynthesis" in window)){playing=false;pause.disabled=true;status.textContent="الصوت غير متاح هنا؛ اقرأ النص الظاهر.";return}
@@ -183,14 +183,15 @@ u.onerror=function(){if(utterance!==u)return;utterance=null;playing=false;pause.
 u.onend=function(){if(utterance!==u)return;utterance=null;if(!playing)return;if(idx<scenes.length-1){idx++;render();speak()}else{playing=false;pause.disabled=true;pause.textContent="إيقاف مؤقت";status.textContent="انتهى الدليل. يمكنك إعادة الاستماع أو فتح أحد المسارات."}};
 window.speechSynthesis.speak(u);pause.disabled=false;pause.textContent="إيقاف مؤقت"
 }
-function startPlayback(){playing=true;if(idx===scenes.length-1)idx=0;render();speak()}
+function startPlayback(){playing=true;render();speak()}
 play.addEventListener("click",function(){if(!("speechSynthesis" in window)){startPlayback();return}if(!voiceConsent){document.getElementById("voiceNotice").showModal();return}startPlayback()});
 document.getElementById("voiceAgree").addEventListener("click",function(){voiceConsent=true;document.getElementById("voiceNotice").close();startPlayback()});
 document.getElementById("voiceReadOnly").addEventListener("click",function(){document.getElementById("voiceNotice").close();playing=false;status.textContent="اختر القراءة دون تشغيل صوت."});
 pause.addEventListener("click",function(){if(!("speechSynthesis" in window))return;if(window.speechSynthesis.speaking&&!window.speechSynthesis.paused){window.speechSynthesis.pause();pause.textContent="متابعة";status.textContent="الصوت متوقف مؤقتًا."}else{window.speechSynthesis.resume();pause.textContent="إيقاف مؤقت";status.textContent="يستمر الدليل."}});
 prev.addEventListener("click",function(){if(idx>0){var was=playing;stopSpeech();idx--;render();if(was)speak()}});
 next.addEventListener("click",function(){var was=playing;stopSpeech();if(idx<scenes.length-1)idx++;else idx=0;render();if(was)speak()});
-document.getElementById("read").addEventListener("click",function(){document.querySelector(".narration").scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"center"});caption.focus&&caption.focus()});
+document.getElementById("read").addEventListener("click",function(){stopSpeech();playing=false;pause.disabled=true;pause.textContent="إيقاف مؤقت";status.textContent="تم إيقاف الصوت؛ النص متاح للقراءة.";document.querySelector(".narration").scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"center"});caption.focus()});
+Array.prototype.forEach.call(document.querySelectorAll("a[href]"),function(a){a.addEventListener("click",function(){stopSpeech();playing=false;pause.disabled=true;pause.textContent="إيقاف مؤقت"})});
 if("speechSynthesis" in window){window.speechSynthesis.onvoiceschanged=chooseVoice;chooseVoice()}
 render();
 })();
