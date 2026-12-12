@@ -401,6 +401,8 @@ function dictate(){
   if(!voiceConsent())return;stopSpeak();
   var epoch=voiceEpoch;listenOnce().then(function(t){if(t&&epoch===voiceEpoch&&verified&&panel.classList.contains('on')){q.value=t;q.focus();q.style.height='auto';q.style.height=Math.min(120,q.scrollHeight)+'px'}}).catch(micDenied);
 }
+/* على الجوال تتعارض المقاطعة (ميكروفون ثانٍ أثناء الكلام) مع الاستماع الأساسي: يتكلم المساعد ثم يصغي */
+function isTouchDevice(){try{return !!(window.matchMedia&&window.matchMedia('(pointer:coarse)').matches)||/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent||'')}catch(e){return false}}
 function bargeWatch(){
   var txt='',r=null,epoch=voiceEpoch;
   try{var R=WS();r=new R();r.lang='ar-SA';r.interimResults=true;r.continuous=true;r.maxAlternatives=1;
@@ -416,7 +418,7 @@ function answerAndSpeak(t){
     if(!ans){endConv();return}
     status('أتكلم…');
     var route=readRoute();if(!route||(route.external&&!externalReadAllowed)){endConv('القراءة الصوتية غير متاحة؛ يمكنك متابعة الإجابة نصيًا.');return}
-    var bw=V.dict?null:bargeWatch();
+    var bw=(V.dict||isTouchDevice())?null:bargeWatch();
     return speakP(ans).then(function(ok){return (bw?bw.done():Promise.resolve('')).then(function(heard){return {ok:ok,heard:heard}})}).then(function(result){
       if(!conv||epoch!==voiceEpoch)return;var heard=result.heard;if(!result.ok&&!heard){endConv('توقفت القراءة الصوتية؛ يمكنك متابعة الإجابة نصيًا.');return}
       if(heard)return answerAndSpeak(heard);
