@@ -1,0 +1,60 @@
+name: Post-deploy live quarantine check
+on:
+  push:
+    branches: [review/live-privacy-post-404b3d9-20261212]
+    paths:
+      - ".github/workflows/verify-live-quarantine.yml"
+permissions:
+  contents: read
+jobs:
+  verify-live-heads:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check public controls and quarantined routes with HEAD only
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import concurrent.futures
+          import json
+          import urllib.error
+          import urllib.parse
+          import urllib.request
+          lines = Path("_config.yml").read_text(encoding="utf-8").splitlines()
+          in_exclude = False
+          sources = []
+          for line in lines:
+              if line.strip() == "exclude:":
+                  in_exclude = True
+                  continue
+              if in_exclude and line and not line.startswith((" ", "#")):
+                  break
+              if in_exclude and line.strip().startswith("- "):
+                  item = line.strip()[2:].strip().strip('"').strip("'")
+                  if item.startswith("development/"):
+                      sources.append(item)
+          assert len(sources) == 26 and len(set(sources)) == 26, f"Unexpected quarantine list count: {len(sources)}"
+          routes = sources + [str(Path(p).with_suffix(".html")) for p in sources if p.endswith(".md")]
+          base = "https://ldsh-dksdl.github.io/wathiqa/"
+          def status(path):
+              url = base + urllib.parse.quote(path, safe="/") + "?privacy_check=404b3d9"
+              req = urllib.request.Request(url, method="HEAD", headers={"Cache-Control": "no-cache", "Pragma": "no-cache", "User-Agent": "Wathiqa-PostDeploy-Privacy-Check"})
+              try:
+                  with urllib.request.urlopen(req, timeout=20) as response:
+                      return response.status
+              except urllib.error.HTTPError as error:
+                  return error.code
+              except Exception:
+                  return 0
+          public = ["index.html", "reading-12-13.html", "development/index.html"]
+          with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
+              public_statuses = list(pool.map(status, public))
+              quarantine_statuses = list(pool.map(status, routes))
+          counts = {str(code): quarantine_statuses.count(code) for code in sorted(set(quarantine_statuses))}
+          print("Public control status:", public_statuses)
+          print("Quarantine status counts:", json.dumps(counts, sort_keys=True))
+          assert public_statuses == [200, 200, 200], "A public control did not return HTTP 200"
+          assert len(routes) == 37 and all(code in (404, 410) for code in quarantine_statuses), "A quarantined route was not blocked"
+          print("PASS: live HEAD-only check on all 37 quarantined routes.")
+          PY
