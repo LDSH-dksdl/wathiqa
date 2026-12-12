@@ -157,12 +157,12 @@ var scenes=[
 {title:"اقرأ على قدر وقتك",text:"ابدأ بالبطاقات السبع إن كان وقتك ضيقًا، أو اختر المسار القصير، ثم عد إلى الفهرس عند الحاجة. وللتجربة افتح الخريطة التفاعلية؛ ولكل أداة وظيفة مختلفة.",nodes:["person","learning","home"],step:4},
 {title:"ميّز بين التصميم والنتيجة",text:"تشرح هذه الوثيقة تصميمًا مكتوبًا، وتعرض أدوات استكشاف ومراجعة. لكنها لا تثبت أثرًا ميدانيًا؛ فهذا الأثر لم يُختبر بعد. ابدأ من السؤال الأقرب إلى مسؤوليتك، واستكشف الفكرة بنفسك.",nodes:["person","institutions","life"],step:4}
 ];
-var idx=0,playing=false,utterance=null,voices=[],voiceConsent=false;
-var visual=document.getElementById("visual"),caption=document.getElementById("caption"),title=document.getElementById("sceneTitle"),num=document.getElementById("sceneNumber"),status=document.getElementById("voiceStatus"),play=document.getElementById("play"),pause=document.getElementById("pause"),prev=document.getElementById("prev"),next=document.getElementById("next"),progress=document.getElementById("progress");
+var idx=0,playing=false,finished=false,utterance=null,voices=[],voiceConsent=false;
+var visual=document.getElementById("visual"),caption=document.getElementById("caption"),title=document.getElementById("sceneTitle"),num=document.getElementById("sceneNumber"),status=document.getElementById("voiceStatus"),play=document.getElementById("play"),pause=document.getElementById("pause"),prev=document.getElementById("prev"),next=document.getElementById("next"),progress=document.getElementById("progress");\nvar nodeLabels={person:"الإنسان",home:"الأسرة",learning:"التعلّم",work:"العمل",institutions:"المؤسسات",rules:"القواعد",life:"الحياة اليومية"};
 function number(n){return String(n).replace(/[0-9]/g,function(d){return "٠١٢٣٤٥٦٧٨٩"[Number(d)]})}
-scenes.forEach(function(s,i){var b=document.createElement("button");b.type="button";b.setAttribute("aria-label","انتقل إلى المشهد "+number(i+1));b.addEventListener("click",function(){stopSpeech();idx=i;render();if(playing)speak()});b.textContent=number(i+1);progress.appendChild(b)});
+scenes.forEach(function(s,i){var b=document.createElement("button");b.type="button";b.setAttribute("aria-label","انتقل إلى المشهد "+number(i+1));b.addEventListener("click",function(){stopSpeech();idx=i;finished=false;render();if(playing)speak()});b.textContent=number(i+1);progress.appendChild(b)});
 function render(){
-var s=scenes[idx];title.textContent=s.title;caption.textContent=s.text;num.textContent=number(idx+1);visual.setAttribute("data-scene",String(idx));
+var s=scenes[idx];title.textContent=s.title;caption.textContent=s.text;num.textContent=number(idx+1);visual.setAttribute("data-scene",String(idx));visual.setAttribute("aria-label","خريطة مترابطة — المشهد "+number(idx+1)+": "+s.title+". العناصر المضيئة: "+s.nodes.map(function(key){return nodeLabels[key]}).join("، "));
 Array.prototype.forEach.call(document.querySelectorAll("[data-node]"),function(n){var active=s.nodes.indexOf(n.getAttribute("data-node"))!==-1;n.classList.toggle("active",active);n.classList.toggle("dim",!active&&idx>0)});
 Array.prototype.forEach.call(document.querySelectorAll("[data-wire]"),function(w){w.classList.toggle("hot",idx===1||idx===3)});
 Array.prototype.forEach.call(document.querySelectorAll(".step[data-step]"),function(el){el.classList.toggle("active",Number(el.getAttribute("data-step"))===s.step)});
@@ -180,16 +180,16 @@ if(!("speechSynthesis" in window)){playing=false;pause.disabled=true;status.text
 stopSpeech();var u=new SpeechSynthesisUtterance(scenes[idx].text);utterance=u;u.lang="ar-EG";u.rate=1.04;var voice=chooseVoice();if(voice){u.voice=voice;u.lang=voice.lang}
 u.onstart=function(){if(utterance!==u)return;status.textContent=voice?"يُشغّل بصوت عربي متاح في المتصفح.":"يُشغّل بمحرك النطق المتاح؛ قد لا تتوفر العربية."};
 u.onerror=function(){if(utterance!==u)return;utterance=null;playing=false;pause.disabled=true;pause.textContent="إيقاف مؤقت";status.textContent="تعذر تشغيل الصوت؛ النص الظاهر متاح للقراءة."};
-u.onend=function(){if(utterance!==u)return;utterance=null;if(!playing)return;if(idx<scenes.length-1){idx++;render();speak()}else{playing=false;pause.disabled=true;pause.textContent="إيقاف مؤقت";status.textContent="انتهى الدليل. يمكنك إعادة الاستماع أو فتح أحد المسارات."}};
+u.onend=function(){if(utterance!==u)return;utterance=null;if(!playing)return;if(idx<scenes.length-1){idx++;render();speak()}else{playing=false;finished=true;pause.disabled=true;pause.textContent="إيقاف مؤقت";status.textContent="انتهى الدليل. يمكنك إعادة الاستماع أو فتح أحد المسارات."}};
 window.speechSynthesis.speak(u);pause.disabled=false;pause.textContent="إيقاف مؤقت"
 }
-function startPlayback(){playing=true;render();speak()}
+function startPlayback(){if(finished){idx=0;finished=false}playing=true;render();speak()}
 play.addEventListener("click",function(){if(!("speechSynthesis" in window)){startPlayback();return}if(!voiceConsent){document.getElementById("voiceNotice").showModal();return}startPlayback()});
 document.getElementById("voiceAgree").addEventListener("click",function(){voiceConsent=true;document.getElementById("voiceNotice").close();startPlayback()});
 document.getElementById("voiceReadOnly").addEventListener("click",function(){document.getElementById("voiceNotice").close();playing=false;status.textContent="اختر القراءة دون تشغيل صوت."});
 pause.addEventListener("click",function(){if(!("speechSynthesis" in window))return;if(window.speechSynthesis.speaking&&!window.speechSynthesis.paused){window.speechSynthesis.pause();pause.textContent="متابعة";status.textContent="الصوت متوقف مؤقتًا."}else{window.speechSynthesis.resume();pause.textContent="إيقاف مؤقت";status.textContent="يستمر الدليل."}});
-prev.addEventListener("click",function(){if(idx>0){var was=playing;stopSpeech();idx--;render();if(was)speak()}});
-next.addEventListener("click",function(){var was=playing;stopSpeech();if(idx<scenes.length-1)idx++;else idx=0;render();if(was)speak()});
+prev.addEventListener("click",function(){if(idx>0){var was=playing;stopSpeech();idx--;finished=false;render();if(was)speak()}});
+next.addEventListener("click",function(){var was=playing;stopSpeech();if(idx<scenes.length-1)idx++;else idx=0;finished=false;render();if(was)speak()});
 document.getElementById("read").addEventListener("click",function(){stopSpeech();playing=false;pause.disabled=true;pause.textContent="إيقاف مؤقت";status.textContent="تم إيقاف الصوت؛ النص متاح للقراءة.";document.querySelector(".narration").scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"center"});caption.focus()});
 Array.prototype.forEach.call(document.querySelectorAll("a[href]"),function(a){a.addEventListener("click",function(){stopSpeech();playing=false;pause.disabled=true;pause.textContent="إيقاف مؤقت"})});
 if("speechSynthesis" in window){window.speechSynthesis.onvoiceschanged=chooseVoice;chooseVoice()}
