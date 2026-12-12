@@ -42,7 +42,7 @@ jobs:
               if line.strip() == "exclude:":
                   in_exclude = True
                   continue
-              if in_exclude and line and not line.startswith(" "):
+              if in_exclude and line and not line.startswith((" ", "#")):
                   break
               if in_exclude and line.strip().startswith("- "):
                   item = line.strip()[2:].strip().strip('"').strip("'")
