@@ -51,8 +51,8 @@ h2{font-size:1.24rem;margin:0}
 .controls{display:flex;gap:8px;flex-wrap:wrap}
 .controls button{padding:8px 13px;border-radius:10px}
 .progress{display:flex;gap:7px;margin:17px 0 0}
-.progress button{height:6px;flex:1;padding:0;border:0;border-radius:9px;background:#ffffff28;cursor:pointer}
-.progress button[aria-current="step"]{background:var(--gold)}
+.progress button{height:30px;min-width:34px;flex:1;padding:0 6px;border:1px solid #ffffff20;border-radius:9px;background:#ffffff10;color:#dbe5dc;font-size:.75rem;cursor:pointer}
+.progress button[aria-current="step"]{background:var(--gold);color:#152a2c;border-color:var(--gold);font-weight:800}
 .process{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-top:18px}
 .step{font-size:.78rem;color:#c4d2cd;padding:7px 9px;border:1px solid #ffffff20;border-radius:9px}
 .step.active{color:#f9d496;border-color:var(--line);background:#e8bc7810}
@@ -139,7 +139,7 @@ h2{font-size:1.24rem;margin:0}
 <div class="limits"><b>حدّ واضح</b><span>الوثيقة تعرض تصورًا مكتوبًا ومقترحًا. الأثر في الميدان لم يُختبر بعد؛ فاقرأ التصميم بوصفه أساسًا للنقاش والتحقق، لا نتيجة مثبتة.</span></div>
 </aside>
 </section>
-<footer class="footer">يستخدم الاستماع محرك النطق المتاح في الجهاز أو المتصفح، ويعرض النص دائمًا. قد يختلف الصوت العربي باختلاف الجهاز وإعداداته؛ لا يتصل هذا النموذج بخدمة صوت مدفوعة ولا يسجل بيانات الاستخدام. <br>هذا مرشح مستقل للدليل فقط؛ لا يغيّر متن الوثيقة أو واجهتها الرئيسية.</footer>
+<footer class="footer">يستخدم الاستماع محرك النطق المتاح في الجهاز أو المتصفح، ويعرض النص دائمًا. قد يختلف الصوت العربي باختلاف الجهاز وإعداداته؛ لا يحفظ هذا النموذج تفاعلك، وقد يعتمد محرك النطق على مزوّد خارجي بحسب إعداد المتصفح. <br>هذا مرشح مستقل للدليل فقط؛ لا يغيّر متن الوثيقة أو واجهتها الرئيسية.</footer>
 </main>
 <script>
 (function(){
@@ -155,7 +155,7 @@ var scenes=[
 var idx=0,playing=false,utterance=null,voices=[];
 var visual=document.getElementById("visual"),caption=document.getElementById("caption"),title=document.getElementById("sceneTitle"),num=document.getElementById("sceneNumber"),status=document.getElementById("voiceStatus"),play=document.getElementById("play"),pause=document.getElementById("pause"),prev=document.getElementById("prev"),next=document.getElementById("next"),progress=document.getElementById("progress");
 function number(n){return String(n).replace(/[0-9]/g,function(d){return "٠١٢٣٤٥٦٧٨٩"[Number(d)]})}
-scenes.forEach(function(s,i){var b=document.createElement("button");b.type="button";b.setAttribute("aria-label","انتقل إلى المشهد "+number(i+1));b.addEventListener("click",function(){stopSpeech();idx=i;render();if(playing)speak()});progress.appendChild(b)});
+scenes.forEach(function(s,i){var b=document.createElement("button");b.type="button";b.setAttribute("aria-label","انتقل إلى المشهد "+number(i+1));b.addEventListener("click",function(){stopSpeech();idx=i;render();if(playing)speak()});b.textContent=number(i+1);progress.appendChild(b)});
 function render(){
 var s=scenes[idx];title.textContent=s.title;caption.textContent=s.text;num.textContent=number(idx+1);visual.setAttribute("data-scene",String(idx));
 Array.prototype.forEach.call(document.querySelectorAll("[data-node]"),function(n){var active=s.nodes.indexOf(n.getAttribute("data-node"))!==-1;n.classList.toggle("active",active);n.classList.toggle("dim",!active&&idx>0)});
@@ -173,9 +173,9 @@ return voices.find(function(v){return /salma/i.test(v.name)})||voices.find(funct
 function speak(){
 if(!("speechSynthesis" in window)){playing=false;pause.disabled=true;status.textContent="الصوت غير متاح هنا؛ اقرأ النص الظاهر.";return}
 stopSpeech();var u=new SpeechSynthesisUtterance(scenes[idx].text);utterance=u;u.lang="ar-EG";u.rate=1.04;var voice=chooseVoice();if(voice){u.voice=voice;u.lang=voice.lang}
-u.onstart=function(){status.textContent=voice?"يُشغّل بصوت عربي متاح في المتصفح.":"يُشغّل بمحرك النطق المتاح؛ قد لا تتوفر العربية."};
-u.onerror=function(){playing=false;pause.disabled=true;pause.textContent="إيقاف مؤقت";status.textContent="تعذر تشغيل الصوت؛ النص الظاهر متاح للقراءة."};
-u.onend=function(){if(!playing)return;if(idx<scenes.length-1){idx++;render();speak()}else{playing=false;pause.disabled=true;pause.textContent="إيقاف مؤقت";status.textContent="انتهى الدليل. يمكنك إعادة الاستماع أو فتح أحد المسارات."}};
+u.onstart=function(){if(utterance!==u)return;status.textContent=voice?"يُشغّل بصوت عربي متاح في المتصفح.":"يُشغّل بمحرك النطق المتاح؛ قد لا تتوفر العربية."};
+u.onerror=function(){if(utterance!==u)return;utterance=null;playing=false;pause.disabled=true;pause.textContent="إيقاف مؤقت";status.textContent="تعذر تشغيل الصوت؛ النص الظاهر متاح للقراءة."};
+u.onend=function(){if(utterance!==u)return;utterance=null;if(!playing)return;if(idx<scenes.length-1){idx++;render();speak()}else{playing=false;pause.disabled=true;pause.textContent="إيقاف مؤقت";status.textContent="انتهى الدليل. يمكنك إعادة الاستماع أو فتح أحد المسارات."}};
 window.speechSynthesis.speak(u);pause.disabled=false;pause.textContent="إيقاف مؤقت"
 }
 play.addEventListener("click",function(){playing=true;if(idx===scenes.length-1)idx=0;render();speak()});
