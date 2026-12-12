@@ -1,0 +1,114 @@
+name: Central cache candidate (public only)
+on:
+  push:
+    branches: [review/central-release-check-01]
+    paths: ['.github/workflows/central-cache-candidate.yml']
+permissions:
+  contents: read
+jobs:
+  patch:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    outputs:
+      candidate: ${{ steps.patch.outputs.candidate }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: dbf9db73bcfb2effd709952ac6fd2cee55fe803b
+      - id: patch
+        name: Patch exactly two public asset versions and create isolated candidate
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = dbf9db73bcfb2effd709952ac6fd2cee55fe803b
+          test "$(git ls-remote origin refs/heads/review/central-integration-02 | cut -f1)" = dbf9db73bcfb2effd709952ac6fd2cee55fe803b
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib
+          p=Path('index.html')
+          before=p.read_bytes()
+          after=before
+          pairs=[(b'document-nav.css?v=87fcd6c-tools2',b'document-nav.css?v=dbf9db7-nav3'),(b'document-nav.js?v=87fcd6c-tools1',b'document-nav.js?v=dbf9db7-nav3')]
+          for old,new in pairs:
+              assert after.count(old)==1 and after.count(new)==0
+              after=after.replace(old,new,1)
+          reverse=after
+          for old,new in pairs:
+              assert reverse.count(new)==1
+              reverse=reverse.replace(new,old,1)
+          assert reverse==before
+          p.write_bytes(after)
+          print('before SHA256',hashlib.sha256(before).hexdigest())
+          print('after SHA256',hashlib.sha256(after).hexdigest())
+          PY
+          test "$(git diff --name-only)" = index.html
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- index.html
+          git commit -m "Refresh public navigation asset versions"
+          test "$(git diff --name-only HEAD^ HEAD)" = index.html
+          test -z "$(git ls-remote origin refs/heads/review/central-cache-06)"
+          git push origin HEAD:refs/heads/review/central-cache-06
+          echo "candidate=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+  verify:
+    needs: patch
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.patch.outputs.candidate }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          npm install --prefix "$RUNNER_TEMP/wathiqa-test" --no-audit --no-fund playwright@1.57.0
+          "$RUNNER_TEMP/wathiqa-test/node_modules/.bin/playwright" install chromium
+      - name: Check public asset loading and contextual return targets
+        env:
+          NODE_PATH: ${{ runner.temp }}/wathiqa-test/node_modules
+        run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 >/tmp/wathiqa-http.log 2>&1 &
+          node <<'JS'
+          const assert=require('node:assert/strict');
+          const {chromium}=require('playwright');
+          const root='http://127.0.0.1:8765/';
+          (async()=>{
+            const browser=await chromium.launch();
+            try {
+              for(const width of [1365,390]){
+                const ctx=await browser.newContext({viewport:{width,height:900},serviceWorkers:'block'});
+                await ctx.route('**/*',r=>r.request().url().startsWith(root)?r.continue():r.abort());
+                const page=await ctx.newPage();
+                const responses=new Map();
+                page.on('response',r=>responses.set(r.url(),r.status()));
+                await page.goto(root+'index.html#sec-12',{waitUntil:'load'});
+                await page.locator('#pages #sec-12').waitFor({state:'attached'});
+                for(const ext of ['css','js']){
+                  const url=root+'assets/site/document-nav.'+ext+'?v=dbf9db7-nav3';
+                  assert.equal(responses.get(url),200,url);
+                }
+                assert.equal(await page.locator('#app .vw-bar .vw-tabs > a.vw-btn[href="reading-12-13.html"]').count(),0);
+                await page.reload({waitUntil:'load'});
+                assert.equal(await page.locator('#app .vw-bar .vw-tabs > a.vw-btn[href="reading-12-13.html"]').count(),0);
+                await page.goto(root+'reading-12-13.html');
+                const anchors=await page.locator('a[href^="index.html#"]').evaluateAll(es=>[...new Set(es.map(e=>e.getAttribute('href')))]);
+                assert(anchors.length>0);
+                const missing=[];
+                for(const href of anchors){
+                  await page.goto(root+href,{waitUntil:'domcontentloaded'});
+                  await page.locator('#pages #sec-12').waitFor({state:'attached'});
+                  const id=href.split('#')[1];
+                  const exists=await page.evaluate(id=>!!document.getElementById(id),id);
+                  if(!exists) missing.push(id);
+                  console.log('RETURN',width,id,exists);
+                }
+                assert.deepEqual(missing,[]);
+                console.log('PASS new asset URLs, reload and return targets',width);
+                await ctx.close();
+              }
+            }finally{await browser.close();}
+          })().catch(e=>{console.error(e);process.exit(1)});
+          JS
