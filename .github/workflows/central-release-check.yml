@@ -1,87 +1,121 @@
-name: Central release check (public reader only)
+name: CENTRAL-CACHE-06 isolated cache candidate
 on:
   push:
     branches: [review/central-release-check-01]
     paths: ['.github/workflows/central-release-check.yml']
 permissions:
-  contents: read
+  contents: write
 jobs:
-  reader:
+  cache-candidate:
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout the fixed source candidate
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           ref: dbf9db73bcfb2effd709952ac6fd2cee55fe803b
-          persist-credentials: false
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-      - name: Install isolated browser test dependencies
+          persist-credentials: true
+      - name: Prepare the exact cache-bust candidate
+        shell: bash
         run: |
-          npm install --prefix "$RUNNER_TEMP/wathiqa-test" --no-audit --no-fund playwright@1.57.0
-          "$RUNNER_TEMP/wathiqa-test/node_modules/.bin/playwright" install chromium
-      - name: Check integrated public candidate
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib
+
+          path = Path("index.html")
+          source = path.read_bytes()
+          css_old = b"document-nav.css?v=87fcd6c-tools2"
+          js_old = b"document-nav.js?v=87fcd6c-tools1"
+          css_new = b"document-nav.css?v=dbf9db7-nav3"
+          js_new = b"document-nav.js?v=dbf9db7-nav3"
+          assert source.count(css_old) == 1, "CSS source identifier must occur once"
+          assert source.count(js_old) == 1, "JS source identifier must occur once"
+          candidate = source.replace(css_old, css_new, 1).replace(js_old, js_new, 1)
+          assert candidate.count(css_new) == 1 and candidate.count(js_new) == 1
+          assert candidate.replace(css_new, css_old, 1).replace(js_new, js_old, 1) == source, "unexpected content delta"
+          path.write_bytes(candidate)
+          print("SOURCE_SHA256=" + hashlib.sha256(source).hexdigest())
+          print("CANDIDATE_SHA256=" + hashlib.sha256(candidate).hexdigest())
+          print("HEADER_PREFIX_256_SHA256=" + hashlib.sha256(source[:256]).hexdigest())
+          assert source[:256] == candidate[:256], "stable document header prefix changed"
+          print("HEADER_PREFIX_UNCHANGED=true")
+          print("CSS_IDENTIFIER_COUNT=1; JS_IDENTIFIER_COUNT=1")
+          print("REVERSE_TRANSFORM_BYTE_EQUAL=true")
+          PY
+          git diff --check
+          test "$(git diff --numstat -- index.html | awk '{print $3}')" = "index.html"
+          test "$(git diff --numstat -- index.html | awk '{print $1 \":\" $2}')" = "1:1"
+      - name: Install isolated Chromium check
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm install --prefix "$RUNNER_TEMP/cache-check" --no-audit --no-fund playwright@1.57.0
+          "$RUNNER_TEMP/cache-check/node_modules/.bin/playwright" install chromium
+      - name: Verify the two versioned assets load from the candidate
+        shell: bash
         env:
-          NODE_PATH: ${{ runner.temp }}/wathiqa-test/node_modules
+          NODE_PATH: ${{ runner.temp }}/cache-check/node_modules
         run: |
-          python3 -m http.server 8765 --bind 127.0.0.1 > /tmp/wathiqa-http.log 2>&1 &
+          set -euo pipefail
+          python3 -m http.server 8765 --bind 127.0.0.1 > "$RUNNER_TEMP/cache-http.log" 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
           node <<'JS'
           const assert = require('node:assert/strict');
-          const {chromium} = require('playwright');
-          const root='http://127.0.0.1:8765/';
-          (async()=>{
-            const browser=await chromium.launch({headless:true});
-            const errors=[];
+          const { chromium } = require('playwright');
+          const origin = 'http://127.0.0.1:8765/';
+          (async () => {
+            const browser = await chromium.launch({ headless: true });
             try {
-              for(const width of [1365,390,320]){
-                const ctx=await browser.newContext({viewport:{width,height:900},serviceWorkers:'block',reducedMotion:'reduce'});
-                await ctx.route('**/*',r=>r.request().url().startsWith(root)?r.continue():r.abort());
-                const page=await ctx.newPage();
-                await page.goto(root+'index.html#sec-12',{waitUntil:'domcontentloaded'});
-                await page.locator('#pages #sec-12').waitFor({state:'attached',timeout:30000});
-                await page.evaluate(()=>document.fonts.ready);
-                const nav='#app .vw-bar .vw-tabs > a.vw-btn[href="reading-12-13.html"]';
-                assert.equal(await page.locator(nav).count(),0,'global journey removed from actual DOM');
-                for(const order of ['end','ip']){
-                  const control=page.locator('button[data-o="'+order+'"]');
-                  await control.click();
-                  await page.locator('#pages #sec-12').waitFor({state:'attached'});
-                  for(const [section,station,qr] of [[12,1,'qrv13'],[13,8,'qrv3']]){
-                    const sec=page.locator('#pages #sec-'+section);
-                    assert.equal(await sec.count(),1);
-                    const link=page.locator('#pages a[href="reading-12-13.html#station-'+station+'"]');
-                    assert.equal(await link.count(),1,'one contextual entry in current reading order');
-                    await link.scrollIntoViewIfNeeded();
-                    assert(await link.isVisible());
-                    const code=sec.locator('.vq-code'), video=sec.locator('.vq-btn');
-                    assert.equal(await code.count(),1);
-                    assert.equal(await code.getAttribute('href'),await video.getAttribute('href'));
-                    assert((await video.textContent()).includes('اضغط لمشاهدة المقطع'));
-                    assert.equal(await code.locator('use').getAttribute('href'),'#'+qr);
-                    const size=await code.boundingBox(); assert(size&&size.width>0&&size.height>0);
-                    console.log('PASS '+width+' '+order+' section '+section+' QR '+Math.round(size.width)+'x'+Math.round(size.height));
-                  }
-                  assert.equal(await page.locator(nav).count(),0);
-                }
-                await page.goto(root+'reading-12-13.html#station-1',{waitUntil:'domcontentloaded'});
-                for(let n=1;n<=14;n++){
-                  await page.goto(root+'reading-12-13.html#station-'+n,{waitUntil:'domcontentloaded'});
-                  const a=page.locator('#station-'+n);
-                  await a.waitFor({state:'visible',timeout:10000});
-                  const anchors=await a.locator('a[href^="index.html#"]').evaluateAll(es=>es.map(e=>e.getAttribute('href')));
-                  assert(anchors.length>0);
-                  assert.equal(await a.locator('a[href*="reading-12-13-compare"]').count(),0);
-                }
-                assert.equal(await page.locator('article.station').count(),14);
-                for(const name of ['reading-12-13-compare.html','reading-12-13-text.html']){
-                  await page.goto(root+name);
-                  assert((await page.locator('h1').textContent()).includes('لم تعد متاحة للعامة'));
-                }
-                console.log('PASS '+width+' journey stations 1–14 and public placeholders');
-                await ctx.close();
+              const context = await browser.newContext({ viewport: { width: 1365, height: 900 }, serviceWorkers: 'block' });
+              await context.route('**/*', route => route.request().url().startsWith(origin) ? route.continue() : route.abort());
+              const page = await context.newPage();
+              const wanted = new Map([
+                ['/assets/site/document-nav.css?v=dbf9db7-nav3', 0],
+                ['/assets/site/document-nav.js?v=dbf9db7-nav3', 0]
+              ]);
+              const statuses = new Map();
+              page.on('response', response => {
+                const url = new URL(response.url());
+                const key = url.pathname + url.search;
+                if (wanted.has(key)) statuses.set(key, response.status());
+              });
+              await page.goto(origin + 'index.html', { waitUntil: 'domcontentloaded', timeout: 120000 });
+              for (const [asset] of wanted) {
+                await page.waitForFunction(path => performance.getEntriesByType('resource').some(e => new URL(e.name).pathname + new URL(e.name).search === path), asset, { timeout: 30000 });
+                assert.equal(statuses.get(asset), 200, asset + ' response');
               }
-              console.log('INTEGRATED PUBLIC READER CHECK PASSED');
-            } finally {await browser.close();}
-          })().catch(e=>{console.error(e.message);process.exit(1)});
+              const hrefs = await page.evaluate(() => ({
+                css: [...document.querySelectorAll('link[rel="stylesheet"]')].map(e => e.getAttribute('href')).filter(x => x && x.includes('document-nav.css')),
+                js: [...document.querySelectorAll('script[src]')].map(e => e.getAttribute('src')).filter(x => x && x.includes('document-nav.js'))
+              }));
+              assert.deepEqual(hrefs.css, ['assets/site/document-nav.css?v=dbf9db7-nav3']);
+              assert.deepEqual(hrefs.js, ['assets/site/document-nav.js?v=dbf9db7-nav3']);
+              console.log('CACHE_ASSET_LOAD=PASS CSS=200 JS=200');
+              console.log('CSS_HREF=' + hrefs.css[0]);
+              console.log('JS_SRC=' + hrefs.js[0]);
+              await context.close();
+            } finally {
+              await browser.close();
+            }
+          })().catch(error => { console.error(error); process.exit(1); });
           JS
+      - name: Commit only the tested index.html to a clean candidate branch
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git status --porcelain)" = " M index.html"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c review/central-cache-06-20261212
+          git add -- index.html
+          git commit -m "Refresh CSS and JS cache identifiers"
+          test "$(git rev-parse HEAD^)" = "dbf9db73bcfb2effd709952ac6fd2cee55fe803b"
+          test "$(git show --format= --numstat HEAD | awk '{print $3}')" = "index.html"
+          test "$(git show --format= --numstat HEAD | awk '{print $1 \":\" $2}')" = "1:1"
+          git push origin HEAD:refs/heads/review/central-cache-06-20261212
+          echo "CANDIDATE_COMMIT=$(git rev-parse HEAD)"
+          echo "CANDIDATE_TREE=$(git rev-parse HEAD^{tree})"
+          echo "PARENT_COMMIT=$(git rev-parse HEAD^)"
+          echo "INDEX_BLOB=$(git rev-parse HEAD:index.html)"
