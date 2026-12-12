@@ -67,13 +67,18 @@ h2{font-size:1.24rem;margin:0}
 .limits{display:flex;gap:10px;align-items:flex-start;margin-top:18px;padding:14px 16px;border-right:3px solid var(--mint);border-radius:12px;background:#9ed8c80c;color:#dce8df;font-size:.88rem;line-height:1.8}
 .limits b{color:#b5eddb;white-space:nowrap}
 .footer{margin-top:24px;padding-top:14px;border-top:1px solid #ffffff19;color:#afc1bb;font-size:.77rem;line-height:1.8}
-.sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.voiceNotice{max-width:min(520px,calc(100% - 28px));padding:22px;border:1px solid var(--line);border-radius:18px;background:#0d3036;color:var(--ink);box-shadow:0 25px 90px #0008}.voiceNotice::backdrop{background:#041518c9}.voiceNotice p{color:var(--muted);line-height:1.9}.noticeActions{display:flex;gap:8px;flex-wrap:wrap}.sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 @media(max-width:800px){.hero{grid-template-columns:1fr}.visual{min-height:270px;order:-1}.stage{grid-template-columns:1fr}.caption{min-height:0}}
 @media(max-width:480px){.shell{padding:14px 14px 25px}.top{align-items:flex-start}.tag{font-size:.72rem}.visual{min-height:235px}.routes{grid-template-columns:1fr 1fr}.narration,.routebox{padding:16px}.caption{font-size:1rem}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition:none!important}}
 </style>
 </head>
 <body>
+<dialog class="voiceNotice" id="voiceNotice" aria-labelledby="voiceNoticeTitle">
+<h2 id="voiceNoticeTitle">تنبيه قبل معاينة الصوت</h2>
+<p>يستدعي هذا النموذج محرك النطق في جهازك أو متصفحك. بعض الأصوات تعمل محليًا، وقد ترسل أصوات أخرى نص المشهد إلى مزود الصوت. اقرأ المشاهد دون تشغيل، أو تابع بموافقتك على معاينة النطق. هذه ليست نسخة صوتية نهائية معتمدة.</p>
+<div class="noticeActions"><button class="primary" id="voiceAgree" type="button">أوافق، شغّل المعاينة</button><button class="secondary" id="voiceReadOnly" type="button">أقرأ دون صوت</button></div>
+</dialog>
 <main class="shell">
 <header class="top">
 <a class="brand" href="index.html">الوثيقة الجامعة <span aria-hidden="true">←</span> العودة إلى الوثيقة</a>
@@ -85,9 +90,9 @@ h2{font-size:1.24rem;margin:0}
 <h1 id="title">فكرة مترابطة، ومسار تستطيع أن تبدأ منه</h1>
 <p class="lead">رحلة صوتية وبصرية قصيرة تشرح لماذا تنظر الوثيقة إلى الأنظمة معًا، وما الذي ستجده فيها، وأين تبدأ بحسب وقتك.</p>
 <div class="startbar">
-<button class="primary" id="play" type="button">▶ ابدأ الاستماع</button>
+<button class="primary" id="play" type="button">▶ استمع إلى معاينة النطق</button>
 <button class="secondary" id="read" type="button">اقرأ المشاهد</button>
-<span id="voiceStatus" role="status" aria-live="polite">الصوت يبدأ عند اختيارك.</span>
+<span id="voiceStatus" role="status" aria-live="polite">محرك الجهاز أو المتصفح قد يستخدم صوتًا محليًا أو عبر الإنترنت.</span>
 </div>
 </div>
 <div class="visual" id="visual" data-scene="0" role="img" aria-label="خريطة مترابطة: الإنسان في المركز وحوله الأسرة والتعليم والعمل والمؤسسات والقواعد">
@@ -139,7 +144,7 @@ h2{font-size:1.24rem;margin:0}
 <div class="limits"><b>حدّ واضح</b><span>الوثيقة تعرض تصورًا مكتوبًا ومقترحًا. الأثر في الميدان لم يُختبر بعد؛ فاقرأ التصميم بوصفه أساسًا للنقاش والتحقق، لا نتيجة مثبتة.</span></div>
 </aside>
 </section>
-<footer class="footer">يستخدم الاستماع محرك النطق المتاح في الجهاز أو المتصفح، ويعرض النص دائمًا. قد يختلف الصوت العربي باختلاف الجهاز وإعداداته؛ لا يحفظ هذا النموذج تفاعلك، وقد يعتمد محرك النطق على مزوّد خارجي بحسب إعداد المتصفح. <br>هذا مرشح مستقل للدليل فقط؛ لا يغيّر متن الوثيقة أو واجهتها الرئيسية.</footer>
+<footer class="footer">هذه معاينة نطق للسيناريو، وليست تسجيلًا نهائيًا. قبل التشغيل يوضح النموذج احتمال إرسال نص المشهد إلى مزود الصوت ويطلب موافقتك؛ القراءة دون صوت لا تستدعي محرك النطق. <br>هذا مرشح مستقل للدليل فقط؛ لا يغيّر متن الوثيقة أو واجهتها الرئيسية.</footer>
 </main>
 <script>
 (function(){
@@ -152,7 +157,7 @@ var scenes=[
 {title:"اقرأ على قدر وقتك",text:"ابدأ بالبطاقات السبع إن كان وقتك ضيقًا، أو اختر المسار القصير، ثم عد إلى الفهرس عند الحاجة. وللتجربة افتح الخريطة التفاعلية؛ ولكل أداة وظيفة مختلفة.",nodes:["person","learning","home"],step:4},
 {title:"ميّز بين التصميم والنتيجة",text:"تشرح هذه الوثيقة تصميمًا مكتوبًا، وتعرض أدوات استكشاف ومراجعة. لكنها لا تثبت أثرًا ميدانيًا؛ فهذا الأثر لم يُختبر بعد. ابدأ من السؤال الأقرب إلى مسؤوليتك، واستكشف الفكرة بنفسك.",nodes:["person","institutions","life"],step:4}
 ];
-var idx=0,playing=false,utterance=null,voices=[];
+var idx=0,playing=false,utterance=null,voices=[],voiceConsent=false;
 var visual=document.getElementById("visual"),caption=document.getElementById("caption"),title=document.getElementById("sceneTitle"),num=document.getElementById("sceneNumber"),status=document.getElementById("voiceStatus"),play=document.getElementById("play"),pause=document.getElementById("pause"),prev=document.getElementById("prev"),next=document.getElementById("next"),progress=document.getElementById("progress");
 function number(n){return String(n).replace(/[0-9]/g,function(d){return "٠١٢٣٤٥٦٧٨٩"[Number(d)]})}
 scenes.forEach(function(s,i){var b=document.createElement("button");b.type="button";b.setAttribute("aria-label","انتقل إلى المشهد "+number(i+1));b.addEventListener("click",function(){stopSpeech();idx=i;render();if(playing)speak()});b.textContent=number(i+1);progress.appendChild(b)});
@@ -178,7 +183,10 @@ u.onerror=function(){if(utterance!==u)return;utterance=null;playing=false;pause.
 u.onend=function(){if(utterance!==u)return;utterance=null;if(!playing)return;if(idx<scenes.length-1){idx++;render();speak()}else{playing=false;pause.disabled=true;pause.textContent="إيقاف مؤقت";status.textContent="انتهى الدليل. يمكنك إعادة الاستماع أو فتح أحد المسارات."}};
 window.speechSynthesis.speak(u);pause.disabled=false;pause.textContent="إيقاف مؤقت"
 }
-play.addEventListener("click",function(){playing=true;if(idx===scenes.length-1)idx=0;render();speak()});
+function startPlayback(){playing=true;if(idx===scenes.length-1)idx=0;render();speak()}
+play.addEventListener("click",function(){if(!("speechSynthesis" in window)){startPlayback();return}if(!voiceConsent){document.getElementById("voiceNotice").showModal();return}startPlayback()});
+document.getElementById("voiceAgree").addEventListener("click",function(){voiceConsent=true;document.getElementById("voiceNotice").close();startPlayback()});
+document.getElementById("voiceReadOnly").addEventListener("click",function(){document.getElementById("voiceNotice").close();playing=false;status.textContent="اختر القراءة دون تشغيل صوت."});
 pause.addEventListener("click",function(){if(!("speechSynthesis" in window))return;if(window.speechSynthesis.speaking&&!window.speechSynthesis.paused){window.speechSynthesis.pause();pause.textContent="متابعة";status.textContent="الصوت متوقف مؤقتًا."}else{window.speechSynthesis.resume();pause.textContent="إيقاف مؤقت";status.textContent="يستمر الدليل."}});
 prev.addEventListener("click",function(){if(idx>0){var was=playing;stopSpeech();idx--;render();if(was)speak()}});
 next.addEventListener("click",function(){var was=playing;stopSpeech();if(idx<scenes.length-1)idx++;else idx=0;render();if(was)speak()});
