@@ -1,6 +1,6 @@
 import {createConversationStore} from './conversation-store.mjs';
-import {adaptCatalog} from './catalog-adapter.mjs';
-import {verifyPublicCatalog,PUBLIC_CATALOG_SHA256} from './catalog-integrity.mjs';
+import {adaptCatalog} from './catalog-adapter.mjs?v=13f4831dbbdef384fe4b364c9607f42956a4f1d21d6b8eae00618bd3ac4dd0f9';
+import {verifyPublicCatalog,PUBLIC_CATALOG_SHA256} from './catalog-integrity.mjs?v=13f4831dbbdef384fe4b364c9607f42956a4f1d21d6b8eae00618bd3ac4dd0f9';
 const base=new URL('./',import.meta.url), $=id=>document.getElementById(id);
 const scope=document.querySelector('[data-wq-unified]')?.dataset.wqUnified||'document';
 const questions={document:['ما الفكرة الأساسية للمشروع؟','ما الخطوة التالية للمشروع؟','كيف تتحرك الحزم السبع؟','هل جُرّب المشروع ميدانيًا؟'],map:['كيف يتغير الواقع؟','كيف نعرف أن التغيير حدث؟','ما علاقة القدرات بالحركات؟','هل جُرّب بالميدان؟'],guide:['كيف أقرأ المشروع؟','ما الفرق بين الملحق والسجل؟','ما الخطوة التالية؟','هل جُرّب بالميدان؟'],annex:['أنا معلم، ما الذي أستطيع فعله في صفي؟','ما نصيب الأسرة في مسار الطفل؟','ما علامة التحرك وقياس ش12؟','هل جُرّب بالميدان؟'],development:['كيف بُني المشروع؟','تتبع ش12 من المصدر','اختبار ترابط الحركات وكفايتها','ما الذي تغير في السجل التنفيذي؟']};

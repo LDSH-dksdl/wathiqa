@@ -26,4 +26,12 @@ assert.ok(ui.includes("public-catalog-index.json?v=${PUBLIC_CATALOG_SHA256}"),'c
 assert.ok(ui.includes("requested==='development'"),'development scope routes to the public log instead of removed file metadata');
 assert.ok(ui.includes('من 425 سجلًا'),'public help text matches the reduced index');
 assert.ok(!ui.includes('449 سجلًا'),'obsolete total is absent');
-console.log('Public catalog privacy, compatibility, and integrity checks passed (425 records).');
+assert.ok(ui.includes("catalog-adapter.mjs?v=13f4831dbbdef384fe4b364c9607f42956a4f1d21d6b8eae00618bd3ac4dd0f9"),'adapter import is versioned');
+assert.ok(ui.includes("catalog-integrity.mjs?v=13f4831dbbdef384fe4b364c9607f42956a4f1d21d6b8eae00618bd3ac4dd0f9"),'integrity import is versioned');
+const adapterSource=await readFile(new URL('./catalog-adapter.mjs',import.meta.url),'utf8');
+assert.ok(adapterSource.includes("retrieve.mjs?v=13f4831dbbdef384fe4b364c9607f42956a4f1d21d6b8eae00618bd3ac4dd0f9"),'retrieval import is versioned');
+for(const path of ['../index.html','../annex/index.html','../map.html','../guide.html','../observatory/index.html','../books/index.html','../references/index.html']){
+ const html=await readFile(new URL(path,import.meta.url),'utf8');
+ assert.ok(html.includes(`assistant/unified.mjs?v=${PUBLIC_CATALOG_SHA256}`),`cache-busted assistant entry point: ${path}`);
+}
+console.log('Public catalog privacy, compatibility, cache, and integrity checks passed (425 records).');
