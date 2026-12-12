@@ -44,8 +44,8 @@ jobs:
           print("REVERSE_TRANSFORM_BYTE_EQUAL=true")
           PY
           git diff --check
-          test "$(git diff --numstat -- index.html | awk '{print $3}')" = "index.html"
-          test "$(git diff --numstat -- index.html | awk '{print $1 \":\" $2}')" = "1:1"
+          git diff --numstat -- index.html | grep -Eq '^1[[:space:]]+1[[:space:]]+index.html$'
+          git diff --numstat -- index.html | grep -Eq '^1[[:space:]]+1[[:space:]]+index.html$'
       - name: Install isolated Chromium check
         shell: bash
         run: |
@@ -112,8 +112,8 @@ jobs:
           git add -- index.html
           git commit -m "Refresh CSS and JS cache identifiers"
           test "$(git rev-parse HEAD^)" = "dbf9db73bcfb2effd709952ac6fd2cee55fe803b"
-          test "$(git show --format= --numstat HEAD | awk '{print $3}')" = "index.html"
-          test "$(git show --format= --numstat HEAD | awk '{print $1 \":\" $2}')" = "1:1"
+          git show --format= --numstat HEAD | grep -Eq '^1[[:space:]]+1[[:space:]]+index.html$'
+          git show --format= --numstat HEAD | grep -Eq '^1[[:space:]]+1[[:space:]]+index.html$'
           git push origin HEAD:refs/heads/review/central-cache-06-20261212
           echo "CANDIDATE_COMMIT=$(git rev-parse HEAD)"
           echo "CANDIDATE_TREE=$(git rev-parse HEAD^{tree})"
