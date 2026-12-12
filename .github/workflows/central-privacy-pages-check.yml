@@ -1,4 +1,4 @@
-name: Verify privacy containment Pages candidate
+name: Verify live Pages quarantine
 on:
   push:
     branches: [review/central-release-check-01]
@@ -6,25 +6,20 @@ on:
 permissions:
   contents: read
 jobs:
-  verify:
+  verify-live:
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: c395bb1bba7b66782c79204581484ca9405b34f7
+          ref: 456d01262748d64e79986c83c27cac6d6553bf9e
           persist-credentials: false
-      - uses: actions/jekyll-build-pages@v1
-        with:
-          source: ./
-          destination: ./_site
-      - name: Verify all quarantined paths and public reader byte equality
+      - name: Check HTTP status without downloading private content
         run: |
           python3 - <<'PY'
           from pathlib import Path
-          import json
-          root=Path('_site')
-          assert root.is_dir()
+          import json, urllib.request, urllib.error, urllib.parse, concurrent.futures
+          base='https://ldsh-dksdl.github.io/wathiqa/'
           paths=[]
           for line in Path('_config.yml').read_text().splitlines():
               if line.strip().startswith('- '):
@@ -32,13 +27,21 @@ jobs:
                   if v.startswith('"'): v=json.loads(v)
                   if v.startswith('development/'): paths.append(v)
           assert len(paths)==26 and len(set(paths))==26
-          for f in paths:
-              p=Path(f)
-              assert p.is_file(),'missing source path'
-              assert not (root/p).exists(),'excluded asset present'
-              if p.suffix=='.md': assert not (root/p.with_suffix('.html')).exists(),'rendered excluded asset present'
-          for f in ['index.html','reading-12-13.html','reading-12-13-compare.html','reading-12-13-text.html','assets/site/document-nav.css','assets/site/document-nav.js','development/index.html']:
-              assert (root/f).read_bytes()==Path(f).read_bytes(),f
-          assert b'preview-data' not in (root/'development/index.html').read_bytes()
-          print('PASS 26 quarantined paths, 7 unchanged public reader and gate files')
+          routes=list(paths)+[str(Path(p).with_suffix('.html')) for p in paths if p.endswith('.md')]
+          def status(p):
+              url=base+urllib.parse.quote(p,safe='/')+'?privacy_check=456d012'
+              req=urllib.request.Request(url,method='HEAD',headers={'Cache-Control':'no-cache','User-Agent':'Wathiqa-Privacy-Check'})
+              try:
+                  with urllib.request.urlopen(req,timeout=20) as r: return r.status
+              except urllib.error.HTTPError as e: return e.code
+              except Exception: return 0
+          public=['index.html','reading-12-13.html','development/index.html']
+          with concurrent.futures.ThreadPoolExecutor(max_workers=4) as ex:
+              good=list(ex.map(status,public))
+              blocked=list(ex.map(status,routes))
+          print('Public controls:',good)
+          print('Quarantine status counts:',{s:blocked.count(s) for s in sorted(set(blocked))})
+          assert all(s==200 for s in good),'public control failed'
+          assert all(s in (404,410) for s in blocked),'quarantine not confirmed'
+          print('PASS live HEAD checks:',len(routes))
           PY
