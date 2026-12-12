@@ -12,26 +12,33 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: d1f29dec453a9597371a0bf75cd8c59cf9571a20
+          ref: c395bb1bba7b66782c79204581484ca9405b34f7
           persist-credentials: false
       - uses: actions/jekyll-build-pages@v1
         with:
           source: ./
           destination: ./_site
-      - name: Verify exclusions and unchanged public reader files
+      - name: Verify all quarantined paths and public reader byte equality
         run: |
           python3 - <<'PY'
           from pathlib import Path
-          import subprocess
+          import json
           root=Path('_site')
           assert root.is_dir()
-          for f in ['index.html','reading-12-13.html','reading-12-13-compare.html','reading-12-13-text.html','assets/site/document-nav.css','assets/site/document-nav.js']:
+          paths=[]
+          for line in Path('_config.yml').read_text().splitlines():
+              if line.strip().startswith('- '):
+                  v=line.strip()[2:].strip()
+                  if v.startswith('"'): v=json.loads(v)
+                  if v.startswith('development/'): paths.append(v)
+          assert len(paths)==26 and len(set(paths))==26
+          for f in paths:
+              p=Path(f)
+              assert p.is_file(),'missing source path'
+              assert not (root/p).exists(),'excluded asset present'
+              if p.suffix=='.md': assert not (root/p.with_suffix('.html')).exists(),'rendered excluded asset present'
+          for f in ['index.html','reading-12-13.html','reading-12-13-compare.html','reading-12-13-text.html','assets/site/document-nav.css','assets/site/document-nav.js','development/index.html']:
               assert (root/f).read_bytes()==Path(f).read_bytes(),f
-          for p in Path('development').rglob('*'):
-              if p.is_file() and (p.name in ['source-07.txt','source-24.txt'] or p.name.startswith('مسودة_القسم_12_والقسم_13_') or p.name.startswith('سجل_مراجعة_القسمين_12_13_')):
-                  assert not (root/p).exists()
-                  assert not (root/p.with_suffix('.html')).exists()
-          assert (root/'development/index.html').read_bytes()==Path('development/index.html').read_bytes()
           assert b'preview-data' not in (root/'development/index.html').read_bytes()
-          print('PASS targeted Pages exclusions and public reader byte equality')
+          print('PASS 26 quarantined paths, 7 unchanged public reader and gate files')
           PY
