@@ -1,0 +1,37 @@
+name: Verify privacy containment Pages candidate
+on:
+  push:
+    branches: [review/central-release-check-01]
+    paths: ['.github/workflows/central-privacy-pages-check.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: d1f29dec453a9597371a0bf75cd8c59cf9571a20
+          persist-credentials: false
+      - uses: actions/jekyll-build-pages@v1
+        with:
+          source: ./
+          destination: ./_site
+      - name: Verify exclusions and unchanged public reader files
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import subprocess
+          root=Path('_site')
+          assert root.is_dir()
+          for f in ['index.html','reading-12-13.html','reading-12-13-compare.html','reading-12-13-text.html','assets/site/document-nav.css','assets/site/document-nav.js']:
+              assert (root/f).read_bytes()==Path(f).read_bytes(),f
+          for p in Path('development').rglob('*'):
+              if p.is_file() and (p.name in ['source-07.txt','source-24.txt'] or p.name.startswith('مسودة_القسم_12_والقسم_13_') or p.name.startswith('سجل_مراجعة_القسمين_12_13_')):
+                  assert not (root/p).exists()
+                  assert not (root/p.with_suffix('.html')).exists()
+          assert (root/'development/index.html').read_bytes()==Path('development/index.html').read_bytes()
+          assert b'preview-data' not in (root/'development/index.html').read_bytes()
+          print('PASS targeted Pages exclusions and public reader byte equality')
+          PY
