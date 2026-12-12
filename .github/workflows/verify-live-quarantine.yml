@@ -48,13 +48,17 @@ jobs:
               except Exception:
                   return 0
           public = ["index.html", "reading-12-13.html", "development/index.html"]
+          comparisons = ["reading-12-13-compare.html", "reading-12-13-text.html"]
           with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
               public_statuses = list(pool.map(status, public))
               quarantine_statuses = list(pool.map(status, routes))
+              comparison_statuses = list(pool.map(status, comparisons))
           counts = {str(code): quarantine_statuses.count(code) for code in sorted(set(quarantine_statuses))}
           print("Public control status:", public_statuses)
           print("Quarantine status counts:", json.dumps(counts, sort_keys=True))
+          print("Comparison route statuses:", comparison_statuses)
           assert public_statuses == [200, 200, 200], "A public control did not return HTTP 200"
           assert len(routes) == 37 and all(code in (404, 410) for code in quarantine_statuses), "A quarantined route was not blocked"
-          print("PASS: live HEAD-only check on all 37 quarantined routes.")
+          assert all(code in (404, 410) for code in comparison_statuses), "An author comparison route is publicly accessible"
+          print("PASS: 37 quarantined routes and 2 author comparison routes blocked with HEAD only.")
           PY
