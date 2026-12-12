@@ -71,3 +71,11 @@
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();
+
+/* Reading journey belongs to sections 12 and 13, not the global navigation. */
+(function(){
+ function removeGlobalJourney(){
+  document.querySelectorAll('#app .vw-bar .vw-tabs > a.vw-btn[href="reading-12-13.html"]').forEach(function(link){link.remove();});
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',removeGlobalJourney,{once:true});else removeGlobalJourney();
+})();
