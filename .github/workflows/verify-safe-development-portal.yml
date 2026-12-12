@@ -36,19 +36,18 @@ jobs:
           portal_output = Path("_site/development/index.html")
           assert portal_output.is_file(), "Jekyll did not generate the development portal"
           generated = portal_output.read_text(encoding="utf-8")
-          lines = config.splitlines()
-          in_exclude = False
           excluded = []
-          for line in lines:
+          in_exclude = False
+          for line in config.splitlines():
               if line.strip() == "exclude:":
                   in_exclude = True
                   continue
               if in_exclude and line and not line.startswith(" "):
                   break
-              if in_exclude:
-                  match = re.match(r'^\\s+-\\s+["\']?(.+?)["\']?\\s*$', line)
-                  if match and match.group(1).startswith("development/"):
-                      excluded.append(match.group(1))
+              if in_exclude and line.strip().startswith("- "):
+                  item = line.strip()[2:].strip().strip('"').strip("'")
+                  if item.startswith("development/"):
+                      excluded.append(item)
           assert len(excluded) == 26, f"Expected 26 quarantined development paths; found {len(excluded)}"
           assert len(set(excluded)) == 26, "Duplicate quarantined path"
           site = Path("_site")
@@ -59,9 +58,9 @@ jobs:
           assert portal_source.count("const totalRecords = 24;") == 1
           assert "const authorizedMaterials = [];" in portal_source
           assert "const relations = Array.from({length: totalRecords}, () => []);" in portal_source
-          assert not re.search(r'href=["\'][^"\']+\\.(?:md|xlsx|txt)(?:[?#]["\'])', portal_source, re.I)
-          assert "preview-data" not in portal_source.lower() and "m\u0076" not in portal_source.lower()
-          assert generated.count("سجل ") >= 1, "Portal output lacks neutral record labels"
+          assert not re.search(r'href=["\'][^"\']+\.(?:md|xlsx|txt)(?:[?#]["\'])', portal_source, re.I)
+          assert "preview-data" not in portal_source.lower() and "mv" not in portal_source.lower()
           assert "noindex,nofollow" in generated
+          assert generated.count("مادة غير متاحة") >= 1, "Portal output lacks neutral record labels"
           print("PASS: 26 unique development paths excluded; neutral 24-slot portal generated without source downloads.")
           PY
