@@ -9,6 +9,13 @@ on:
       - 'assistant/retrieve.mjs'
       - 'assistant/unified.mjs'
       - 'assistant/public-catalog.test.mjs'
+      - 'index.html'
+      - 'annex/index.html'
+      - 'map.html'
+      - 'guide.html'
+      - 'observatory/index.html'
+      - 'books/index.html'
+      - 'references/index.html'
   push:
     branches: [main]
     paths:
@@ -19,6 +26,13 @@ on:
       - 'assistant/retrieve.mjs'
       - 'assistant/unified.mjs'
       - 'assistant/public-catalog.test.mjs'
+      - 'index.html'
+      - 'annex/index.html'
+      - 'map.html'
+      - 'guide.html'
+      - 'observatory/index.html'
+      - 'books/index.html'
+      - 'references/index.html'
 permissions:
   contents: read
 jobs:

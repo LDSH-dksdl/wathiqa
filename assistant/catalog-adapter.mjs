@@ -1,5 +1,5 @@
 // Review-only adapter: the public catalog contains no private Worker reference positions.
-import {createSearch,scopeForQuery} from './retrieve.mjs';
+import {createSearch,scopeForQuery} from './retrieve.mjs?v=13f4831dbbdef384fe4b364c9607f42956a4f1d21d6b8eae00618bd3ac4dd0f9';
 import {searchPublic,normalizePublic} from './public-search.mjs';
 const pinned={'annex/index.html':'2e3bbee96bf9a3ff669fc7a90508b23d1bd73a32','index.html':'916c4a02ad4e78cb9291588bc7fb2cf3b950ccf4'};
 const omitted=[1,4,5,10,22,35,48,57,66,73,98,118];
