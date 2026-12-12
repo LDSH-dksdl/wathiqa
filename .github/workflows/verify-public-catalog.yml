@@ -1,0 +1,34 @@
+name: Verify public assistant catalog
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/verify-public-catalog.yml'
+      - 'assistant/public-catalog-index.json'
+      - 'assistant/catalog-adapter.mjs'
+      - 'assistant/catalog-integrity.mjs'
+      - 'assistant/retrieve.mjs'
+      - 'assistant/unified.mjs'
+      - 'assistant/public-catalog.test.mjs'
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/verify-public-catalog.yml'
+      - 'assistant/public-catalog-index.json'
+      - 'assistant/catalog-adapter.mjs'
+      - 'assistant/catalog-integrity.mjs'
+      - 'assistant/retrieve.mjs'
+      - 'assistant/unified.mjs'
+      - 'assistant/public-catalog.test.mjs'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: node --check assistant/unified.mjs
+      - run: node assistant/public-catalog.test.mjs
