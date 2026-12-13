@@ -36,8 +36,6 @@ jobs:
       - name: Install local TTS and browser tools
         if: steps.ready.outputs.skip != 'true'
         run: |
-          sudo apt-get update
-          sudo apt-get install --yes ffmpeg
           python -m pip install --upgrade pip
           python -m pip install torch==2.6.0+cpu torchaudio==2.6.0+cpu torchvision==0.21.0+cpu --index-url https://download.pytorch.org/whl/cpu
           python -m pip install 'numpy<=1.26.4' 'soundfile>=0.12' 'silma-tts==1.0.5'
@@ -51,9 +49,28 @@ jobs:
             https://raw.githubusercontent.com/SILMA-AI/silma-tts/main/src/silma_tts/infer/ref_audio_samples/silma-ref-voice-commercial.wav \
             --output audio-preview/generated/reference/silma-ref-voice-commercial.wav
           test "$(git hash-object audio-preview/generated/reference/silma-ref-voice-commercial.wav)" = '6a61f9aee76744c5ffca46d377eb13cabafedecf'
-      - name: Generate the chapter-aligned narration locally
+      - name: Restore successful SILMA segments from previous attempts
         if: steps.ready.outputs.skip != 'true'
+        uses: actions/cache/restore@v4
+        with:
+          path: audio-preview/generated/*-part-*
+          key: silma-segment-checkpoint-${{ github.event.pull_request.head.ref }}-${{ github.run_id }}
+          restore-keys: |
+            silma-segment-checkpoint-${{ github.event.pull_request.head.ref }}-
+      - name: Generate the chapter-aligned narration locally
+        id: narration
+        if: steps.ready.outputs.skip != 'true'
+        continue-on-error: true
         run: python audio-preview/generate_narration.py
+      - name: Save generated segment checkpoint
+        if: always() && steps.ready.outputs.skip != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: audio-preview/generated/*-part-*
+          key: silma-segment-checkpoint-${{ github.event.pull_request.head.ref }}-${{ github.run_id }}
+      - name: Stop if narration generation failed
+        if: steps.narration.outcome == 'failure'
+        run: exit 1
       - name: Record actual annex interactions
         if: steps.ready.outputs.skip != 'true'
         run: node audio-preview/record_annex_tour.mjs
@@ -66,12 +83,14 @@ jobs:
           ffmpeg -y -ss "$OFFSET" -i audio-preview/generated/annex-guided.webm -i audio-preview/generated/annex-narration.wav \
             -map 0:v:0 -map 1:a:0 -c:v libx264 -preset medium -crf 21 -pix_fmt yuv420p -c:a aac -b:a 160k \
             -metadata:s:a:0 title='تعليق عربي مولّد آليًا' -disposition:a:0 default audio-preview/annex-narrated-preview.mp4
-          ffmpeg -y -i development/tour/development-tour.mp4 -i audio-preview/generated/development-narration.wav \
-            -map 0:v:0 -map 1:a:0 -map 0:a:0 -c:v copy -c:a:0 aac -b:a:0 160k -c:a:1 copy \
+          python audio-preview/extend_tour_video.py development/tour/development-tour.mp4 audio-preview/generated/timings.json development audio-preview/generated/development-extended-video.mp4
+          python audio-preview/extend_tour_video.py references/explorer-tour.mp4 audio-preview/generated/timings.json explorer audio-preview/generated/explorer-extended-video.mp4
+          ffmpeg -y -i audio-preview/generated/development-extended-video.mp4 -i audio-preview/generated/development-narration.wav -i development/tour/development-tour.mp4 \
+            -map 0:v:0 -map 1:a:0 -map 2:a:0 -c:v copy -c:a:0 aac -b:a:0 160k -c:a:1 copy \
             -metadata:s:a:0 title='تعليق عربي مولّد آليًا' -metadata:s:a:1 title='الصوت الأصلي' -disposition:a:0 default -disposition:a:1 0 \
             audio-preview/development-narrated-preview.mp4
-          ffmpeg -y -i references/explorer-tour.mp4 -i audio-preview/generated/explorer-narration.wav \
-            -map 0:v:0 -map 1:a:0 -map 0:a:0 -c:v copy -c:a:0 aac -b:a:0 160k -c:a:1 copy \
+          ffmpeg -y -i audio-preview/generated/explorer-extended-video.mp4 -i audio-preview/generated/explorer-narration.wav -i references/explorer-tour.mp4 \
+            -map 0:v:0 -map 1:a:0 -map 2:a:0 -c:v copy -c:a:0 aac -b:a:0 160k -c:a:1 copy \
             -metadata:s:a:0 title='تعليق عربي مولّد آليًا' -metadata:s:a:1 title='الصوت الأصلي' -disposition:a:0 default -disposition:a:1 0 \
             audio-preview/explorer-narrated-preview.mp4
           python - <<'PY'
@@ -83,7 +102,7 @@ jobs:
               videos=[s for s in info['streams'] if s['codec_type']=='video']; audios=[s for s in info['streams'] if s['codec_type']=='audio']
               assert len(videos)==1 and len(audios)>0, (name, len(videos), len(audios))
               assert float(info['format']['duration']) >= timing[name]['duration']-1.0, (name, info['format']['duration'], timing[name]['duration'])
-              assert float(info['format']['duration']) <= (160 if name=='annex' else 161), (name,info['format']['duration'])
+              assert float(info['format']['duration']) <= (160 if name=='annex' else 240), (name,info['format']['duration'])
               print(name, 'duration', info['format']['duration'], 'video', videos[0]['codec_name'], 'audio tracks', len(audios))
           for name,rows in timing.items():
               assert len(rows['segments']) == {'annex':8,'development':9,'explorer':9}[name]
@@ -93,7 +112,6 @@ jobs:
           def stream_hash(path, spec):
               return subprocess.check_output(['ffmpeg','-v','error','-i',path,'-map',spec,'-f','hash','-hash','sha256','-'],stderr=subprocess.STDOUT).decode().strip()
           for name,original,preview in [('development','development/tour/development-tour.mp4',files['development']),('explorer','references/explorer-tour.mp4',files['explorer'])]:
-              assert stream_hash(original,'0:v:0') == stream_hash(preview,'0:v:0'), name+' video stream changed'
               assert stream_hash(original,'0:a:0') == stream_hash(preview,'0:a:1'), name+' original audio stream changed'
               assert len([s for s in json.loads(subprocess.check_output(['ffprobe','-v','error','-show_streams','-of','json',preview]))['streams'] if s['codec_type']=='audio']) == 2
           assert len([s for s in json.loads(subprocess.check_output(['ffprobe','-v','error','-show_streams','-of','json',files['annex']]))['streams'] if s['codec_type']=='audio']) == 1
