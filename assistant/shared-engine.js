@@ -326,8 +326,8 @@ function canListen(){return !!(V.dict||WS())}
 function canSpeak(){return !!(V.tts||window.speechSynthesis)}
 // Never let the browser choose an unspecified/default voice. localService is only a browser claim.
 function arabicVoices(){try{return Array.from(window.speechSynthesis.getVoices()).filter(function(v){return /^ar(?:[-_]|$)/i.test(v.lang||'')})}catch(e){return []}}
-function readRoute(){var vs=arabicVoices(),local=vs.find(function(v){return v.localService===true});if(local)return {voice:local,external:false};if(vs.length)return {voice:vs[0],external:true};if(V.tts)return {tts:V.tts,external:true};return null}
-function readConsent(){var route=readRoute();if(!route){status('لا يتوفر صوت عربي محدد الآن. يمكنك متابعة القراءة نصيًا.');return false}if(!route.external||externalReadAllowed)return true;externalReadAllowed=confirm('لا يتوفر صوت عربي يعرّفه المتصفح بأنه محلي. قد يُرسل نص الإجابة إلى خدمة قراءة صوتية خارجية. هذه موافقة منفصلة عن الإملاء، ويمكنك رفضها ومتابعة القراءة نصيًا. هل تسمح بذلك في هذه الجلسة؟');if(!externalReadAllowed)status('القراءة النصية متاحة؛ لم تُفعّل القراءة الخارجية.');return externalReadAllowed}
+function readRoute(){var vs=arabicVoices(),local=vs.find(function(v){return v.localService===true});if(local)return {voice:local,external:false};if(vs.length)return {voice:vs[0],external:true};if(V.tts)return {tts:V.tts,external:true};var dv=(window.speechSynthesis&&window.speechSynthesis.getVoices&&window.speechSynthesis.getVoices()[0])||null;if(dv)return {voice:dv,external:true,fallback:true};return null}
+function readConsent(){var route=readRoute();if(!route){status('لا يتوفر صوت عربي محدد الآن. يمكنك متابعة القراءة نصيًا.');return false}if(!route.external||externalReadAllowed)return true;externalReadAllowed=confirm('القراءة الصوتية ترسل نص الإجابة فقط إلى خدمة النطق في متصفحك، وقد تكون خارجية. هذه موافقة منفصلة عن الميكروفون، ويمكنك رفضها ومتابعة القراءة نصيًا. هل توافق على القراءة الصوتية؟');if(!externalReadAllowed)status('القراءة النصية متاحة؛ لم تُفعّل القراءة الصوتية.');return externalReadAllowed}
 function resetVoice(){voiceAllowed=false;externalReadAllowed=false;speakOn=false;endConv()}
 
 function plain(t){return t.replace(/\(?ص\s*\d{1,3}\)?/g,'').replace(/\*\*/g,'').replace(/^\s*([-•*]|\d+[.)])\s+/gm,'').replace(/\s+/g,' ').trim().slice(0,1900)}
@@ -377,7 +377,7 @@ function speakP(text){
     function finish(ok){if(epoch!==speechEpoch)return; speechDone=null;V.speaking=false;voiceUI();res(ok)}
     speechDone=function(){res(false)};
     try{if(route.tts){Promise.resolve(route.tts.speak(t,{language:'ar'})).then(function(){finish(true)},function(){finish(false)});return}
-      var u=new SpeechSynthesisUtterance(t);u.lang=route.voice.lang;u.voice=route.voice;
+      var u=new SpeechSynthesisUtterance(t);u.lang='ar-SA';u.voice=route.voice;
       u.onend=function(){finish(true)};u.onerror=function(){finish(false)};window.speechSynthesis.speak(u);
     }catch(e){finish(false)}
   });
@@ -401,6 +401,8 @@ function dictate(){
   if(!voiceConsent())return;stopSpeak();
   var epoch=voiceEpoch;listenOnce().then(function(t){if(t&&epoch===voiceEpoch&&verified&&panel.classList.contains('on')){q.value=t;q.focus();q.style.height='auto';q.style.height=Math.min(120,q.scrollHeight)+'px'}}).catch(micDenied);
 }
+/* على الجوال تتعارض المقاطعة (ميكروفون ثانٍ أثناء الكلام) مع الاستماع الأساسي: يتكلم المساعد ثم يصغي */
+function isTouchDevice(){try{return !!(window.matchMedia&&window.matchMedia('(pointer:coarse)').matches)||/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent||'')}catch(e){return false}}
 function bargeWatch(){
   var txt='',r=null,epoch=voiceEpoch;
   try{var R=WS();r=new R();r.lang='ar-SA';r.interimResults=true;r.continuous=true;r.maxAlternatives=1;
@@ -416,7 +418,7 @@ function answerAndSpeak(t){
     if(!ans){endConv();return}
     status('أتكلم…');
     var route=readRoute();if(!route||(route.external&&!externalReadAllowed)){endConv('القراءة الصوتية غير متاحة؛ يمكنك متابعة الإجابة نصيًا.');return}
-    var bw=V.dict?null:bargeWatch();
+    var bw=(V.dict||isTouchDevice())?null:bargeWatch();
     return speakP(ans).then(function(ok){return (bw?bw.done():Promise.resolve('')).then(function(heard){return {ok:ok,heard:heard}})}).then(function(result){
       if(!conv||epoch!==voiceEpoch)return;var heard=result.heard;if(!result.ok&&!heard){endConv('توقفت القراءة الصوتية؛ يمكنك متابعة الإجابة نصيًا.');return}
       if(heard)return answerAndSpeak(heard);
@@ -434,7 +436,7 @@ function convLoop(){
     return answerAndSpeak(t);
   }).catch(function(e){if(conv&&epoch===voiceEpoch){endConv();micDenied(e)}});
 }
-function voiceConsent(){if(voiceAllowed)return true;voiceAllowed=confirm('قد يستخدم متصفحك خدمة خارجية لتحويل الصوت إلى نص. لا تذكر بيانات شخصية أو سرية. هل تريد تشغيل الصوت؟');return voiceAllowed;}
+function voiceConsent(){if(voiceAllowed)return true;voiceAllowed=confirm('المحاورة الصوتية تستعمل التعرّف على الكلام في متصفحك، وقد يرسل المتصفح الصوت إلى خدمته. عند إرسال السؤال أو في المحاورة المتواصلة، يُرسل النص المفرغ والسياق اللازم للحوار إلى خدمة المساعد لمعالجة الإجابة. لا تذكر بيانات شخصية أو سرية. هل توافق على تشغيل الميكروفون؟');return voiceAllowed;}
 function startConv(){
   if(conv){endConv();return}
   if(!verified||!panel.classList.contains('on')||!readConsent()||!voiceConsent())return;stopSpeak();var c=$('#ai-chips');if(c)c.remove();
