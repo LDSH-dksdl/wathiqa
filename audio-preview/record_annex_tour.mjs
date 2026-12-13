@@ -10,9 +10,13 @@ const mime = { '.html':'text/html; charset=utf-8','.js':'text/javascript; charse
 const server = createServer(async (req, res) => {
   try {
     const raw = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
-    const file = normalize(join(root, raw));
+    let file = normalize(join(root, raw));
     if (!file.startsWith(root)) throw new Error('bad path');
-    const st = await stat(file);
+    let st = await stat(file);
+    if (st.isDirectory()) {
+      file = join(file, 'index.html');
+      st = await stat(file);
+    }
     if (!st.isFile()) throw new Error('not a file');
     res.writeHead(200, {'content-type': mime[extname(file)] || 'application/octet-stream','content-length':st.size,'access-control-allow-origin':'*'});
     res.end(await readFile(file));
