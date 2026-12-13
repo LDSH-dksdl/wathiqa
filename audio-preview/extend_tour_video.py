@@ -12,7 +12,8 @@ base = {
 }[tour]
 duration = float(subprocess.check_output(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "default=nw=1:nk=1", src], text=True))
 assert len(rows) == len(base), (tour, len(rows), len(base))
-boundaries = [0.0, *base, duration]
+has_leadin = base[0] > 0
+boundaries = ([0.0] if has_leadin else []) + base + [duration]
 new_actions = [float(r["action"]) for r in rows]
 extra = [0.0] * (len(boundaries) - 1)
 # Preserve the initial lead-in. Each held frame extends the preceding scene
@@ -20,7 +21,7 @@ extra = [0.0] * (len(boundaries) - 1)
 for i in range(len(rows) - 1):
     old_span = base[i + 1] - base[i]
     new_span = new_actions[i + 1] - new_actions[i]
-    extra[i + 1] = max(0.0, new_span - old_span)
+    extra[i + (1 if has_leadin else 0)] = max(0.0, new_span - old_span)
 carry = sum(extra)
 desired_end = max(duration + carry, float(rows[-1]["end"]) + 0.25)
 extra[-1] += desired_end - (duration + carry)
