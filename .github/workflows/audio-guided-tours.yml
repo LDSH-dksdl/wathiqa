@@ -12,7 +12,7 @@ permissions:
 
 concurrency:
   group: guided-audio-${{ github.event.pull_request.number }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   build:
@@ -41,6 +41,14 @@ jobs:
           python -m pip install 'numpy<=1.26.4' 'soundfile>=0.12' 'silma-tts==1.0.5'
           npm install --no-save playwright
           npx playwright install --with-deps chromium
+      - name: Download the official commercial reference sample
+        if: steps.ready.outputs.skip != 'true'
+        run: |
+          mkdir -p audio-preview/generated/reference
+          curl --fail --silent --show-error --location --retry 3 \
+            https://raw.githubusercontent.com/SILMA-AI/silma-tts/main/src/silma_tts/infer/ref_audio_samples/silma-ref-voice-commercial.wav \
+            --output audio-preview/generated/reference/silma-ref-voice-commercial.wav
+          test "$(git hash-object audio-preview/generated/reference/silma-ref-voice-commercial.wav)" = '6a61f9aee76744c5ffca46d377eb13cabafedecf'
       - name: Generate the chapter-aligned narration locally
         if: steps.ready.outputs.skip != 'true'
         run: python audio-preview/generate_narration.py
