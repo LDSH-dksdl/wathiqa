@@ -1,0 +1,62 @@
+name: Verify narrated tour media
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    paths:
+      - 'audio-preview/annex-narrated-preview.mp4'
+      - 'audio-preview/development-narrated-preview.mp4'
+      - 'audio-preview/explorer-narrated-preview.mp4'
+      - 'audio-preview/.guided-assets-ready'
+      - 'audio-preview/generated/preview-sha256.txt'
+      - '.github/workflows/verify-guided-audio.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  media-verify:
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.ref }}
+      - name: Install FFmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes ffmpeg
+      - name: Verify published files, durations, and preserved source audio
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s audio-preview/.guided-assets-ready
+          sha256sum --check audio-preview/generated/preview-sha256.txt
+          python - <<'PY'
+          import json, pathlib, subprocess
+          videos = {
+              'annex': 'audio-preview/annex-narrated-preview.mp4',
+              'development': 'audio-preview/development-narrated-preview.mp4',
+              'explorer': 'audio-preview/explorer-narrated-preview.mp4',
+          }
+          sources = {
+              'development': 'development/tour/development-tour.mp4',
+              'explorer': 'references/explorer-tour.mp4',
+          }
+          def probe(path):
+              return json.loads(subprocess.check_output(['ffprobe','-v','error','-show_streams','-show_format','-of','json',path]))
+          def digest(path, stream):
+              return subprocess.check_output(['ffmpeg','-v','error','-i',path,'-map',stream,'-f','hash','-hash','sha256','-'],stderr=subprocess.STDOUT).decode().strip()
+          for name, path in videos.items():
+              info = probe(path)
+              duration = float(info['format']['duration'])
+              video = [s for s in info['streams'] if s['codec_type']=='video']
+              audio = [s for s in info['streams'] if s['codec_type']=='audio']
+              assert len(video)==1 and len(audio)==(1 if name=='annex' else 2), (name,len(video),len(audio))
+              assert duration > 70 and duration < 241, (name,duration)
+              assert float(audio[0]['duration']) > 65, (name,audio[0].get('duration'))
+              print(name, f'{duration:.2f}s', f'{len(audio)} audio tracks')
+          for name, source in sources.items():
+              assert digest(source,'0:a:0') == digest(videos[name],'0:a:1'), name+' source audio was not preserved bit-for-bit'
+          print('The original audio tracks are preserved bit-for-bit.')
+          PY
