@@ -436,7 +436,7 @@ function convLoop(){
     return answerAndSpeak(t);
   }).catch(function(e){if(conv&&epoch===voiceEpoch){endConv();micDenied(e)}});
 }
-function voiceConsent(){if(voiceAllowed)return true;voiceAllowed=confirm('المحاورة الصوتية تستعمل التعرّف على الكلام في متصفحك، وقد يرسل المتصفح الصوت إلى خدمته. لا تذكر بيانات شخصية أو سرية. هل توافق على تشغيل الميكروفون؟');return voiceAllowed;}
+function voiceConsent(){if(voiceAllowed)return true;voiceAllowed=confirm('المحاورة الصوتية تستعمل التعرّف على الكلام في متصفحك، وقد يرسل المتصفح الصوت إلى خدمته. عند إرسال السؤال أو في المحاورة المتواصلة، يُرسل النص المفرغ والسياق اللازم للحوار إلى خدمة المساعد لمعالجة الإجابة. لا تذكر بيانات شخصية أو سرية. هل توافق على تشغيل الميكروفون؟');return voiceAllowed;}
 function startConv(){
   if(conv){endConv();return}
   if(!verified||!panel.classList.contains('on')||!readConsent()||!voiceConsent())return;stopSpeak();var c=$('#ai-chips');if(c)c.remove();
