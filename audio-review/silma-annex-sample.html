@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="description" content="معاينة خاصة للمؤلف لتعليق صوتي عربي مولّد آليًا على نسخة مستقلة من جولة الملحق التنفيذي.">
+<title>معاينة التعليق الصوتي — جولة الملحق التنفيذي</title>
+<style>
+:root{color-scheme:light;--ink:#172b32;--muted:#52666e;--line:#d5e0e2;--paper:#fff;--wash:#f3f7f7;--teal:#145b64;--soft:#e7f1f1}
+*{box-sizing:border-box}
+body{margin:0;background:var(--wash);color:var(--ink);font:16px/1.8 Tahoma,Arial,sans-serif}
+main{width:min(920px,calc(100% - 32px));margin:32px auto 64px}
+header,.card{background:var(--paper);border:1px solid var(--line);border-radius:18px;box-shadow:0 6px 24px #17343a0d}
+header{padding:clamp(22px,5vw,44px);margin-bottom:20px}
+.kicker{color:var(--teal);font-weight:700}
+h1{font-size:clamp(1.55rem,4vw,2.25rem);line-height:1.35;margin:.35rem 0 1rem}
+h2{font-size:1.2rem;line-height:1.45;margin:0 0 12px}
+p{margin:.5rem 0}
+.lead,.muted{color:var(--muted)}
+.notice{border-right:4px solid var(--teal);background:var(--soft);padding:12px 16px;border-radius:10px;margin-top:18px}
+.card{padding:clamp(18px,4vw,30px);margin:18px 0}
+video{display:block;width:100%;height:auto;max-height:70vh;background:#101719;border-radius:12px}
+.caption{margin-top:12px;color:var(--muted);font-size:.95rem}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr));gap:16px}
+a{color:var(--teal);font-weight:700}
+summary{cursor:pointer;font-weight:700}
+code{direction:ltr;unicode-bidi:embed;overflow-wrap:anywhere;font-size:.86em}
+footer{color:var(--muted);text-align:center;padding:20px}
+@media(max-width:520px){main{width:min(100% - 20px,920px);margin:12px auto 36px}.card{padding:16px}video{border-radius:8px}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<div class="kicker">معاينة مستقلة — للمراجعة والاستماع</div>
+<h1>تعليق عربي على جولة الملحق التنفيذي</h1>
+<p class="lead">هذه معاينة قصيرة على نسخة مستقلة من الفيديو القائم. الملف الأصلي والصفحة الرسمية لم يتغيرا.</p>
+<div class="notice"><strong>تنويه صوتي:</strong> هذا تعليق مولّد آليًا باستخدام SILMA TTS. استمع إلى المقطع ثم قارن بالصوت الأصلي أدناه.</div>
+</header>
+
+<section class="card" aria-labelledby="sample-title">
+<h2 id="sample-title">المعاينة المقترحة</h2>
+<video controls playsinline preload="metadata" aria-label="جولة الملحق التنفيذي مع عينة التعليق العربي المولّد آليًا">
+<source src="annex-tour-silma-preview.mp4" type="video/mp4">
+المتصفح لا يدعم تشغيل الفيديو.
+</video>
+<p class="caption">يبدأ التعليق بعد افتتاح الفيديو، وينتهي قبل النقرة الأولى المسجلة. لم تُحذف النقرات من المعاينة.</p>
+</section>
+
+<section class="card" aria-labelledby="original-title">
+<h2 id="original-title">الفيديو الأصلي للمقارنة</h2>
+<video controls playsinline preload="metadata" aria-label="جولة الملحق التنفيذي بصوتها الأصلي دون التعليق المضاف">
+<source src="../annex/tour/annex-tour.mp4" type="video/mp4">
+المتصفح لا يدعم تشغيل الفيديو.
+</video>
+<p class="caption">هذا هو الملف المنشور القائم بصوته الأصلي، ويظل محفوظًا كما هو.</p>
+</section>
+
+<section class="card" aria-labelledby="text-title">
+<h2 id="text-title">نص العينة</h2>
+<p>تنويه: هذه عينة تعليق صوتي مولّد آليًا. يفتح الملحق التنفيذي مسارات الفهارس والمراجع، ويربطها بمواضعها في الوثيقة.</p>
+</section>
+
+<section class="card">
+<details>
+<summary>بيان الإنتاج والإسناد</summary>
+<p>أُنتجت العينة محليًا باستخدام SILMA Arabic TTS v1. كود المشروع MIT وأوزان النموذج Apache-2.0، واستُخدمت العينة المرجعية التجارية الرسمية؛ لم تُضمّن العينة المرجعية في الملف المنشور.</p>
+<p>المصادر: <a href="https://github.com/SILMA-AI/silma-tts">مستودع SILMA الرسمي</a> · <a href="https://github.com/SILMA-AI/silma-tts/blob/main/LICENSE">ترخيص الكود</a> · <a href="https://github.com/SILMA-AI/silma-tts/blob/main/src/silma_tts/infer/ref_audio_samples/silma-ref-voice-commercial.wav">المرجع التجاري</a>.</p>
+<p>حُفظ تدفق الصورة وتدفق الصوت الأصلي في نسخة المعاينة؛ الفيديو الأصلي متاح أعلاه للمقارنة.</p>
+<p class="muted">بصمة الملف الناتج SHA-256: <code>d58c0a84cb9323dc188f6983387d3d35c2aadb5122cfe4e65a2ad9ef2608d48f</code>. بصمة تدفق الصورة الأصلي: <code>2cded10e7a97c75e42e833875231b0b30b78566ad4051ea9b19dc69b563a9936</code>. بصمة تدفق الصوت الأصلي: <code>6d3fac4870c00c01d6094a8f22cef92c8c33748ce0c08a19dc14b58c01db3337</code>.</p>
+</details>
+</section>
+<footer>معاينة للمراجعة فقط · لا تستبدل فيديو الملحق الأصلي</footer>
+</main>
+</body>
+</html>
