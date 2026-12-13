@@ -25,12 +25,18 @@ carry = sum(extra)
 desired_end = max(duration + carry, float(rows[-1]["end"]) + 0.25)
 extra[-1] += desired_end - (duration + carry)
 
-filters = []
-labels = []
+work = Path(output).parent / "extended-segments"
+work.mkdir(exist_ok=True)
+segment_files = []
 for i, (start, end) in enumerate(zip(boundaries, boundaries[1:])):
-    label = f"v{i}"
-    filters.append(f"[0:v]trim=start={start:.3f}:end={end:.3f},setpts=PTS-STARTPTS,tpad=stop_mode=clone:stop_duration={extra[i]:.3f}[{label}]")
-    labels.append(f"[{label}]")
-filters.append("".join(labels) + f"concat=n={len(labels)}:v=1:a=0[vout]")
-subprocess.run(["ffmpeg", "-y", "-i", src, "-filter_complex", ";".join(filters), "-map", "[vout]", "-an", "-c:v", "libx264", "-preset", "medium", "-crf", "21", "-pix_fmt", "yuv420p", output], check=True)
+    segment = work / f"{tour}-{i:02d}.mp4"
+    filt = f"trim=start={start:.3f}:end={end:.3f},setpts=PTS-STARTPTS,fps=25,tpad=stop_mode=clone:stop_duration={extra[i]:.3f}"
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", src, "-vf", filt, "-an", "-fps_mode", "passthrough", "-c:v", "libx264", "-preset", "medium", "-crf", "21", "-pix_fmt", "yuv420p", "-video_track_timescale", "90000", str(segment)], check=True)
+    segment_files.append(segment)
+manifest = work / f"{tour}-concat.txt"
+manifest.write_text("\n".join(f"file '{p.resolve()}'" for p in segment_files) + "\n")
+subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "concat", "-safe", "0", "-i", str(manifest), "-c", "copy", output], check=True)
+actual = float(subprocess.check_output(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "default=nw=1:nk=1", output], text=True))
+if actual < desired_end - 0.1:
+    raise RuntimeError(f"{tour}: extension lost during encoding ({actual:.2f}s < {desired_end:.2f}s)")
 print(f"{tour}: inserted scene holds {extra}; video length target {desired_end:.2f}s")
