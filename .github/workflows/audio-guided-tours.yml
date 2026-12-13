@@ -81,13 +81,13 @@ jobs:
               videos=[s for s in info['streams'] if s['codec_type']=='video']; audios=[s for s in info['streams'] if s['codec_type']=='audio']
               assert len(videos)==1 and len(audios)>0, (name, len(videos), len(audios))
               assert float(info['format']['duration']) >= timing[name]['duration']-1.0, (name, info['format']['duration'], timing[name]['duration'])
-              assert float(info['format']['duration']) <= (120 if name=='annex' else 161), (name,info['format']['duration'])
+              assert float(info['format']['duration']) <= (160 if name=='annex' else 161), (name,info['format']['duration'])
               print(name, 'duration', info['format']['duration'], 'video', videos[0]['codec_name'], 'audio tracks', len(audios))
           for name,rows in timing.items():
-              assert len(rows['segments']) == {'annex':7,'development':9,'explorer':9}[name]
-              for a,b in zip(rows['segments'],rows['segments'][1:]): assert a['end'] <= b['start']+0.01
+              assert len(rows['segments']) == {'annex':8,'development':9,'explorer':9}[name]
+              for a,b in zip(rows['segments'],rows['segments'][1:]): assert a['end'] <= b['action']+0.01
               if name != 'annex':
-                  for a,b in zip(rows['segments'],rows['segments'][1:]): assert b['start']-a['end'] <= 2.3, (name,a,b)
+                  for a,b in zip(rows['segments'],rows['segments'][1:]): assert b['action']-a['end'] <= 2.3, (name,a,b)
           def stream_hash(path, spec):
               return subprocess.check_output(['ffmpeg','-v','error','-i',path,'-map',spec,'-f','hash','-hash','sha256','-'],stderr=subprocess.STDOUT).decode().strip()
           for name,original,preview in [('development','development/tour/development-tour.mp4',files['development']),('explorer','references/explorer-tour.mp4',files['explorer'])]:
