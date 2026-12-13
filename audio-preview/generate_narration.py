@@ -40,13 +40,14 @@ for name, data in source["tours"].items():
         cursor = 0.0
         for _ in data["segments"]:
             starts.append(cursor)
-            cursor += 0.42
+            cursor += 0.5
     else:
         starts = fixed_starts[name]
     chunks = []
     rendered = []
-    for i, (start, text) in enumerate(zip(starts, data["segments"])):
-        print(f"  {i + 1}/{len(starts)} at {start:.2f}s: {text}", flush=True)
+    for i, (action_start, text) in enumerate(zip(starts, data["segments"])):
+        speech_start = action_start + 0.35
+        print(f"  {i + 1}/{len(starts)} action {action_start:.2f}s, speech {speech_start:.2f}s: {text}", flush=True)
         wav, sr, _ = tts.infer(
             ref_file=ref,
             ref_text=ref_text,
@@ -64,7 +65,7 @@ for name, data in source["tours"].items():
         path = OUT / f"{name}-part-{i + 1:02d}.wav"
         if name != "annex":
             next_start = starts[i + 1] if i + 1 < len(starts) else video_ends[name]
-            window = next_start - start
+            window = next_start - speech_start
             target = window - 1.0
             ratio = length / target
             if window - length > 2.2 or length > window - 0.45:
@@ -79,18 +80,20 @@ for name, data in source["tours"].items():
         sf.write(path, wav, sr, subtype="PCM_16")
         length = len(wav) / sr
         if name == "annex":
-            cursor = start + length + 0.42
+            cursor = speech_start + length + 0.2
             if i + 1 < len(starts):
                 starts[i + 1] = cursor
-        chunks.append((start, wav))
-        rendered.append({"start": round(start, 3), "duration": round(length, 3), "end": round(start + length, 3), "text": text})
+        chunks.append((speech_start, wav))
+        rendered.append({"action": round(action_start, 3), "start": round(speech_start, 3), "duration": round(length, 3), "end": round(speech_start + length, 3), "text": text})
         print(f"    duration {length:.2f}s", flush=True)
 
     if name != "annex":
         for i, part in enumerate(rendered[:-1]):
-            available = rendered[i + 1]["start"] - part["start"] - 0.35
-            if part["duration"] > available:
-                raise RuntimeError(f"{name} segment {i + 1} overlaps next chapter by {part['duration'] - available:.2f}s")
+            gap = rendered[i + 1]["action"] - part["end"]
+            if gap < -0.01:
+                raise RuntimeError(f"{name} segment {i + 1} overlaps next chapter by {-gap:.2f}s")
+            if gap > 2.3:
+                raise RuntimeError(f"{name} segment {i + 1} leaves a long pause of {gap:.2f}s")
         available = video_ends[name] - rendered[-1]["start"]
         if rendered[-1]["duration"] > available:
             raise RuntimeError(f"{name} final narration exceeds video by {rendered[-1]['duration'] - available:.2f}s")
