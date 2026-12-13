@@ -29,7 +29,7 @@ button:focus-visible,a:focus-visible{outline:3px solid #fff;outline-offset:3px}
 #voiceStatus{font-size:.82rem;color:var(--muted)}
 .visual{position:relative;min-height:300px;border:1px solid var(--line);border-radius:26px;background:linear-gradient(155deg,#ffffff0d,#ffffff03);overflow:hidden;box-shadow:0 25px 70px #0003}
 .visual:before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 50% 46%,#e8bc7812,transparent 44%);pointer-events:none}
-.network{position:absolute;inset:0;width:100%;height:100%}
+.network{position:absolute;inset:0 0 36px;width:100%;height:calc(100% - 36px)}
 .wire{stroke:#aec9bf;stroke-opacity:.32;stroke-width:2;fill:none;transition:stroke .5s,stroke-opacity .5s,stroke-width .5s}
 .wire.hot{stroke:var(--gold);stroke-opacity:.9;stroke-width:3}
 .node circle{fill:#143a40;stroke:#9ab7ae;stroke-width:1.5;transition:all .5s}
@@ -37,11 +37,12 @@ button:focus-visible,a:focus-visible{outline:3px solid #fff;outline-offset:3px}
 .node.core circle{fill:#d7ad70;stroke:#ffe2ae;stroke-width:2}
 .node.core text{fill:#11292c;font-size:15px}
 .node.active circle{fill:#1e605b;stroke:#9de1c9;stroke-width:3;filter:drop-shadow(0 0 9px #8ce2c4aa)}
+.node.core.active text{fill:#eef3ec}
 .node.dim{opacity:.42}
 #orbit{transform-origin:250px 170px;animation:orbit 32s linear infinite}
 @keyframes orbit{to{transform:rotate(360deg)}}
 .visual[data-scene="2"] #orbit,.visual[data-scene="3"] #orbit,.visual[data-scene="4"] #orbit,.visual[data-scene="5"] #orbit{animation-play-state:paused}
-.visualNote{position:absolute;bottom:15px;right:17px;color:#d4ded7;font-size:.78rem}
+.visualNote{position:absolute;bottom:10px;right:12px;left:12px;text-align:center;color:#d4ded7;font-size:.78rem}
 .stage{display:grid;grid-template-columns:1fr 1fr;gap:22px;margin-top:18px}
 .narration,.routebox{border:1px solid rgba(255,255,255,.14);border-radius:20px;background:#ffffff08;padding:21px}
 .scenehead{display:flex;align-items:center;gap:11px}
