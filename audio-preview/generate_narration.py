@@ -17,12 +17,13 @@ os.environ.setdefault("HF_HUB_CACHE", str(OUT / "hf-cache"))
 
 import torch
 from silma_tts.api import SilmaTTS
-from importlib.resources import files
 
 torch.set_num_threads(max(1, min(4, os.cpu_count() or 1)))
 source = json.loads((ROOT / "tour-narration.json").read_text(encoding="utf-8"))
 tts = SilmaTTS(hf_cache_dir=str(OUT / "hf-cache"), enable_normalizer=False, force_tashkeel=False)
-ref = str(files("silma_tts").joinpath("infer/ref_audio_samples/silma-ref-voice-commercial.wav"))
+ref = str(OUT / "reference" / "silma-ref-voice-commercial.wav")
+if not Path(ref).is_file():
+    raise FileNotFoundError(f"Pinned official SILMA reference audio is missing: {ref}")
 ref_text = "ويدقق النظر في القرآن الكريم وسائر الكتب السماوية ويتبع مسالك الرسل العظام عليهم الصلاة والسلام."
 
 timings = {"generator": "SILMA TTS 1.0.5 local CPU", "sample_rate": 24000, "tours": {}}
