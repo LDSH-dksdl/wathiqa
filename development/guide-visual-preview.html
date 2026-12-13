@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#092b32">
+<meta name="description" content="مدخل مرئي ونصي موجز إلى الوثيقة الجامعة: فكرتها، وطريقة قراءتها، وحدود ما تثبته.">
+<title>دليل مرئي موجز إلى الوثيقة الجامعة</title>
+<style>
+:root{color-scheme:dark;--ink:#f4f1e8;--muted:#c0d0cc;--deep:#092b32;--deep2:#123b41;--gold:#e8bc78;--line:rgba(232,188,120,.35);--mint:#9ed8c8;--coral:#ffb6a4;font-family:"IBM Plex Sans Arabic","Noto Sans Arabic",Tahoma,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 70% 8%,#1b4a4b 0,transparent 42%),linear-gradient(145deg,var(--deep),#071b22 80%);color:var(--ink)}
+a{color:inherit}
+button{font:inherit}
+.shell{max-width:1180px;margin:auto;padding:20px clamp(16px,4vw,48px) 36px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:4px 0 22px;border-bottom:1px solid rgba(255,255,255,.12)}
+.brand{font-size:.92rem;color:var(--muted);text-decoration:none}
+.tag{border:1px solid var(--line);border-radius:999px;padding:7px 12px;color:#ffe0ac;font-size:.82rem}
+.hero{padding:30px 0 18px;display:grid;grid-template-columns:1.04fr .96fr;gap:24px;align-items:center}
+.kicker{color:var(--gold);font-size:.9rem;letter-spacing:.02em}
+h1{font-size:clamp(2rem,4vw,3.8rem);line-height:1.13;max-width:700px;margin:9px 0 14px}
+.lead{max-width:620px;color:var(--muted);font-size:1.08rem;line-height:1.9;margin:0}
+.startbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:22px}
+.primary,.secondary,.iconbtn{border-radius:12px;padding:11px 16px;cursor:pointer;transition:transform .18s ease,background .18s ease}
+.primary{border:1px solid #f1ca8c;background:var(--gold);color:#152a2c;font-weight:800;box-shadow:0 6px 24px #0004}
+.secondary,.iconbtn{border:1px solid rgba(255,255,255,.22);background:#ffffff0b;color:var(--ink)}
+button:hover{transform:translateY(-1px)}
+button:focus-visible,a:focus-visible{outline:3px solid #fff;outline-offset:3px}
+
+.visual{position:relative;min-height:300px;border:1px solid var(--line);border-radius:26px;background:linear-gradient(155deg,#ffffff0d,#ffffff03);overflow:hidden;box-shadow:0 25px 70px #0003}
+.visual:before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 50% 46%,#e8bc7812,transparent 44%);pointer-events:none}
+.network{position:absolute;inset:0 0 36px;width:100%;height:calc(100% - 36px)}
+.wire{stroke:#aec9bf;stroke-opacity:.32;stroke-width:2;fill:none;transition:stroke .5s,stroke-opacity .5s,stroke-width .5s}
+.wire.hot{stroke:var(--gold);stroke-opacity:.9;stroke-width:3}
+.node circle{fill:#143a40;stroke:#9ab7ae;stroke-width:1.5;transition:all .5s}
+.node text{fill:#eef3ec;font-size:13px;font-weight:700;text-anchor:middle;dominant-baseline:middle}
+.node.core circle{fill:#d7ad70;stroke:#ffe2ae;stroke-width:2}
+.node.core text{fill:#11292c;font-size:15px}
+.node.active circle{fill:#1e605b;stroke:#9de1c9;stroke-width:3;filter:drop-shadow(0 0 9px #8ce2c4aa)}
+.node.core.active text{fill:#eef3ec}
+.node.dim{opacity:.42}
+#orbit{transform-origin:250px 170px;animation:orbit 32s linear infinite}
+@keyframes orbit{to{transform:rotate(360deg)}}
+.visual[data-scene="2"] #orbit,.visual[data-scene="3"] #orbit,.visual[data-scene="4"] #orbit,.visual[data-scene="5"] #orbit{animation-play-state:paused}
+.visualNote{position:absolute;bottom:10px;right:12px;left:12px;text-align:center;color:#d4ded7;font-size:.78rem}
+.stage{display:grid;grid-template-columns:1fr 1fr;gap:22px;margin-top:18px}
+.narration,.routebox{border:1px solid rgba(255,255,255,.14);border-radius:20px;background:#ffffff08;padding:21px}
+.scenehead{display:flex;align-items:center;gap:11px}
+.sceneNum{display:grid;place-items:center;width:37px;height:37px;border-radius:50%;background:#e8bc7822;color:var(--gold);font-weight:800}
+h2{font-size:1.24rem;margin:0}
+.caption{min-height:110px;margin:16px 0 12px;color:#f4f1e8;font-size:1.1rem;line-height:1.95}
+.controls{display:flex;gap:8px;flex-wrap:wrap}
+.controls button{padding:8px 13px;border-radius:10px}
+.progress{display:flex;gap:7px;margin:17px 0 0}
+.progress button{height:30px;min-width:34px;flex:1;padding:0 6px;border:1px solid #ffffff20;border-radius:9px;background:#ffffff10;color:#dbe5dc;font-size:.75rem;cursor:pointer}
+.progress button[aria-current="step"]{background:var(--gold);color:#152a2c;border-color:var(--gold);font-weight:800}
+.process{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-top:18px}
+.step{font-size:.78rem;color:#c4d2cd;padding:7px 9px;border:1px solid #ffffff20;border-radius:9px}
+.step.active{color:#f9d496;border-color:var(--line);background:#e8bc7810}
+.arrow{color:var(--gold);font-size:.8rem}
+.routebox h2{margin-bottom:7px}
+.routebox>p{margin:0 0 15px;color:var(--muted);font-size:.9rem;line-height:1.7}
+.routes{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.route{display:flex;flex-direction:column;gap:4px;text-decoration:none;padding:12px;border:1px solid #ffffff1b;border-radius:13px;background:#ffffff06;transition:all .18s}
+.route:hover{transform:translateY(-2px);border-color:var(--line);background:#e8bc780d}
+.route strong{font-size:.91rem}
+.route small{color:#b9c9c4;font-size:.76rem;line-height:1.5}
+.limits{display:flex;gap:10px;align-items:flex-start;margin-top:18px;padding:14px 16px;border-right:3px solid var(--mint);border-radius:12px;background:#9ed8c80c;color:#dce8df;font-size:.88rem;line-height:1.8}
+.limits b{color:#b5eddb;white-space:nowrap}
+.footer{margin-top:24px;padding-top:14px;border-top:1px solid #ffffff19;color:#afc1bb;font-size:.77rem;line-height:1.8}
+
+@media(max-width:800px){.hero{grid-template-columns:1fr}.visual{min-height:270px;order:-1}.stage{grid-template-columns:1fr}.caption{min-height:0}}
+@media(max-width:480px){.shell{padding:14px 14px 25px}.top{align-items:flex-start}.tag{font-size:.72rem}.visual{min-height:235px}.routes{grid-template-columns:1fr 1fr}.narration,.routebox{padding:16px}.caption{font-size:1rem}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main class="shell">
+<header class="top">
+<a class="brand" href="https://ldsh-dksdl.github.io/wathiqa/">الوثيقة الجامعة <span aria-hidden="true">←</span> العودة إلى الوثيقة</a>
+<span class="tag">دليل مرئي · قراءة موجزة</span>
+</header>
+<section class="hero" aria-labelledby="title">
+<div>
+<div class="kicker">من حياة الإنسان إلى طريقة قراءة الوثيقة</div>
+<h1 id="title">فكرة مترابطة، ومسار تستطيع أن تبدأ منه</h1>
+<p class="lead">رحلة مرئية ونصية قصيرة تشرح لماذا تنظر الوثيقة إلى الأنظمة معًا، وما الذي ستجده فيها، وأين تبدأ بحسب وقتك.</p>
+<div class="startbar">
+<button class="secondary" id="read" type="button">اقرأ المشاهد</button>
+
+</div>
+</div>
+<div class="visual" id="visual" data-scene="0" role="img" aria-label="خريطة مترابطة: الإنسان في المركز وحوله الأسرة والتعليم والعمل والمؤسسات والقواعد">
+<svg class="network" viewBox="0 0 500 340" aria-hidden="true">
+<g id="orbit">
+<path class="wire" data-wire="home" d="M250 170L120 70M250 170L380 70M250 170L100 240M250 170L390 240M120 70L380 70M100 240L390 240"/>
+<path class="wire" data-wire="systems" d="M120 70L100 240M380 70L390 240M120 70L250 44M380 70L250 44M100 240L250 298M390 240L250 298"/>
+</g>
+<g class="node core" data-node="person"><circle cx="250" cy="170" r="52"/><text x="250" y="170">الإنسان</text></g>
+<g class="node" data-node="home"><circle cx="120" cy="70" r="37"/><text x="120" y="70">الأسرة</text></g>
+<g class="node" data-node="learning"><circle cx="380" cy="70" r="37"/><text x="380" y="70">التعلّم</text></g>
+<g class="node" data-node="work"><circle cx="100" cy="240" r="37"/><text x="100" y="240">العمل</text></g>
+<g class="node" data-node="institutions"><circle cx="390" cy="240" r="43"/><text x="390" y="240">المؤسسات</text></g>
+<g class="node" data-node="rules"><circle cx="250" cy="44" r="33"/><text x="250" y="44">القواعد</text></g>
+<g class="node" data-node="life"><circle cx="250" cy="298" r="34"/><text x="250" y="298">الحياة اليومية</text></g>
+</svg>
+<div class="visualNote">تتغيّر الإضاءة مع مسار الفكرة</div>
+</div>
+</section>
+<section class="stage" aria-label="مشاهد الدليل">
+<article class="narration">
+<div class="scenehead"><span class="sceneNum" id="sceneNumber">١</span><h2 id="sceneTitle">نبدأ من حياة الإنسان</h2></div>
+<p class="caption" id="caption" aria-live="polite" tabindex="-1">ما يصل إلى الإنسان في يومه لا تصنعه جهة واحدة؛ فالتعلّم والعمل والأسرة والخدمات تتجاور، وتؤثر اختياراتها بعضها في بعض.</p>
+<div class="controls">
+<button class="iconbtn" id="prev" type="button" aria-label="المشهد السابق">السابق</button>
+
+<button class="iconbtn" id="next" type="button">المشهد التالي</button>
+</div>
+<div class="progress" id="progress" aria-label="التقدم في المشاهد"></div>
+<div class="process" aria-label="مسار الفكرة">
+<span class="step" data-step="0">الواقع</span><span class="arrow">←</span>
+<span class="step" data-step="1">العلاقات</span><span class="arrow">←</span>
+<span class="step" data-step="2">القدرات</span><span class="arrow">←</span>
+<span class="step" data-step="3">حزمة التغيير</span><span class="arrow">←</span>
+<span class="step" data-step="4">المراجعة</span>
+</div>
+</article>
+<aside class="routebox" aria-labelledby="routesTitle">
+<h2 id="routesTitle">اختر مدخلك التالي</h2>
+<p>بعد الفكرة الموجزة، انتقل مباشرة إلى الجزء الذي يخدم حاجتك.</p>
+<div class="routes">
+<a class="route" href="https://ldsh-dksdl.github.io/wathiqa/index.html#sec-i41"><strong>الفكرة في صفحة واحدة</strong><small>سبع بطاقات سريعة</small></a>
+<a class="route" href="https://ldsh-dksdl.github.io/wathiqa/index.html#sec-sp"><strong>المسار القصير</strong><small>أهم ما في الأقسام</small></a>
+<a class="route" href="https://ldsh-dksdl.github.io/wathiqa/index.html#sec-toc"><strong>الوثيقة كاملة</strong><small>الفهرس ثم التفصيل</small></a>
+<a class="route" href="https://ldsh-dksdl.github.io/wathiqa/map.html"><strong>التجارب الحية</strong><small>استكشف الفكرة تفاعليًا</small></a>
+<a class="route" href="https://ldsh-dksdl.github.io/wathiqa/annex/"><strong>الملحق التنفيذي</strong><small>الأعمال والمخرجات والتوصيات</small></a>
+<a class="route" href="https://ldsh-dksdl.github.io/wathiqa/references/"><strong>مستكشف الوثيقة</strong><small>ابحث عن موضوع أو إحالة</small></a>
+</div>
+<div class="limits"><b>حدّ واضح</b><span>الوثيقة تعرض تصورًا مكتوبًا ومقترحًا. الأثر في الميدان لم يُختبر بعد؛ فاقرأ التصميم بوصفه أساسًا للنقاش والتحقق، لا نتيجة مثبتة.</span></div>
+</aside>
+</section>
+<footer class="footer">هذه نسخة عرض مرئية ونصية؛ لا تحتوي ملفًا صوتيًا ولا تشغّل محرك نطق. <br>هذا مرشح مستقل للدليل فقط؛ لا يغيّر متن الوثيقة أو واجهتها الرئيسية.</footer>
+</main>
+<script>
+(function(){
+"use strict";
+var scenes=[
+{title:"نبدأ من حياة الإنسان",text:"ما يصل إلى الإنسان في يومه لا تصنعه جهة واحدة؛ فالتعلّم والعمل والأسرة والخدمات تتجاور، وتؤثر اختياراتها بعضها في بعض.",nodes:["person","home","learning","work","institutions","life"],step:0},
+{title:"نرى ما بين الأجزاء",text:"لذلك لا تكتفي الوثيقة بسؤال: ماذا تفعل كل جهة؟ إنها تتتبع الروابط بين القواعد والمعلومات والأدوار، وكيف تتجمع آثارها في تجربة الإنسان.",nodes:["person","rules","institutions","learning","work"],step:1},
+{title:"ننتقل من الحاجة إلى الإمكان",text:"تبدأ الطريقة من حاجة إنسانية واضحة، ثم تسأل عن القدرات التي ينبغي أن تصبح ممكنة، وما الذي يحتاج إلى التغيير كي تسندها الأنظمة القائمة.",nodes:["person","life","institutions","rules"],step:2},
+{title:"نرتب طريق التغيير",text:"بعد ذلك تجمع الوثيقة التغييرات اللازمة في حزمة مترابطة، وتوضح أدوار الجهات وصاحب القضية، ثم تترك مجالًا للمراجعة والتعلم من التطبيق.",nodes:["institutions","rules","person","work"],step:3},
+{title:"اقرأ على قدر وقتك",text:"ابدأ بالبطاقات السبع إن كان وقتك ضيقًا، أو اختر المسار القصير، ثم عد إلى الفهرس عند الحاجة. وللتجربة افتح الخريطة التفاعلية؛ ولكل أداة وظيفة مختلفة.",nodes:["person","learning","home"],step:4},
+{title:"ميّز بين التصميم والنتيجة",text:"تشرح هذه الوثيقة تصميمًا مكتوبًا، وتعرض أدوات استكشاف ومراجعة. لكنها لا تثبت أثرًا ميدانيًا؛ فهذا الأثر لم يُختبر بعد. ابدأ من السؤال الأقرب إلى مسؤوليتك، واستكشف الفكرة بنفسك.",nodes:["person","institutions","life"],step:4}
+];
+var idx=0;
+var visual=document.getElementById("visual"),caption=document.getElementById("caption"),title=document.getElementById("sceneTitle"),num=document.getElementById("sceneNumber"),prev=document.getElementById("prev"),next=document.getElementById("next"),progress=document.getElementById("progress");
+var nodeLabels={person:"الإنسان",home:"الأسرة",learning:"التعلّم",work:"العمل",institutions:"المؤسسات",rules:"القواعد",life:"الحياة اليومية"};
+function number(n){return String(n).replace(/[0-9]/g,function(d){return "٠١٢٣٤٥٦٧٨٩"[Number(d)]})}
+scenes.forEach(function(s,i){var b=document.createElement("button");b.type="button";b.setAttribute("aria-label","انتقل إلى المشهد "+number(i+1));b.addEventListener("click",function(){idx=i;render()});b.textContent=number(i+1);progress.appendChild(b)});
+function render(){
+var s=scenes[idx];title.textContent=s.title;caption.textContent=s.text;num.textContent=number(idx+1);visual.setAttribute("data-scene",String(idx));visual.setAttribute("aria-label","خريطة مترابطة — المشهد "+number(idx+1)+": "+s.title+". العناصر المضيئة: "+s.nodes.map(function(key){return nodeLabels[key]}).join("، "));
+Array.prototype.forEach.call(document.querySelectorAll("[data-node]"),function(n){var active=s.nodes.indexOf(n.getAttribute("data-node"))!==-1;n.classList.toggle("active",active);n.classList.toggle("dim",!active&&idx>0)});
+Array.prototype.forEach.call(document.querySelectorAll("[data-wire]"),function(w){w.classList.toggle("hot",idx===1||idx===3)});
+Array.prototype.forEach.call(document.querySelectorAll(".step[data-step]"),function(el){el.classList.toggle("active",Number(el.getAttribute("data-step"))===s.step)});
+Array.prototype.forEach.call(progress.children,function(b,i){if(i===idx)b.setAttribute("aria-current","step");else b.removeAttribute("aria-current")});
+prev.disabled=idx===0;next.textContent=idx===scenes.length-1?"أعد من البداية":"المشهد التالي";
+}
+prev.addEventListener("click",function(){if(idx>0){idx--;render()}});
+next.addEventListener("click",function(){idx=idx<scenes.length-1?idx+1:0;render()});
+document.getElementById("read").addEventListener("click",function(){document.querySelector(".narration").scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"center"});caption.focus()});
+render();
+})();
+</script>
+</body>
+</html>
