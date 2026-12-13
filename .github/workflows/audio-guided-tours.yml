@@ -1,0 +1,103 @@
+name: Build full guided audio previews
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    paths:
+      - 'audio-preview/**'
+      - '.github/workflows/audio-guided-tours.yml'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: guided-audio-${{ github.event.pull_request.number }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.ref }}
+          fetch-depth: 0
+      - name: Skip a completed branch build
+        id: ready
+        run: |
+          if test -f audio-preview/.guided-assets-ready; then echo "skip=true" >> "$GITHUB_OUTPUT"; else echo "skip=false" >> "$GITHUB_OUTPUT"; fi
+      - name: Set up Python
+        if: steps.ready.outputs.skip != 'true'
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install local TTS and browser tools
+        if: steps.ready.outputs.skip != 'true'
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install torch==2.6.0+cpu torchaudio==2.6.0+cpu --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install 'numpy<=1.26.4' 'soundfile>=0.12' 'silma-tts==1.0.5'
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+      - name: Generate the chapter-aligned narration locally
+        if: steps.ready.outputs.skip != 'true'
+        run: python audio-preview/generate_narration.py
+      - name: Record actual annex interactions
+        if: steps.ready.outputs.skip != 'true'
+        run: node audio-preview/record_annex_tour.mjs
+      - name: Build independent narrated videos and verify the assets
+        if: steps.ready.outputs.skip != 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          OFFSET=$(python -c "import json; print(json.load(open('audio-preview/generated/annex-recording-offset.json'))['seconds'])")
+          ffmpeg -y -ss "$OFFSET" -i audio-preview/generated/annex-guided.webm -i audio-preview/generated/annex-narration.wav \
+            -map 0:v:0 -map 1:a:0 -c:v libx264 -preset medium -crf 21 -pix_fmt yuv420p -c:a aac -b:a 160k \
+            -metadata:s:a:0 title='تعليق عربي مولّد آليًا' -disposition:a:0 default audio-preview/annex-narrated-preview.mp4
+          ffmpeg -y -i development/tour/development-tour.mp4 -i audio-preview/generated/development-narration.wav \
+            -map 0:v:0 -map 1:a:0 -map 0:a:0 -c:v copy -c:a:0 aac -b:a:0 160k -c:a:1 copy \
+            -metadata:s:a:0 title='تعليق عربي مولّد آليًا' -metadata:s:a:1 title='الصوت الأصلي' -disposition:a:0 default -disposition:a:1 0 \
+            audio-preview/development-narrated-preview.mp4
+          ffmpeg -y -i references/explorer-tour.mp4 -i audio-preview/generated/explorer-narration.wav \
+            -map 0:v:0 -map 1:a:0 -map 0:a:0 -c:v copy -c:a:0 aac -b:a:0 160k -c:a:1 copy \
+            -metadata:s:a:0 title='تعليق عربي مولّد آليًا' -metadata:s:a:1 title='الصوت الأصلي' -disposition:a:0 default -disposition:a:1 0 \
+            audio-preview/explorer-narrated-preview.mp4
+          python - <<'PY'
+          import json, pathlib, subprocess
+          timing=json.loads(pathlib.Path('audio-preview/generated/timings.json').read_text())['tours']
+          files={'annex':'audio-preview/annex-narrated-preview.mp4','development':'audio-preview/development-narrated-preview.mp4','explorer':'audio-preview/explorer-narrated-preview.mp4'}
+          for name,path in files.items():
+              info=json.loads(subprocess.check_output(['ffprobe','-v','error','-show_streams','-show_format','-of','json',path]))
+              videos=[s for s in info['streams'] if s['codec_type']=='video']; audios=[s for s in info['streams'] if s['codec_type']=='audio']
+              assert len(videos)==1 and len(audios)>0, (name, len(videos), len(audios))
+              assert float(info['format']['duration']) >= timing[name]['duration']-1.0, (name, info['format']['duration'], timing[name]['duration'])
+              assert float(info['format']['duration']) <= (120 if name=='annex' else 161), (name,info['format']['duration'])
+              print(name, 'duration', info['format']['duration'], 'video', videos[0]['codec_name'], 'audio tracks', len(audios))
+          for name,rows in timing.items():
+              assert len(rows['segments']) == {'annex':7,'development':9,'explorer':9}[name]
+              for a,b in zip(rows['segments'],rows['segments'][1:]): assert a['end'] <= b['start']+0.01
+              if name != 'annex':
+                  for a,b in zip(rows['segments'],rows['segments'][1:]): assert b['start']-a['end'] <= 2.3, (name,a,b)
+          def stream_hash(path, spec):
+              return subprocess.check_output(['ffmpeg','-v','error','-i',path,'-map',spec,'-f','hash','-hash','sha256','-'],stderr=subprocess.STDOUT).decode().strip()
+          for name,original,preview in [('development','development/tour/development-tour.mp4',files['development']),('explorer','references/explorer-tour.mp4',files['explorer'])]:
+              assert stream_hash(original,'0:v:0') == stream_hash(preview,'0:v:0'), name+' video stream changed'
+              assert stream_hash(original,'0:a:0') == stream_hash(preview,'0:a:1'), name+' original audio stream changed'
+              assert len([s for s in json.loads(subprocess.check_output(['ffprobe','-v','error','-show_streams','-of','json',preview]))['streams'] if s['codec_type']=='audio']) == 2
+          assert len([s for s in json.loads(subprocess.check_output(['ffprobe','-v','error','-show_streams','-of','json',files['annex']]))['streams'] if s['codec_type']=='audio']) == 1
+          PY
+          sha256sum audio-preview/*-narrated-preview.mp4 > audio-preview/generated/preview-sha256.txt
+          printf 'Ready after recorded UI interaction and chapter-aligned SILMA narration.\n' > audio-preview/.guided-assets-ready
+      - name: Publish generated assets to this review branch
+        if: steps.ready.outputs.skip != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ github.event.pull_request.head.ref }}
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add audio-preview/annex-narrated-preview.mp4 audio-preview/development-narrated-preview.mp4 audio-preview/explorer-narrated-preview.mp4 audio-preview/.guided-assets-ready audio-preview/generated/preview-sha256.txt
+          git commit -m 'Build full guided narration previews'
+          git push origin "HEAD:refs/heads/$BRANCH"
