@@ -5,6 +5,7 @@ on:
     types: [opened, synchronize, reopened]
     paths:
       - 'index.html'
+      - 'assets/site/document-nav.js'
       - 'audio-preview/index.html'
       - 'audio-preview/document-tour-narration.json'
       - 'audio-preview/generate_document_tour.py'
@@ -55,7 +56,7 @@ jobs:
       - name: Skip a completed source revision
         id: ready
         run: |
-          SOURCE_FILES=(index.html audio-preview/index.html audio-preview/document-tour-narration.json audio-preview/generate_document_tour.py audio-preview/mix_document_tour.py audio-preview/record_document_tour.mjs audio-preview/verify_document_tour.mjs .github/workflows/document-guided-tour.yml)
+          SOURCE_FILES=(index.html assets/site/document-nav.js audio-preview/index.html audio-preview/document-tour-narration.json audio-preview/generate_document_tour.py audio-preview/mix_document_tour.py audio-preview/record_document_tour.mjs audio-preview/verify_document_tour.mjs .github/workflows/document-guided-tour.yml)
           EXPECTED=$(sha256sum "${SOURCE_FILES[@]}" | sha256sum | cut -d' ' -f1)
           SAVED=$(sed -n 's/^source-sha256=//p' audio-preview/.document-tour-ready 2>/dev/null || true)
           if test -n "$SAVED" && test "$SAVED" = "$EXPECTED"; then echo "skip=true" >> "$GITHUB_OUTPUT"; else echo "skip=false" >> "$GITHUB_OUTPUT"; fi
@@ -164,7 +165,7 @@ jobs:
         if: steps.ready.outputs.skip != 'true'
         run: |
           git diff --check
-          SOURCE_FILES=(index.html audio-preview/index.html audio-preview/document-tour-narration.json audio-preview/generate_document_tour.py audio-preview/mix_document_tour.py audio-preview/record_document_tour.mjs audio-preview/verify_document_tour.mjs .github/workflows/document-guided-tour.yml)
+          SOURCE_FILES=(index.html assets/site/document-nav.js audio-preview/index.html audio-preview/document-tour-narration.json audio-preview/generate_document_tour.py audio-preview/mix_document_tour.py audio-preview/record_document_tour.mjs audio-preview/verify_document_tour.mjs .github/workflows/document-guided-tour.yml)
           SOURCE_SHA=$(sha256sum "${SOURCE_FILES[@]}" | sha256sum | cut -d' ' -f1)
           printf 'source-sha256=%s\nRecorded from official Pages; natural-speed SILMA; desktop/mobile checks passed.\n' "$SOURCE_SHA" > audio-preview/.document-tour-ready
       - name: Publish only the verified deliverable to this review branch
