@@ -55,7 +55,7 @@
   });
   panel.addEventListener('click',function(e){
    var it=e.target.closest('.dt-it');if(!it)return;
-   if(it.id==='tp-tour'){tourFromMenu=true;if(tour&&!tour.hidden){var n=document.getElementById('tour-next');if(n)n.focus({preventScroll:true});}}
+   if(it.id==='tp-tour'){tourFromMenu=true;if(tour&&!tour.hidden){var n=document.getElementById('tour-next');if(n)n.focus({preventScroll:true});}else if(tour&&typeof window.openTour==='function'){window.openTour();}}
    set(false,it.tagName==='A');
   });
   document.addEventListener('keydown',function(e){if(e.key==='Escape'&&isOpen()){e.preventDefault();set(false,true);}});
