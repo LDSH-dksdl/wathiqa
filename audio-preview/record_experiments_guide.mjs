@@ -88,7 +88,11 @@ async function perform(name) {
     case 'intro3-g0': await click('#welcome [data-t="3"]'); await hover('#welcome .wsb[data-go="0"]'); break;
     case 'intro3-g4': await hover('#welcome .wsb[data-go="4"]'); break;
     case 'intro3-g8': await hover('#welcome .wsb[data-go="8"]'); break;
-    case 'start-map': await click('#wskip'); await page.locator('#welcome').waitFor({ state: 'hidden' }); break;
+    case 'start-map':
+      await click('#welcome [data-t="1"]');
+      await click('#wskip');
+      await page.locator('#welcome').waitFor({ state: 'hidden' });
+      break;
     case 'start-next': await next(); break;
     case 'start-tools': await hover('#stepper'); await hover('#rungs'); await hover('#dots'); break;
     case 'start-guide': await click('#gq'); await hover('#gdef'); break;
