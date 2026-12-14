@@ -39,6 +39,32 @@
 
 /* أدوات الوثيقة: قائمة الشريط العلوي. إفصاح بسيط (زر + لوحة) لا role=menu: Tab بين العناصر، Escape يغلق ويعيد التركيز، والنقر خارجها يغلقها. */
 (function(){
+ function showIntro(){
+  if(!document.getElementById('pages')||document.getElementById('document-tour-auto'))return;
+  var dialog=document.createElement('dialog');
+  dialog.id='document-tour-auto';
+  dialog.className='document-tour-auto';
+  dialog.setAttribute('aria-labelledby','document-tour-auto-title');
+  dialog.setAttribute('aria-describedby','document-tour-auto-description');
+  dialog.setAttribute('dir','rtl');
+  var card=document.createElement('div');card.className='document-tour-auto-card';
+  var top=document.createElement('div');top.className='document-tour-auto-top';
+  var label=document.createElement('span');label.textContent='الوثيقة الجامعة · جولة تعريفية';
+  var skip=document.createElement('button');skip.type='button';skip.className='document-tour-auto-skip';skip.textContent='تجاوز الشرح ←';skip.setAttribute('autofocus','');
+  top.append(label,skip);
+  var title=document.createElement('h2');title.id='document-tour-auto-title';title.textContent='أهلًا بك في الوثيقة الجامعة';
+  var description=document.createElement('p');description.id='document-tour-auto-description';description.textContent='شرح مرئي قصير للواجهة، والمساعد، والاستكشاف والمراجع.';
+  var video=document.createElement('video');video.className='document-tour-auto-video';video.controls=true;video.playsInline=true;video.preload='metadata';video.setAttribute('aria-label','الجولة التعريفية بالوثيقة الجامعة');
+  var source=document.createElement('source');source.src=new URL('audio-preview/document-tour-narrated-preview.mp4',document.baseURI).href;source.type='video/mp4';
+  video.appendChild(source);
+  video.appendChild(document.createTextNode('المتصفح لا يدعم تشغيل الفيديو.'));
+  card.append(top,title,description,video);dialog.appendChild(card);document.body.appendChild(dialog);
+  function close(){if(typeof dialog.close==='function'&&dialog.open)dialog.close();else dialog.removeAttribute('open');video.pause();}
+  skip.addEventListener('click',close);
+  dialog.addEventListener('click',function(e){if(e.target===dialog)close();});
+  dialog.addEventListener('close',function(){video.pause();});
+  if(typeof dialog.showModal==='function')dialog.showModal();else dialog.setAttribute('open','');
+ }
  function init(){
   var legacy=document.getElementById('tour');if(legacy)legacy.remove();
   window.openTour=function(){};
@@ -66,6 +92,7 @@
   document.addEventListener('keydown',function(e){if(e.key==='Escape'&&isOpen()){e.preventDefault();set(false,true);}});
   document.addEventListener('click',function(e){if(isOpen()&&!wrap.contains(e.target))set(false,false);});
   wrap.addEventListener('focusout',function(e){if(isOpen()&&e.relatedTarget&&!wrap.contains(e.relatedTarget))set(false,false);});
+  showIntro();
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();
