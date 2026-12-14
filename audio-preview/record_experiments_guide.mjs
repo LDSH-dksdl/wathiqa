@@ -41,7 +41,6 @@ await page.addInitScript(() => {
 await page.goto(site, { waitUntil: 'domcontentloaded' });
 await page.locator('#map').waitFor({ state: 'visible' });
 await page.locator('#welcome').waitFor({ state: 'visible' });
-if (await page.locator('#snd').getAttribute('aria-pressed') === 'true') await page.locator('#snd').click();
 await page.locator('#wskip').click();
 await page.locator('#welcome').waitFor({ state: 'hidden' });
 await page.evaluate(async () => { if (document.fonts?.ready) await document.fonts.ready; });
