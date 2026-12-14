@@ -41,6 +41,12 @@ await page.addInitScript(() => {
 await page.goto(site, { waitUntil: 'domcontentloaded' });
 await page.locator('#app').waitFor({ state: 'visible' });
 await page.locator('#tour').waitFor({ state: 'detached' });
+const intro = page.locator('#document-tour-auto');
+await intro.waitFor({ state: 'visible' });
+const introSource = await intro.locator('video source').getAttribute('src');
+if (!introSource || !introSource.endsWith('/audio-preview/document-tour-narrated-preview.mp4')) throw new Error('The automatic introduction did not load the narrated video.');
+await intro.locator('.document-tour-auto-skip').click();
+await intro.waitFor({ state: 'hidden' });
 await page.locator('#tp-ask').waitFor({ state: 'visible' });
 await page.evaluate(async () => { if (document.fonts?.ready) await document.fonts.ready; });
 await page.waitForTimeout(500);
