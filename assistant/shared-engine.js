@@ -248,7 +248,7 @@ function ask(text,viaVoice){
   busy=true;send.disabled=true;q.value='';q.style.height='auto';
   var ub=document.createElement('div');ub.className='ai-m ai-u';ub.textContent=text;body.appendChild(ub);
   var ab=bubble('ai-a','<span class="ai-dots"><span></span><span></span><span></span></span>');
-  var msgs=hist.slice(-5).concat([{role:'user',content:text}]);
+  var msgs=hist.slice(-11).concat([{role:'user',content:text}]);
   var acc='',id=curId,rev=revision,question=++questionGeneration;
   pendingNodes={user:ub,answer:ab};ctl=new AbortController();var signal=ctl.signal;
   var run=Promise.resolve().then(function(){
@@ -257,7 +257,7 @@ function ask(text,viaVoice){
       acc='نعم، أسمعك بوضوح. تفضّل، اسألني عن الوثيقة.';
       return null;
     }
-    var remaining=4000;
+    var remaining=4500;
     msgs=msgs.slice().reverse().map(function(m){
       var content=m.content.slice(0,Math.min(2500,remaining));
       remaining-=content.length;return {role:m.role,content};
@@ -265,6 +265,11 @@ function ask(text,viaVoice){
     return post(msgs,signal);
   }).then(function(r){if(!r)return;
     if(!r.ok||!r.body){return r.json().catch(function(){return {}}).then(function(j){throw Object.assign({},j||{},{retryAfter:r.headers.get('Retry-After')})})}
+    var quotaRemaining=r.headers.get('X-WQ-Quota-Remaining'),quotaReset=r.headers.get('X-WQ-Quota-Reset');
+    if(quotaRemaining!==null&&quotaReset){
+      var resetLabel=quotaResetLabel(Number(quotaReset));
+      status('بقي لك '+quotaRemaining+' من 12 سؤالًا اليوم؛ تتجدد الحصة '+(resetLabel?'الساعة '+resetLabel:'عند منتصف الليل UTC')+'.');
+    }
     if(!/^text\/event-stream(?:;|$)/i.test(r.headers.get('Content-Type')||''))throw {error:'incomplete_model'};
     var rd=r.body.getReader(),dec=new TextDecoder('utf-8'),buf='',doneMarker=false;
     function pump(){return rd.read().then(function(x){
@@ -301,14 +306,15 @@ function ask(text,viaVoice){
   }).catch(function(j){
     if(question!==questionGeneration||!verified||signal.aborted||j&&j.name==='AbortError')return;
     var m='تعذّر الاتصال بالمساعد الآن. حاول بعد قليل.';
-    if(j&&j.error==='cap'){m='بلغتَ حدّ الأسئلة لهذا اليوم. البحث في المصادر متاح دون رمز.'}
+    if(j&&j.error==='cap'){m='انتهت حصتك اليومية ('+(j.limit||12)+' سؤالًا). تتجدد '+(quotaResetLabel(j.resetAt)?'الساعة '+quotaResetLabel(j.resetAt):'عند منتصف الليل UTC')+'.';}
     else if(j&&j.error==='rate'){m='طلبات كثيرة. انتظر قبل إعادة المحاولة يدويًا.'}
-    else if(j&&j.error==='global_cap'){m='بلغ المساعد الحدّ اليومي المشترك. البحث في المصادر متاح دون رمز.'}
+    else if(j&&j.error==='global_cap'){m='اكتملت الحصة اليومية المشتركة للمساعد. تتجدد '+(quotaResetLabel(j.resetAt)?'الساعة '+quotaResetLabel(j.resetAt):'عند منتصف الليل UTC')+'.';}
     else if(j&&j.error==='store'){m='تعذّر التحقق من حد الاستخدام أو التخزين؛ لم يُشغّل الذكاء الاصطناعي. حاول لاحقًا.'}
     else if(j&&j.error==='off'){m='المساعد متوقف مؤقتًا. يمكنك البحث في المصادر.'}
     else if(j&&j.error==='upgrade'){m='هذه النسخة قديمة. حدّث الصفحة ثم حاول مجددًا.'}
     else if(j&&j.error==='size'){m='السؤال أو المقاطع أطول من الحد المتاح. جرّب سؤالًا أقصر.'}
-    else if(j&&j.error==='busy'){m='المساعد غير متاح الآن، وقد تكون الحصة اليومية قد انتهت. البحث في المصادر متاح.'}
+    else if(j&&j.error==='provider_quota'){m='استُنفدت الحصة المجانية اليومية لمزوّد الذكاء الاصطناعي. تتجدد '+(quotaResetLabel(j.resetAt)?'الساعة '+quotaResetLabel(j.resetAt):'عند منتصف الليل UTC')+'.';}
+    else if(j&&j.error==='busy'){m='المساعد غير متاح الآن. جرّب لاحقًا أو ابحث في المصادر.'}
     else if(j&&j.error==='empty_model'){m='لم يُرجع النموذج جوابًا نصيًا. يمكنك البحث في المصادر دون استهلاك محاولة جديدة.'}
     else if(j&&j.error==='incomplete_model'){m='توقفت الإجابة قبل اكتمالها؛ لم تُعرض. يمكنك البحث في المصادر.'}
     else if(j&&j.error==='source'){m='تعذّر التحقق من المصدر؛ لم تُولّد إجابة.'}
@@ -340,6 +346,10 @@ function voiceUI(){
   q.placeholder=listening?'أصغي إليك… تكلّم الآن':'اكتب سؤالك أو تكلّم';
 }
 function status(t){wt.textContent=t}
+function quotaResetLabel(value){
+  var d=typeof value==='number'?new Date(value*1000):new Date(value);
+  return Number.isNaN(d.getTime())?'':d.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
+}
 function initVoice(){
   if(window.speechSynthesis&&window.speechSynthesis.getVoices)window.speechSynthesis.getVoices();
   voiceUI();
