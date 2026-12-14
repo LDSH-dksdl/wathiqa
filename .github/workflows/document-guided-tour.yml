@@ -1,0 +1,147 @@
+name: Build and verify live document guide
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    paths:
+      - 'index.html'
+      - 'audio-preview/index.html'
+      - 'audio-preview/document-tour-narration.json'
+      - 'audio-preview/generate_document_tour.py'
+      - 'audio-preview/record_document_tour.mjs'
+      - 'audio-preview/mix_document_tour.py'
+      - 'audio-preview/verify_document_tour.mjs'
+      - '.github/workflows/document-guided-tour.yml'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: document-guide-${{ github.event.pull_request.number }}
+  cancel-in-progress: false
+
+jobs:
+  record-and-verify:
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.ref }}
+          fetch-depth: 0
+      - name: Skip a completed branch build
+        id: ready
+        run: |
+          if test -f audio-preview/.document-tour-ready; then echo "skip=true" >> "$GITHUB_OUTPUT"; else echo "skip=false" >> "$GITHUB_OUTPUT"; fi
+      - name: Add the preview link inside the existing document tour
+        if: steps.ready.outputs.skip != 'true'
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          path=Path('index.html')
+          html=path.read_text(encoding='utf-8')
+          old="'<b>شرح الوثيقة:</b> هذه الجولة القصيرة، تعيد فتحها متى شئت.'"
+          new="'<b>شرح الوثيقة:</b> هذه الجولة القصيرة، تعيد فتحها متى شئت. <a href=\"audio-preview/#document-tour\">شاهد الجولة المرئية بالصوت</a>.'"
+          if 'audio-preview/#document-tour' in html:
+              raise SystemExit('The tour preview link was already integrated; inspect the branch before rebuilding.')
+          if html.count(old)!=1:
+              raise SystemExit(f'Expected the existing شرح الوثيقة entry exactly once; found {html.count(old)}')
+          path.write_text(html.replace(old,new),encoding='utf-8')
+          PY
+      - name: Set up Python and Node
+        if: steps.ready.outputs.skip != 'true'
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install local TTS and browser tools
+        if: steps.ready.outputs.skip != 'true'
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes ffmpeg
+          python -m pip install --upgrade pip
+          python -m pip install torch==2.6.0+cpu torchaudio==2.6.0+cpu torchvision==0.21.0+cpu --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install 'numpy<=1.26.4' 'soundfile>=0.12' 'silma-tts==1.0.5'
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+      - name: Download the official commercial reference sample
+        if: steps.ready.outputs.skip != 'true'
+        run: |
+          mkdir -p audio-preview/generated/reference
+          curl --fail --silent --show-error --location --retry 3 \
+            https://raw.githubusercontent.com/SILMA-AI/silma-tts/main/src/silma_tts/infer/ref_audio_samples/silma-ref-voice-commercial.wav \
+            --output audio-preview/generated/reference/silma-ref-voice-commercial.wav
+          test "$(git hash-object audio-preview/generated/reference/silma-ref-voice-commercial.wav)" = '6a61f9aee76744c5ffca46d377eb13cabafedecf'
+      - name: Restore successful narration clips
+        if: steps.ready.outputs.skip != 'true'
+        uses: actions/cache/restore@v4
+        with:
+          path: audio-preview/generated/document-part-*
+          key: document-guide-segments-${{ github.event.pull_request.head.ref }}-${{ github.run_id }}
+          restore-keys: document-guide-segments-${{ github.event.pull_request.head.ref }}-
+      - name: Generate the natural-speed Arabic narration locally
+        id: narration
+        if: steps.ready.outputs.skip != 'true'
+        continue-on-error: true
+        run: python audio-preview/generate_document_tour.py
+      - name: Save successful narration clips
+        if: always() && steps.ready.outputs.skip != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: audio-preview/generated/document-part-*
+          key: document-guide-segments-${{ github.event.pull_request.head.ref }}-${{ github.run_id }}
+      - name: Stop if narration generation failed
+        if: steps.narration.outcome == 'failure'
+        run: exit 1
+      - name: Record actual interactions on the official Pages site
+        if: steps.ready.outputs.skip != 'true'
+        run: node audio-preview/record_document_tour.mjs
+      - name: Mix narration, mux the live recording, and verify timings
+        if: steps.ready.outputs.skip != 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          python audio-preview/mix_document_tour.py
+          OFFSET=$(python -c "import json; print(json.load(open('audio-preview/generated/document-tour-timing.json'))['recording_epoch_to_start_seconds'])")
+          ffmpeg -y -ss "$OFFSET" -i audio-preview/generated/document-tour-live.webm -i audio-preview/document-tour-narration.wav \
+            -map 0:v:0 -map 1:a:0 -c:v libx264 -preset medium -crf 21 -pix_fmt yuv420p -c:a aac -b:a 160k \
+            -metadata:s:a:0 title='تعليق عربي مولّد آليًا باستخدام SILMA' -disposition:a:0 default -movflags +faststart \
+            audio-preview/document-tour-narrated-preview.mp4
+          python - <<'PY'
+          import json, pathlib, subprocess
+          from soundfile import info
+          p='audio-preview/document-tour-narrated-preview.mp4'
+          meta=json.loads(pathlib.Path('audio-preview/generated/document-tour-timing.json').read_text())
+          probe=json.loads(subprocess.check_output(['ffprobe','-v','error','-show_streams','-show_format','-of','json',p]))
+          videos=[s for s in probe['streams'] if s['codec_type']=='video']
+          audios=[s for s in probe['streams'] if s['codec_type']=='audio']
+          duration=float(probe['format']['duration'])
+          assert len(videos)==1 and len(audios)==1, (len(videos),len(audios))
+          assert videos[0]['codec_name']=='h264' and audios[0]['codec_name']=='aac'
+          assert duration >= meta['duration']-0.25, (duration,meta['duration'])
+          assert duration <= 600, duration
+          assert audios[0].get('tags',{}).get('title')=='تعليق عربي مولّد آليًا باستخدام SILMA'
+          assert info('audio-preview/document-tour-narration.wav').samplerate==24000
+          print(f"Live guide verified: {duration:.2f}s video, {len(meta['segments'])} spoken scenes, H.264 + AAC.")
+          PY
+          cp audio-preview/generated/document-tour-timing.json audio-preview/document-tour-timing.json
+          sha256sum audio-preview/document-tour-narrated-preview.mp4 audio-preview/document-tour-narration.wav audio-preview/document-tour-timing.json > audio-preview/generated/document-tour-sha256.txt
+          cp audio-preview/generated/document-tour-sha256.txt audio-preview/document-tour-sha256.txt
+      - name: Verify the existing entry and responsive page at desktop and mobile sizes
+        if: steps.ready.outputs.skip != 'true'
+        run: node audio-preview/verify_document_tour.mjs
+      - name: Check changed files and mark completed deliverable
+        if: steps.ready.outputs.skip != 'true'
+        run: |
+          git diff --check
+          printf 'Recorded from the official Pages site; natural-speed SILMA speech; desktop/mobile route and media checks passed.\n' > audio-preview/.document-tour-ready
+      - name: Publish only the verified deliverable to this review branch
+        if: steps.ready.outputs.skip != 'true'
+        env:
+          BRANCH: ${{ github.event.pull_request.head.ref }}
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add index.html audio-preview/index.html audio-preview/README.md audio-preview/document-tour-narrated-preview.mp4 audio-preview/document-tour-narration.wav audio-preview/document-tour-timing.json audio-preview/document-tour-sha256.txt audio-preview/.document-tour-ready
+          git commit -m 'Build live narrated document guide'
+          git push origin "HEAD:refs/heads/$BRANCH"
