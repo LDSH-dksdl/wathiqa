@@ -24,10 +24,18 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.ref }}
           fetch-depth: 0
-      - name: Skip a completed branch build
+      - name: Skip a completed branch build unless narration text changed
         id: ready
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
-          if test -f audio-preview/.guided-assets-ready; then echo "skip=true" >> "$GITHUB_OUTPUT"; else echo "skip=false" >> "$GITHUB_OUTPUT"; fi
+          if test -f audio-preview/.guided-assets-ready \
+            && git diff --quiet "$BASE_SHA...$HEAD_SHA" -- audio-preview/tour-narration.json; then
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
       - name: Set up Python
         if: steps.ready.outputs.skip != 'true'
         uses: actions/setup-python@v5
