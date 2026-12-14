@@ -40,6 +40,8 @@
 /* أدوات الوثيقة: قائمة الشريط العلوي. إفصاح بسيط (زر + لوحة) لا role=menu: Tab بين العناصر، Escape يغلق ويعيد التركيز، والنقر خارجها يغلقها. */
 (function(){
  function showIntro(){
+  var incomingHash=window.location.hash.slice(1);
+  if(incomingHash&&incomingHash!=='full')return;
   if(!document.getElementById('pages')||document.getElementById('document-tour-auto'))return;
   var dialog=document.createElement('dialog');
   dialog.id='document-tour-auto';
