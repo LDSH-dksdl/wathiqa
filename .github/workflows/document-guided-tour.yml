@@ -36,14 +36,21 @@ jobs:
           from pathlib import Path
           path=Path('index.html')
           html=path.read_text(encoding='utf-8')
-          old="'<b>شرح الوثيقة:</b> هذه الجولة القصيرة، تعيد فتحها متى شئت.'"
-          new="'<b>شرح الوثيقة:</b> هذه الجولة القصيرة، تعيد فتحها متى شئت. <a href=\"audio-preview/#document-tour\">شاهد الجولة المرئية بالصوت</a>.'"
-          if 'audio-preview/#document-tour' in html:
-              print('The preview link is already present in the existing tour.')
-          elif html.count(old)!=1:
-              raise SystemExit(f'Expected the existing شرح الوثيقة entry exactly once; found {html.count(old)}')
+          link_old="'<b>شرح الوثيقة:</b> هذه الجولة القصيرة، تعيد فتحها متى شئت.'"
+          link_new="'<b>شرح الوثيقة:</b> هذه الجولة القصيرة، تعيد فتحها متى شئت. <a href=\"audio-preview/#document-tour\">شاهد الجولة المرئية بالصوت</a>.'"
+          status_old="'<b>اسأل المساعد:</b> زر منفصل في أسفل الشاشة، يجيب عن أسئلتك من نص الوثيقة، ويذكر رقم الصفحة. يحتاج رمز دعوة.'"
+          status_new="'<b>اسأل المساعد:</b> يوضّح المدخل حالة المساعد في النسخة العامة. وهو غير مفعّل للزوار حاليًا؛ لا ترسل سؤالًا أو بيانات شخصية.'"
+          if 'audio-preview/#document-tour' not in html:
+              if html.count(link_old)!=1:
+                  raise SystemExit(f'Expected the existing شرح الوثيقة entry exactly once; found {html.count(link_old)}')
+              html=html.replace(link_old,link_new)
           else:
-              path.write_text(html.replace(old,new),encoding='utf-8')
+              print('The preview link is already present in the existing tour.')
+          if status_new not in html:
+              if html.count(status_old)!=1:
+                  raise SystemExit(f'Expected the existing assistant status entry exactly once; found {html.count(status_old)}')
+              html=html.replace(status_old,status_new)
+          path.write_text(html,encoding='utf-8')
           PY
       - name: Skip a completed source revision
         id: ready
