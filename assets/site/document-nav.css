@@ -176,6 +176,7 @@ html[data-gdnav] .sx-bar,html[data-gdnav] .sx-band{display:none!important}
 #app .vw-bar .dt-panel[hidden]{display:none!important}
 #app .vw-bar .dt-panel::before{content:"";position:absolute;top:0;inset-inline:18px;height:2px;border-radius:2px;background:linear-gradient(90deg,transparent,#e6b84a,#fff3cc,#e6b84a,transparent);opacity:.9;pointer-events:none}
 #app .vw-bar .dt-panel>*{position:relative}
+#tour{display:none!important}
 #app .vw-bar .dt-it{appearance:none;display:flex;align-items:center;gap:12px;width:100%;box-sizing:border-box;min-height:56px;padding:8px 10px;margin:0;border:0;border-radius:9px;background:transparent;color:#fff;font:inherit;font-family:inherit;text-align:right;text-decoration:none;cursor:pointer}
 #app .vw-bar .dt-it+.dt-it{margin-top:2px}
 #app .vw-bar .dt-it:hover{background:rgba(255,255,255,.15)}

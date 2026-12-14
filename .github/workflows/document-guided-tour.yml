@@ -6,6 +6,7 @@ on:
     paths:
       - 'index.html'
       - 'assets/site/document-nav.js'
+      - 'assets/site/document-nav.css'
       - 'audio-preview/index.html'
       - 'audio-preview/document-tour-narration.json'
       - 'audio-preview/generate_document_tour.py'
@@ -31,32 +32,35 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.ref }}
           fetch-depth: 0
-      - name: Add the preview link inside the existing document tour
+      - name: Verify the existing entry opens the short video directly
         run: |
           python - <<'PY'
           from pathlib import Path
-          path=Path('index.html')
-          html=path.read_text(encoding='utf-8')
-          link_old="'<b>شرح الوثيقة:</b> هذه الجولة القصيرة، تعيد فتحها متى شئت.'"
-          link_new="'<b>شرح الوثيقة:</b> هذه الجولة القصيرة، تعيد فتحها متى شئت. <a href=\"audio-preview/#document-tour\">شاهد الجولة المرئية بالصوت</a>.'"
-          status_old="'<b>اسأل المساعد:</b> زر منفصل في أسفل الشاشة، يجيب عن أسئلتك من نص الوثيقة، ويذكر رقم الصفحة. يحتاج رمز دعوة.'"
-          status_new="'<b>اسأل المساعد:</b> يعرض المدخل الحالة والخيارات المتاحة في هذه النسخة. راجع الخصوصية قبل إرسال أي سؤال.'"
-          if 'audio-preview/#document-tour' not in html:
-              if html.count(link_old)!=1:
-                  raise SystemExit(f'Expected the existing شرح الوثيقة entry exactly once; found {html.count(link_old)}')
-              html=html.replace(link_old,link_new)
-          else:
-              print('The preview link is already present in the existing tour.')
-          if status_new not in html:
-              if html.count(status_old)!=1:
-                  raise SystemExit(f'Expected the existing assistant status entry exactly once; found {html.count(status_old)}')
-              html=html.replace(status_old,status_new)
-          path.write_text(html,encoding='utf-8')
+          nav=Path('assets/site/document-nav.js').read_text(encoding='utf-8')
+          css=Path('assets/site/document-nav.css').read_text(encoding='utf-8')
+          if 'audio-preview/document-tour-narrated-preview.mp4' not in nav:
+              raise SystemExit('The existing شرح الوثيقة control is not wired to the MP4.')
+          if "window.openTour=function(){}" not in nav or "legacy.remove()" not in nav or '#tour{display:none!important}' not in css:
+              raise SystemExit('The old tabbed guide is not fully removed from the live experience.')
+          PY
+      - name: Refresh navigation asset cache identifiers
+        run: |
+          python - <<'PY'
+          import hashlib, re
+          from pathlib import Path
+          html_path = Path('index.html')
+          html = html_path.read_text(encoding='utf-8')
+          for asset in ('assets/site/document-nav.js', 'assets/site/document-nav.css'):
+              digest = hashlib.sha256(Path(asset).read_bytes()).hexdigest()[:16]
+              html, count = re.subn(re.escape(asset) + r'\?v=[^" ]+', lambda _: f'{asset}?v={digest}', html)
+              if count != 1:
+                  raise SystemExit(f'Expected exactly one cache-busted link for {asset}; found {count}.')
+          html_path.write_text(html, encoding='utf-8')
           PY
       - name: Skip a completed source revision
         id: ready
         run: |
-          SOURCE_FILES=(index.html assets/site/document-nav.js audio-preview/index.html audio-preview/document-tour-narration.json audio-preview/generate_document_tour.py audio-preview/mix_document_tour.py audio-preview/record_document_tour.mjs audio-preview/verify_document_tour.mjs .github/workflows/document-guided-tour.yml)
+          SOURCE_FILES=(index.html assets/site/document-nav.js assets/site/document-nav.css audio-preview/index.html audio-preview/document-tour-narration.json audio-preview/generate_document_tour.py audio-preview/mix_document_tour.py audio-preview/record_document_tour.mjs audio-preview/verify_document_tour.mjs .github/workflows/document-guided-tour.yml)
           EXPECTED=$(sha256sum "${SOURCE_FILES[@]}" | sha256sum | cut -d' ' -f1)
           SAVED=$(sed -n 's/^source-sha256=//p' audio-preview/.document-tour-ready 2>/dev/null || true)
           if test -n "$SAVED" && test "$SAVED" = "$EXPECTED"; then echo "skip=true" >> "$GITHUB_OUTPUT"; else echo "skip=false" >> "$GITHUB_OUTPUT"; fi
@@ -112,7 +116,7 @@ jobs:
           path: |
             audio-preview/generated/document-tour-live.webm
             audio-preview/generated/document-tour-timing.json
-          key: document-guide-live-${{ github.event.pull_request.base.sha }}-${{ hashFiles('audio-preview/record_document_tour.mjs', 'audio-preview/document-tour-narration.json') }}
+          key: document-guide-live-${{ github.event.pull_request.base.sha }}-${{ hashFiles('index.html', 'assets/site/document-nav.js', 'assets/site/document-nav.css', 'audio-preview/record_document_tour.mjs', 'audio-preview/document-tour-narration.json') }}
       - name: Record actual interactions on the official Pages site
         if: steps.ready.outputs.skip != 'true' && steps.live_recording.outputs.cache-hit != 'true'
         run: node audio-preview/record_document_tour.mjs
@@ -123,7 +127,7 @@ jobs:
           path: |
             audio-preview/generated/document-tour-live.webm
             audio-preview/generated/document-tour-timing.json
-          key: document-guide-live-${{ github.event.pull_request.base.sha }}-${{ hashFiles('audio-preview/record_document_tour.mjs', 'audio-preview/document-tour-narration.json') }}
+          key: document-guide-live-${{ github.event.pull_request.base.sha }}-${{ hashFiles('index.html', 'assets/site/document-nav.js', 'assets/site/document-nav.css', 'audio-preview/record_document_tour.mjs', 'audio-preview/document-tour-narration.json') }}
       - name: Mix narration, mux the live recording, and verify timings
         if: steps.ready.outputs.skip != 'true'
         shell: bash
@@ -147,13 +151,15 @@ jobs:
           duration=float(probe['format']['duration'])
           assert len(videos)==1 and len(audios)==1, (len(videos),len(audios))
           assert videos[0]['codec_name']=='h264' and audios[0]['codec_name']=='aac'
+          assert len(meta['segments'])==5, len(meta['segments'])
           assert duration >= meta['duration']-0.25, (duration,meta['duration'])
-          assert duration <= 600, duration
+          assert meta['duration'] <= 54.5, meta['duration']
+          assert duration <= 55, duration
           expected_title='تعليق عربي مولّد آليًا باستخدام SILMA'
           tag_sets=[{str(k).lower():v for k,v in obj.get('tags',{}).items()} for obj in (audios[0],probe['format'])]
           assert any(tags.get('title')==expected_title for tags in tag_sets), tag_sets
           assert info('audio-preview/document-tour-narration.wav').samplerate==24000
-          print(f"Live guide verified: {duration:.2f}s video, {len(meta['segments'])} spoken scenes, H.264 + AAC.")
+          print(f"Home-only guide verified: {duration:.2f}s video, five spoken scenes, H.264 + AAC.")
           PY
           cp audio-preview/generated/document-tour-timing.json audio-preview/document-tour-timing.json
           sha256sum audio-preview/document-tour-narrated-preview.mp4 audio-preview/document-tour-narration.wav audio-preview/document-tour-timing.json > audio-preview/generated/document-tour-sha256.txt
@@ -165,7 +171,7 @@ jobs:
         if: steps.ready.outputs.skip != 'true'
         run: |
           git diff --check
-          SOURCE_FILES=(index.html assets/site/document-nav.js audio-preview/index.html audio-preview/document-tour-narration.json audio-preview/generate_document_tour.py audio-preview/mix_document_tour.py audio-preview/record_document_tour.mjs audio-preview/verify_document_tour.mjs .github/workflows/document-guided-tour.yml)
+          SOURCE_FILES=(index.html assets/site/document-nav.js assets/site/document-nav.css audio-preview/index.html audio-preview/document-tour-narration.json audio-preview/generate_document_tour.py audio-preview/mix_document_tour.py audio-preview/record_document_tour.mjs audio-preview/verify_document_tour.mjs .github/workflows/document-guided-tour.yml)
           SOURCE_SHA=$(sha256sum "${SOURCE_FILES[@]}" | sha256sum | cut -d' ' -f1)
           printf 'source-sha256=%s\nRecorded from official Pages; natural-speed SILMA; desktop/mobile checks passed.\n' "$SOURCE_SHA" > audio-preview/.document-tour-ready
       - name: Publish only the verified deliverable to this review branch

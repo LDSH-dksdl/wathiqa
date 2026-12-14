@@ -10,8 +10,8 @@ OUT = ROOT / "generated"
 timing = json.loads((OUT / "document-tour-timing.json").read_text(encoding="utf-8"))
 segments = json.loads((OUT / "document-segments.json").read_text(encoding="utf-8"))["segments"]
 rate = 24000
-if len(timing["segments"]) != len(segments) or len(segments) != 19:
-    raise SystemExit("The recorded timeline does not match all 19 narration clips")
+if len(timing["segments"]) != len(segments) or len(segments) != 5:
+    raise SystemExit("The recorded timeline does not match all five home-only narration clips")
 total = int(np.ceil((timing["duration"] + 0.1) * rate))
 mix = np.zeros(total, dtype=np.float32)
 previous_end = 0.0
@@ -44,4 +44,6 @@ if peak > 0.98:
     mix *= 0.98 / peak
 out = ROOT / "document-tour-narration.wav"
 sf.write(out, mix, rate, subtype="PCM_16")
-print(f"Mixed {len(segments)} segments; narration {previous_end:.2f}s; max pause {max_gap:.2f}s; peak {peak:.3f}")
+if timing["duration"] > 54.5 or previous_end > timing["duration"]:
+    raise SystemExit(f"The narrated home-only tour exceeds its 55-second limit: {timing['duration']:.2f}s")
+print(f"Mixed {len(segments)} home-only scenes; narration {previous_end:.2f}s; max pause {max_gap:.2f}s; peak {peak:.3f}")

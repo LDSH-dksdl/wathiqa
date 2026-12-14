@@ -1,11 +1,11 @@
 import { chromium } from 'playwright';
 import { createReadStream } from 'node:fs';
-import { stat } from 'node:fs/promises';
+import { readFile, stat } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { extname, join, normalize } from 'node:path';
 
 const root = new URL('../', import.meta.url).pathname;
-const mime = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.json': 'application/json', '.mp4': 'video/mp4', '.wav': 'audio/wav' };
+const mime = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.json': 'application/json', '.mp4': 'video/mp4' };
 const server = createServer(async (req, res) => {
   try {
     let file = normalize(join(root, decodeURIComponent(new URL(req.url, 'http://localhost').pathname)));
@@ -28,35 +28,59 @@ const server = createServer(async (req, res) => {
   } catch { res.writeHead(404); res.end('not found'); }
 });
 await new Promise(resolve => server.listen(8766, '127.0.0.1', resolve));
+const html = await readFile(join(root, 'index.html'), 'utf8');
+const preview = await readFile(join(root, 'audio-preview/index.html'), 'utf8');
+const navigation = await readFile(join(root, 'assets/site/document-nav.js'), 'utf8');
+const navigationCss = await readFile(join(root, 'assets/site/document-nav.css'), 'utf8');
+if (!html.includes('id="tp-tour"') || !html.includes('id="tour"') || !navigation.includes('audio-preview/document-tour-narrated-preview.mp4') || !navigation.includes('window.openTour=function(){}') || !navigation.includes('legacy.remove()') || !navigationCss.includes('#tour{display:none!important}') || !preview.includes('src="document-tour-narrated-preview.mp4"')) {
+  throw new Error('The direct شرح الوثيقة link or preview video source is missing.');
+}
 const browser = await chromium.launch({ headless: true, args: ['--no-sandbox'] });
 try {
   for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
     const page = await browser.newPage({ viewport, deviceScaleFactor: 1 });
     await page.goto('http://127.0.0.1:8766/', { waitUntil: 'domcontentloaded' });
     await page.locator('#app').waitFor({ state: 'visible' });
-    const tour = page.locator('#tour');
-    if (await tour.isVisible()) await page.locator('#tour-end').click();
-    const tools = page.locator('#ai-tbtn');
-    if (await tools.isVisible()) await tools.click();
-    await page.locator('#tp-tour').click();
-    await tour.waitFor({ state: 'visible' });
-    await page.locator('#tour [role="tab"][data-t="1"]').click();
-    const link = page.locator('#tour-body a[href="audio-preview/#document-tour"]');
-    await link.waitFor({ state: 'visible' });
-    await link.click();
-    await page.waitForURL('**/audio-preview/#document-tour');
-    const card = page.locator('#document-tour');
-    await card.waitFor({ state: 'visible' });
-    const video = card.locator('video');
-    const source = await video.locator('source').getAttribute('src');
-    if (source !== 'document-tour-narrated-preview.mp4') throw new Error(`Unexpected preview source: ${source}`);
-    await video.evaluate(el => { el.preload = 'metadata'; el.load(); });
-    await page.waitForFunction(() => document.querySelector('#document-tour video')?.readyState >= 1, null, { timeout: 30000 });
-    const duration = await video.evaluate(el => el.duration);
-    if (!Number.isFinite(duration) || duration < 10) throw new Error(`Invalid video metadata: ${duration}`);
+    await page.locator('#tour').waitFor({ state: 'detached' });
+    await page.locator('#tp-ask').waitFor({ state: 'visible' });
+
+    const order = page.locator('.vw-reading-order');
+    await order.waitFor({ state: 'visible' });
+    await page.locator('#cover').waitFor({ state: 'visible' });
+    const orderLabels = await order.locator('button').allInnerTexts();
+    if (!orderLabels.some(x => x.includes('في أماكنها')) || !orderLabels.some(x => x.includes('في آخر الوثيقة'))) throw new Error('Appendix placement choices are missing.');
+    if (await page.evaluate(() => window.scrollY) > 5) throw new Error('The page moved beyond the front page.');
+
+    await page.locator('#tp-ask').click();
+    await page.locator('#ai.on').waitFor({ state: 'visible' });
+    const gate = page.locator('#ai-gate');
+    const chat = page.locator('#ai-chat');
+    await page.waitForFunction(() => {
+      const visible = el => el && !el.hidden && el.getClientRects().length > 0 && getComputedStyle(el).display !== 'none';
+      return visible(document.querySelector('#ai-gate')) || visible(document.querySelector('#ai-chat'));
+    });
+    if (await page.locator('#ai .ai-m.ai-u').count() || (await page.locator('#ai-q').inputValue()).trim()) throw new Error('The assistant opened with a sent user message or a filled question.');
+    if (!await gate.isVisible() && !await chat.isVisible()) throw new Error('The assistant entry did not reveal its available state.');
+    await page.locator('#ai-close').click();
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     if (overflow > 2) throw new Error(`Horizontal overflow at ${viewport.width}px: ${overflow}px`);
-    console.log(`PASS ${viewport.width}x${viewport.height}: existing tour entry opens the ${duration.toFixed(1)}s preview; no horizontal overflow.`);
+
+    const openDirectVideo = async () => {
+      await page.locator('#ai-tbtn').click();
+      const entry = page.locator('#tp-tour');
+      await entry.waitFor({ state: 'visible' });
+      if (await entry.evaluate(el => el.tagName) !== 'BUTTON') throw new Error('The original شرح الوثيقة button was replaced.');
+      const navigation = page.waitForNavigation({ waitUntil: 'domcontentloaded' });
+      const response = await Promise.all([navigation, entry.click()]).then(rows => rows[0]);
+      if (!page.url().endsWith('/audio-preview/document-tour-narrated-preview.mp4')) throw new Error(`The guide opened an intermediate page: ${page.url()}`);
+      if (!response || !String(response.headers()['content-type'] || '').includes('video/mp4')) throw new Error('شرح الوثيقة did not open the MP4 directly.');
+    };
+    await openDirectVideo();
+    await page.goBack({ waitUntil: 'domcontentloaded' });
+    await page.locator('#app').waitFor({ state: 'visible' });
+    await page.locator('#tour').waitFor({ state: 'detached' });
+    await openDirectVideo();
+    console.log(`PASS ${viewport.width}x${viewport.height}: old guide removed, direct video entry reopens, annex choices and true assistant entry verified.`);
     await page.close();
   }
 } finally {
