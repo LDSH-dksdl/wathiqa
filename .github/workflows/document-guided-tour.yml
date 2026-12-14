@@ -30,12 +30,7 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.ref }}
           fetch-depth: 0
-      - name: Skip a completed branch build
-        id: ready
-        run: |
-          if test -f audio-preview/.document-tour-ready; then echo "skip=true" >> "$GITHUB_OUTPUT"; else echo "skip=false" >> "$GITHUB_OUTPUT"; fi
       - name: Add the preview link inside the existing document tour
-        if: steps.ready.outputs.skip != 'true'
         run: |
           python - <<'PY'
           from pathlib import Path
@@ -44,11 +39,19 @@ jobs:
           old="'<b>شرح الوثيقة:</b> هذه الجولة القصيرة، تعيد فتحها متى شئت.'"
           new="'<b>شرح الوثيقة:</b> هذه الجولة القصيرة، تعيد فتحها متى شئت. <a href=\"audio-preview/#document-tour\">شاهد الجولة المرئية بالصوت</a>.'"
           if 'audio-preview/#document-tour' in html:
-              raise SystemExit('The tour preview link was already integrated; inspect the branch before rebuilding.')
-          if html.count(old)!=1:
+              print('The preview link is already present in the existing tour.')
+          elif html.count(old)!=1:
               raise SystemExit(f'Expected the existing شرح الوثيقة entry exactly once; found {html.count(old)}')
-          path.write_text(html.replace(old,new),encoding='utf-8')
+          else:
+              path.write_text(html.replace(old,new),encoding='utf-8')
           PY
+      - name: Skip a completed source revision
+        id: ready
+        run: |
+          SOURCE_FILES=(index.html audio-preview/index.html audio-preview/document-tour-narration.json audio-preview/generate_document_tour.py audio-preview/mix_document_tour.py audio-preview/record_document_tour.mjs audio-preview/verify_document_tour.mjs .github/workflows/document-guided-tour.yml)
+          EXPECTED=$(sha256sum "${SOURCE_FILES[@]}" | sha256sum | cut -d' ' -f1)
+          SAVED=$(sed -n 's/^source-sha256=//p' audio-preview/.document-tour-ready 2>/dev/null || true)
+          if test -n "$SAVED" && test "$SAVED" = "$EXPECTED"; then echo "skip=true" >> "$GITHUB_OUTPUT"; else echo "skip=false" >> "$GITHUB_OUTPUT"; fi
       - name: Set up Python and Node
         if: steps.ready.outputs.skip != 'true'
         uses: actions/setup-python@v5
@@ -134,7 +137,9 @@ jobs:
         if: steps.ready.outputs.skip != 'true'
         run: |
           git diff --check
-          printf 'Recorded from the official Pages site; natural-speed SILMA speech; desktop/mobile route and media checks passed.\n' > audio-preview/.document-tour-ready
+          SOURCE_FILES=(index.html audio-preview/index.html audio-preview/document-tour-narration.json audio-preview/generate_document_tour.py audio-preview/mix_document_tour.py audio-preview/record_document_tour.mjs audio-preview/verify_document_tour.mjs .github/workflows/document-guided-tour.yml)
+          SOURCE_SHA=$(sha256sum "${SOURCE_FILES[@]}" | sha256sum | cut -d' ' -f1)
+          printf 'source-sha256=%s\nRecorded from official Pages; natural-speed SILMA; desktop/mobile checks passed.\n' "$SOURCE_SHA" > audio-preview/.document-tour-ready
       - name: Publish only the verified deliverable to this review branch
         if: steps.ready.outputs.skip != 'true'
         env:
