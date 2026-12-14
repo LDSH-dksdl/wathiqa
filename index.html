@@ -1354,7 +1354,7 @@ button.vw-brand{background:none;border:0;padding:0;cursor:pointer;text-align:rig
       var s = pg.dataset.sec || pg.id;
       m = id === 'cover' ? 'home' : (s === 'sec-i41' && id === 'sec-i41') ? 'idea' : (s === 'sec-sp' && id === 'sec-sp') ? 'short' : (s === 'p-end' || s === 'p-dec') ? 'decision' : 'full';
     }
-    show(m, id);
+    show(m, targetId);
     setHash(m === 'full' ? id : hashFor(m));
   }
   function setOrder(o) {
