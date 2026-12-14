@@ -59,7 +59,7 @@ function chips(){
 function showWhere(){
   if(conv)return;
   var cp=curPage();
-  wt.textContent=cp?('أنت الآن في: ص '+pageNo(cp)+(title(cp)?' — '+title(cp):'')):'';
+  var pageContext=window.WQ?.where?.();wt.textContent=cp?('أنت الآن في: ص '+pageNo(cp)+(title(cp)?' — '+title(cp):'')):(pageContext?'أنت الآن في: '+pageContext:'');
 }
 var assistantOpener=null;
 function open(trigger){
