@@ -1,0 +1,135 @@
+name: Build one-piece experiments guide preview
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    paths:
+      - 'audio-preview/experiments-guide-narration.md'
+      - 'audio-preview/generate_experiments_narration.py'
+      - 'audio-preview/record_experiments_guide.mjs'
+      - 'audio-preview/check_experiments_preview.mjs'
+      - 'audio-preview/index.html'
+      - '.github/workflows/experiments-guide-preview.yml'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: experiments-guide-preview-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.ref }}
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install local TTS and browser tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes ffmpeg
+          python -m pip install --upgrade pip
+          python -m pip install torch==2.6.0+cpu torchaudio==2.6.0+cpu torchvision==0.21.0+cpu --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install 'numpy<=1.26.4' 'soundfile>=0.12' 'silma-tts==1.0.5'
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+
+      - name: Download the official commercial SILMA reference sample
+        run: |
+          mkdir -p audio-preview/generated-experiments-guide
+          curl --fail --silent --show-error --location --retry 3 \
+            https://raw.githubusercontent.com/SILMA-AI/silma-tts/main/src/silma_tts/infer/ref_audio_samples/silma-ref-voice-commercial.wav \
+            --output audio-preview/generated-experiments-guide/silma-ref-voice-commercial.wav
+          test "$(git hash-object audio-preview/generated-experiments-guide/silma-ref-voice-commercial.wav)" = '6a61f9aee76744c5ffca46d377eb13cabafedecf'
+
+      - name: Restore successful local TTS segments
+        id: restore
+        uses: actions/cache/restore@v4
+        with:
+          path: audio-preview/generated-experiments-guide/experiments-guide-part-*
+          key: experiments-guide-silma-${{ github.event.pull_request.head.ref }}-${{ github.run_id }}
+          restore-keys: |
+            experiments-guide-silma-${{ github.event.pull_request.head.ref }}-
+
+      - name: Generate the approved vocalized Arabic narration locally
+        id: narration
+        continue-on-error: true
+        run: python audio-preview/generate_experiments_narration.py
+
+      - name: Save successful narration checkpoints
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: audio-preview/generated-experiments-guide/experiments-guide-part-*
+          key: experiments-guide-silma-${{ github.event.pull_request.head.ref }}-${{ github.run_id }}
+
+      - name: Stop if narration generation failed
+        if: steps.narration.outcome == 'failure'
+        run: exit 1
+
+      - name: Record the real interactive map tour
+        run: node audio-preview/record_experiments_guide.mjs
+
+      - name: Render the single narrated MP4 and inspect its media streams
+        shell: bash
+        run: |
+          set -euo pipefail
+          OFFSET=$(python -c "import json; print(json.load(open('audio-preview/generated-experiments-guide/experiments-guide-recording-offset.json'))['seconds'])")
+          ffmpeg -y -ss "$OFFSET" -i audio-preview/generated-experiments-guide/experiments-guide-recording.webm \
+            -i audio-preview/generated-experiments-guide/experiments-guide-narration.wav \
+            -map 0:v:0 -map 1:a:0 -shortest -c:v libx264 -preset slow -crf 21 -pix_fmt yuv420p -r 30 -c:a aac -b:a 160k \
+            -metadata:s:a:0 title='تعليق عربي مولّد محليًا' -metadata:s:a:0 language=ara -disposition:a:0 default \
+            -movflags +faststart audio-preview/experiments-guide-narrated-preview.mp4
+          cp audio-preview/generated-experiments-guide/experiments-guide-timing.json audio-preview/experiments-guide-timing.json
+          python - <<'PY'
+          import json, pathlib, subprocess
+          import numpy as np
+          import soundfile as sf
+          wav = 'audio-preview/generated-experiments-guide/experiments-guide-narration.wav'
+          timing = json.loads(pathlib.Path('audio-preview/experiments-guide-timing.json').read_text(encoding='utf-8'))
+          assert len(timing['segments']) == 50, f"Expected 50 narration cues, got {len(timing['segments'])}"
+          for row in timing['segments']:
+              assert row['end'] > row['start'] and row['duration'] > 0.1, row
+              assert row['text'].count(' ') > 3 and any('\u0600' <= ch <= '\u06ff' for ch in row['text']), row
+          audio, rate = sf.read(wav, dtype='float32')
+          assert rate == 24000 and audio.size > rate * 60, (rate, audio.size)
+          rms = np.sqrt(np.mean(np.square(audio, dtype=np.float64)))
+          assert 0.002 < rms < 0.5, f"Narration level is outside the expected range: {rms}"
+          info = json.loads(subprocess.check_output(['ffprobe','-v','error','-show_streams','-show_format','-of','json','audio-preview/experiments-guide-narrated-preview.mp4']))
+          videos = [s for s in info['streams'] if s['codec_type'] == 'video']
+          audios = [s for s in info['streams'] if s['codec_type'] == 'audio']
+          assert len(videos) == 1 and len(audios) == 1, (len(videos), len(audios))
+          assert videos[0]['codec_name'] == 'h264' and audios[0]['codec_name'] == 'aac'
+          assert videos[0]['width'] == 1440 and videos[0]['height'] == 900
+          video_seconds = float(info['format']['duration'])
+          assert abs(video_seconds - timing['duration']) < 3.0, (video_seconds, timing['duration'])
+          assert pathlib.Path('audio-preview/experiments-guide-narrated-preview.mp4').stat().st_size > 5_000_000
+          print(f"Verified one MP4: {video_seconds:.1f}s, 50 voice cues, {len(audios)} AAC track, mean RMS {rms:.4f}")
+          PY
+
+      - name: Verify the preview layout at desktop and mobile widths
+        run: node audio-preview/check_experiments_preview.mjs
+
+      - name: Commit only the generated preview and cue timings to this pull request
+        env:
+          BRANCH: ${{ github.event.pull_request.head.ref }}
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add audio-preview/experiments-guide-narrated-preview.mp4 audio-preview/experiments-guide-timing.json
+          if git diff --cached --quiet; then
+            echo 'Generated preview assets already match this pull request.'
+            exit 0
+          fi
+          git commit -m 'Build one-piece narrated experiments guide preview'
+          git push origin "HEAD:${BRANCH}"
