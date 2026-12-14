@@ -42,6 +42,13 @@ try {
     await page.goto('http://127.0.0.1:8766/', { waitUntil: 'domcontentloaded' });
     await page.locator('#app').waitFor({ state: 'visible' });
     await page.locator('#tour').waitFor({ state: 'detached' });
+    const intro = page.locator('#document-tour-auto');
+    await intro.waitFor({ state: 'visible' });
+    const introVideo = await intro.locator('video source').getAttribute('src');
+    if (!introVideo || !introVideo.endsWith('/audio-preview/document-tour-narrated-preview.mp4')) throw new Error('The automatic introduction does not use the narrated document video.');
+    if (!await intro.locator('video').evaluate(el => el.controls)) throw new Error('The automatic introduction video has no controls.');
+    await intro.locator('.document-tour-auto-skip').click();
+    await intro.waitFor({ state: 'hidden' });
     await page.locator('#tp-ask').waitFor({ state: 'visible' });
 
     const order = page.locator('.vw-reading-order');
@@ -66,6 +73,8 @@ try {
     if (overflow > 2) throw new Error(`Horizontal overflow at ${viewport.width}px: ${overflow}px`);
 
     const openDirectVideo = async () => {
+      const skipIntro = page.locator('#document-tour-auto .document-tour-auto-skip');
+      if (await skipIntro.isVisible()) await skipIntro.click();
       await page.locator('#ai-tbtn').click();
       const entry = page.locator('#tp-tour');
       await entry.waitFor({ state: 'visible' });
