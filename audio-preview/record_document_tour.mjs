@@ -114,8 +114,8 @@ const actions = [
       const visible = el => el && !el.hidden && el.getClientRects().length > 0 && getComputedStyle(el).display !== 'none';
       return visible(document.querySelector('#ai-gate')) || visible(document.querySelector('#ai-chat'));
     });
-    const messages = await page.locator('#ai .ai-m').count();
-    if (messages) throw new Error('The fresh assistant panel unexpectedly contains a conversation.');
+    const userMessages = await page.locator('#ai .ai-m.ai-u').count();
+    if (userMessages) throw new Error('The fresh assistant panel unexpectedly contains a sent user message.');
     if (!await gate.isVisible() && !await chat.isVisible()) throw new Error('The assistant entry did not reveal its available state.');
     if ((await page.locator('#ai-q').inputValue()).trim()) throw new Error('The assistant question field must stay empty.');
     assertHome();

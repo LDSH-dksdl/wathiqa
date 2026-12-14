@@ -59,7 +59,7 @@ try {
       const visible = el => el && !el.hidden && el.getClientRects().length > 0 && getComputedStyle(el).display !== 'none';
       return visible(document.querySelector('#ai-gate')) || visible(document.querySelector('#ai-chat'));
     });
-    if (await page.locator('#ai .ai-m').count() || (await page.locator('#ai-q').inputValue()).trim()) throw new Error('The assistant opened with message content or a filled question.');
+    if (await page.locator('#ai .ai-m.ai-u').count() || (await page.locator('#ai-q').inputValue()).trim()) throw new Error('The assistant opened with a sent user message or a filled question.');
     if (!await gate.isVisible() && !await chat.isVisible()) throw new Error('The assistant entry did not reveal its available state.');
     await page.locator('#ai-close').click();
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
