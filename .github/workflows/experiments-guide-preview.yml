@@ -132,4 +132,6 @@ jobs:
             exit 0
           fi
           git commit -m 'Build one-piece narrated experiments guide preview'
+          git fetch origin "${BRANCH}"
+          git rebase FETCH_HEAD
           git push origin "HEAD:${BRANCH}"
