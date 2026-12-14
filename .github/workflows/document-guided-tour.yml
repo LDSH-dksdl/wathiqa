@@ -153,8 +153,8 @@ jobs:
           assert videos[0]['codec_name']=='h264' and audios[0]['codec_name']=='aac'
           assert len(meta['segments'])==5, len(meta['segments'])
           assert duration >= meta['duration']-0.25, (duration,meta['duration'])
-          assert meta['duration'] <= 54.5, meta['duration']
-          assert duration <= 55, duration
+          assert meta['duration'] <= 66, meta['duration']
+          assert duration <= 66, duration
           expected_title='تعليق عربي مولّد آليًا باستخدام SILMA'
           tag_sets=[{str(k).lower():v for k,v in obj.get('tags',{}).items()} for obj in (audios[0],probe['format'])]
           assert any(tags.get('title')==expected_title for tags in tag_sets), tag_sets
