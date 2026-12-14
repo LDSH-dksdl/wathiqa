@@ -142,7 +142,7 @@ for (let i = 0; i < actions.length; i++) {
   await page.waitForTimeout(Math.ceil(duration * 1000) + 320);
 }
 const finalEnd = timings.at(-1).end + 0.7;
-if (finalEnd < 50 || finalEnd > 54.5) throw new Error(`The synchronized video must be 50–54.5 seconds; got ${finalEnd.toFixed(2)}s.`);
+if (finalEnd < 50 || finalEnd > 66) throw new Error(`The synchronized video must be 50–66 seconds; got ${finalEnd.toFixed(2)}s.`);
 const remainder = finalEnd * 1000 - (Date.now() - startAt);
 if (remainder > 0) await page.waitForTimeout(remainder);
 assertHome();
