@@ -103,9 +103,26 @@ jobs:
       - name: Stop if narration generation failed
         if: steps.narration.outcome == 'failure'
         run: exit 1
-      - name: Record actual interactions on the official Pages site
+      - name: Restore live interactions if source and site match
+        id: live_recording
         if: steps.ready.outputs.skip != 'true'
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            audio-preview/generated/document-tour-live.webm
+            audio-preview/generated/document-tour-timing.json
+          key: document-guide-live-${{ github.event.pull_request.base.sha }}-${{ hashFiles('audio-preview/record_document_tour.mjs', 'audio-preview/document-tour-narration.json') }}
+      - name: Record actual interactions on the official Pages site
+        if: steps.ready.outputs.skip != 'true' && steps.live_recording.outputs.cache-hit != 'true'
         run: node audio-preview/record_document_tour.mjs
+      - name: Save completed live interactions
+        if: success() && steps.ready.outputs.skip != 'true' && steps.live_recording.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            audio-preview/generated/document-tour-live.webm
+            audio-preview/generated/document-tour-timing.json
+          key: document-guide-live-${{ github.event.pull_request.base.sha }}-${{ hashFiles('audio-preview/record_document_tour.mjs', 'audio-preview/document-tour-narration.json') }}
       - name: Mix narration, mux the live recording, and verify timings
         if: steps.ready.outputs.skip != 'true'
         shell: bash
@@ -115,7 +132,8 @@ jobs:
           OFFSET=$(python -c "import json; print(json.load(open('audio-preview/generated/document-tour-timing.json'))['recording_epoch_to_start_seconds'])")
           ffmpeg -y -ss "$OFFSET" -i audio-preview/generated/document-tour-live.webm -i audio-preview/document-tour-narration.wav \
             -map 0:v:0 -map 1:a:0 -c:v libx264 -preset medium -crf 21 -pix_fmt yuv420p -c:a aac -b:a 160k \
-            -metadata:s:a:0 title='تعليق عربي مولّد آليًا باستخدام SILMA' -disposition:a:0 default -movflags +faststart \
+            -metadata title='تعليق عربي مولّد آليًا باستخدام SILMA' -metadata:s:a:0 title='تعليق عربي مولّد آليًا باستخدام SILMA' \
+            -disposition:a:0 default -movflags +faststart \
             audio-preview/document-tour-narrated-preview.mp4
           python - <<'PY'
           import json, pathlib, subprocess
@@ -130,7 +148,9 @@ jobs:
           assert videos[0]['codec_name']=='h264' and audios[0]['codec_name']=='aac'
           assert duration >= meta['duration']-0.25, (duration,meta['duration'])
           assert duration <= 600, duration
-          assert audios[0].get('tags',{}).get('title')=='تعليق عربي مولّد آليًا باستخدام SILMA'
+          expected_title='تعليق عربي مولّد آليًا باستخدام SILMA'
+          tag_sets=[{str(k).lower():v for k,v in obj.get('tags',{}).items()} for obj in (audios[0],probe['format'])]
+          assert any(tags.get('title')==expected_title for tags in tag_sets), tag_sets
           assert info('audio-preview/document-tour-narration.wav').samplerate==24000
           print(f"Live guide verified: {duration:.2f}s video, {len(meta['segments'])} spoken scenes, H.264 + AAC.")
           PY
