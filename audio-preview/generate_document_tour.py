@@ -37,6 +37,8 @@ from silma_tts.api import SilmaTTS
 torch.set_num_threads(max(1, min(4, os.cpu_count() or 1)))
 source = json.loads((ROOT / "document-tour-narration.json").read_text(encoding="utf-8"))
 segments = source["tour"]["segments"]
+if len(segments) != 5:
+    raise SystemExit(f"The home-only guide requires exactly five narrated scenes; found {len(segments)}")
 tts = SilmaTTS(hf_cache_dir=str(OUT / "hf-cache"), enable_normalizer=False, force_tashkeel=False)
 ref = OUT / "reference" / "silma-ref-voice-commercial.wav"
 if not ref.is_file():

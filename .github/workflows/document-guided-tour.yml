@@ -147,13 +147,15 @@ jobs:
           duration=float(probe['format']['duration'])
           assert len(videos)==1 and len(audios)==1, (len(videos),len(audios))
           assert videos[0]['codec_name']=='h264' and audios[0]['codec_name']=='aac'
+          assert len(meta['segments'])==5, len(meta['segments'])
           assert duration >= meta['duration']-0.25, (duration,meta['duration'])
-          assert duration <= 600, duration
+          assert meta['duration'] <= 54.5, meta['duration']
+          assert duration <= 55, duration
           expected_title='تعليق عربي مولّد آليًا باستخدام SILMA'
           tag_sets=[{str(k).lower():v for k,v in obj.get('tags',{}).items()} for obj in (audios[0],probe['format'])]
           assert any(tags.get('title')==expected_title for tags in tag_sets), tag_sets
           assert info('audio-preview/document-tour-narration.wav').samplerate==24000
-          print(f"Live guide verified: {duration:.2f}s video, {len(meta['segments'])} spoken scenes, H.264 + AAC.")
+          print(f"Home-only guide verified: {duration:.2f}s video, five spoken scenes, H.264 + AAC.")
           PY
           cp audio-preview/generated/document-tour-timing.json audio-preview/document-tour-timing.json
           sha256sum audio-preview/document-tour-narrated-preview.mp4 audio-preview/document-tour-narration.wav audio-preview/document-tour-timing.json > audio-preview/generated/document-tour-sha256.txt
