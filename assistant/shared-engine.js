@@ -245,6 +245,20 @@ if(feedbackSend)feedbackSend.addEventListener('click',function(e){
   e.preventDefault();
   if(feedbackMsg)feedbackMsg.textContent='لا توجد قناة استقبال مفعّلة حاليًا؛ لم يُرسل المقترح.';
 });
+var searchTool=$('#wq-search-tool');
+if(!searchTool&&$('#ai-tools')&&$('#wq-q')){
+  searchTool=document.createElement('button');
+  searchTool.type='button';
+  searchTool.id='wq-search-tool';
+  searchTool.className='ai-tool';
+  searchTool.textContent='البحث في مصادر الوثيقة';
+  $('#ai-tools').appendChild(searchTool);
+}
+if(searchTool)searchTool.addEventListener('click',function(){
+  if(aiTpanel){aiTpanel.hidden=true;if(aiTbtn)aiTbtn.setAttribute('aria-expanded','false');}
+  window.WQ.fold(false);
+  var input=$('#wq-q');if(canRestoreFocus(input))input.focus({preventScroll:true});
+});
 function post(messages,signal){
   if(!window.WQ.live||!verified)return Promise.reject({error:'pending'});
   const payload={protocol:3,scope:window.WQ.toolScope,messages};
