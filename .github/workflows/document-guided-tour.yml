@@ -2,7 +2,7 @@ name: Build and verify live document guide
 
 on:
   pull_request:
-    types: [opened, synchronize, reopened]
+    types: [opened, synchronize, reopened, labeled]
     paths:
       - 'index.html'
       - 'assets/site/document-nav.js'
@@ -20,11 +20,61 @@ permissions:
 
 concurrency:
   group: document-guide-${{ github.event.pull_request.number }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
-  record-and-verify:
+  scope:
     if: github.event.pull_request.head.repo.full_name == github.repository
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      rebuild: ${{ steps.scope.outputs.rebuild }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Classify document-tour source changes without generating media
+        id: scope
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          OPT_IN: ${{ contains(github.event.pull_request.labels.*.name, 'document-tour-rebuild') }}
+          EVENT_ACTION: ${{ github.event.action }}
+          EVENT_LABEL: ${{ github.event.label.name }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          rebuild=false
+          if [[ "$EVENT_ACTION" == labeled && "$EVENT_LABEL" != document-tour-rebuild ]]; then
+            echo "rebuild=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if [[ "$OPT_IN" == true ]]; then
+            rebuild=true
+          else
+            changed=$(git diff --name-only "$BASE_SHA...$HEAD_SHA")
+            if grep -Eq '^audio-preview/(document-tour-narration\.json|generate_document_tour\.py|record_document_tour\.mjs|mix_document_tour\.py|verify_document_tour\.mjs)$' <<< "$changed"; then
+              rebuild=true
+            fi
+          fi
+          echo "rebuild=$rebuild" >> "$GITHUB_OUTPUT"
+          echo "Document tour media rebuild: $rebuild"
+          python - <<'PY'
+          from pathlib import Path
+          nav=Path('assets/site/document-nav.js').read_text(encoding='utf-8')
+          css=Path('assets/site/document-nav.css').read_text(encoding='utf-8')
+          if 'audio-preview/document-tour-narrated-preview.mp4' not in nav:
+              raise SystemExit('The existing شرح الوثيقة control is not wired to the MP4.')
+          if "window.openTour=function(){}" not in nav or "legacy.remove()" not in nav or '#tour{display:none!important}' not in css:
+              raise SystemExit('The old tabbed guide is not fully removed from the live experience.')
+          PY
+  record-and-verify:
+    needs: scope
+    if: needs.scope.outputs.rebuild == 'true' && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 300
     steps:
