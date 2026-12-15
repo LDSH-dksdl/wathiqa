@@ -61,8 +61,17 @@ function showWhere(){
   var cp=curPage();
   var pageContext=window.WQ?.where?.();wt.textContent=cp?('أنت الآن في: ص '+pageNo(cp)+(title(cp)?' — '+title(cp):'')):(pageContext?'أنت الآن في: '+pageContext:'');
 }
-var assistantOpener=null;
+var assistantOpener=null, sourceOnly=null;
+function leaveSourceOnly(){
+  if(!sourceOnly)return;
+  panel.classList.remove('wq-source-only');
+  panel.setAttribute('aria-label',sourceOnly.label);
+  sourceOnly.heading.textContent=sourceOnly.title;
+  window.WQ.fold(sourceOnly.folded);
+  sourceOnly=null;
+}
 function open(trigger){
+  leaveSourceOnly();
   assistantOpener=trigger;
   panel.classList.add('on');document.body.classList.add('ai-open');
   if(window.WQ.live){showChat();return}
@@ -74,6 +83,14 @@ function canRestoreFocus(el){
     el.getClientRects().length>0 && getComputedStyle(el).visibility==='visible';
 }
 function close(){
+  if(sourceOnly){
+    leaveSourceOnly();
+    panel.classList.remove('on');document.body.classList.remove('ai-open');
+    var target=[assistantOpener,aiTbtn,fab].find(canRestoreFocus);
+    assistantOpener=null;
+    if(target)target.focus({preventScroll:true});
+    return;
+  }
   resetVoice();
   panel.classList.remove('on');document.body.classList.remove('ai-open');
   cancelQuestion();showList(false);
@@ -222,12 +239,56 @@ if(tpAsk)tpAsk.addEventListener('click',function(){
   open(tpAsk);
 });
 if(aiTbtn)aiTbtn.addEventListener('click',function(){if(!aiTpanel)return;aiTpanel.hidden=!aiTpanel.hidden;this.setAttribute('aria-expanded',String(!aiTpanel.hidden))});
-const feedback=$('#ai-fbtn');
-if(feedback)feedback.addEventListener('click',()=>{
+// A separate local-search entry point; no chat initialization, history or model request.
+function installSourceSearch(){
+  var menu=$('#dt-panel')||aiTpanel, anchor=$('#ai-fbtn');
+  var local=$('#wq-local'), field=$('#wq-q'), heading=panel.querySelector('.ai-h b');
+  if(!menu||!anchor||!menu.contains(anchor)||!local||!field||!heading||$('#wq-source-tool'))return;
+  var button=document.createElement('button');
+  button.type='button';button.id='wq-source-tool';button.className=anchor.className;
+  button.setAttribute('aria-controls','ai');button.setAttribute('aria-haspopup','dialog');
+  button.innerHTML='<svg class="dt-ii" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false"><circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 5 5"/></svg><span class="dt-tx"><span class="dt-l">البحث في مصادر الوثيقة</span><span class="dt-d">بحث محلي دون استهلاك حصة المحاورة</span></span>';
+  anchor.before(button);
+  var style=document.createElement('style');
+  style.textContent='#ai.wq-source-only #ai-chat,#ai.wq-source-only #ai-gate,#ai.wq-source-only #ai-list,#ai.wq-source-only #ai-new,#ai.wq-source-only #wq-search-toggle{display:none!important}#ai.wq-source-only #wq-local{flex:1;min-height:0;max-height:none}';
+  document.head.append(style);
+  button.addEventListener('click',function(){
+    menu.hidden=true;if(aiTbtn)aiTbtn.setAttribute('aria-expanded','false');
+    // Keep an already-open conversation intact; otherwise open only the local-search view.
+    if(!panel.classList.contains('on')){
+      sourceOnly={label:panel.getAttribute('aria-label')||'مساعد القراءة',heading:heading,title:heading.textContent,folded:local.hidden};
+      assistantOpener=button;
+      panel.classList.add('on','wq-source-only');document.body.classList.add('ai-open');
+      panel.setAttribute('aria-label','البحث في مصادر الوثيقة');heading.textContent='البحث في مصادر الوثيقة';
+    }
+    window.WQ.fold(false);
+    field.focus({preventScroll:true});
+    field.scrollIntoView({block:'nearest'});
+  });
+}
+installSourceSearch();
+const feedback=$('#ai-fbtn'),feedbackBox=$('#fb-box'),feedbackText=$('#fb-text'),feedbackMsg=$('#fb-msg'),feedbackCancel=$('#fb-cancel'),feedbackSend=$('#fb-send');
+function openFeedback(){
   if(aiTpanel)aiTpanel.hidden=true;
   if(aiTbtn)aiTbtn.setAttribute('aria-expanded','false');
-  open(feedback);
+  if(feedbackBox){
+    feedbackBox.hidden=false;
+    if(feedbackMsg)feedbackMsg.textContent='لا توجد قناة استقبال مفعّلة حاليًا؛ لن يُرسل النص.';
+    if(feedbackSend)feedbackSend.disabled=true;
+    if(feedbackText)feedbackText.focus();
+  }
   window.WQ.fold(false);
+}
+function closeFeedback(){
+  if(feedbackBox)feedbackBox.hidden=true;
+  if(feedbackMsg)feedbackMsg.textContent='';
+  if(feedback&&feedback.focus)feedback.focus({preventScroll:true});
+}
+if(feedback)feedback.addEventListener('click',openFeedback);
+if(feedbackCancel)feedbackCancel.addEventListener('click',closeFeedback);
+if(feedbackSend)feedbackSend.addEventListener('click',function(e){
+  e.preventDefault();
+  if(feedbackMsg)feedbackMsg.textContent='لا توجد قناة استقبال مفعّلة حاليًا؛ لم يُرسل المقترح.';
 });
 function post(messages,signal){
   if(!window.WQ.live||!verified)return Promise.reject({error:'pending'});
