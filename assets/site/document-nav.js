@@ -56,7 +56,7 @@
   top.append(label,skip);
   var title=document.createElement('h2');title.id='document-tour-auto-title';title.textContent='أهلًا بك في الوثيقة الجامعة';
   var description=document.createElement('p');description.id='document-tour-auto-description';description.textContent='شرح مرئي قصير للواجهة، والمساعد، والاستكشاف والمراجع.';
-  var video=document.createElement('video');video.className='document-tour-auto-video';video.controls=true;video.playsInline=true;video.preload='metadata';video.setAttribute('aria-label','الجولة التعريفية بالوثيقة الجامعة');
+  var video=document.createElement('video');video.className='document-tour-auto-video';video.controls=true;video.playsInline=true;video.preload='none';video.setAttribute('aria-label','الجولة التعريفية بالوثيقة الجامعة');
   var source=document.createElement('source');source.src=new URL('audio-preview/document-tour-narrated-preview.mp4',document.baseURI).href;source.type='video/mp4';
   video.appendChild(source);
   video.appendChild(document.createTextNode('المتصفح لا يدعم تشغيل الفيديو.'));
