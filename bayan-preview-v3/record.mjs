@@ -41,7 +41,7 @@ for(const cue of timing.segments) {
   const target=epoch+cue.start*1000;
   if(Date.now()<target) await new Promise(r=>setTimeout(r,target-Date.now()));
   if(cue.index===0){await point('#map');await point('#mv')}
-  if(cue.index===1){await click('#rungs button[data-n="6"]');await point('#fabric')}
+  if(cue.index===1){await click('#rungs button[data-n="2"]');await point('#fabric')}
   if(cue.index===2){await click('#rungs button[data-n="5"]');await point('#mv')}
   if(cue.index===3){await point('#mv');await point('#fabric')}
 }

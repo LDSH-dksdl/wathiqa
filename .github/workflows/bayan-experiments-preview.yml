@@ -37,7 +37,7 @@ jobs:
           path: bayan-preview-v3/.cache/*.wav
           key: bayan-v3-${{ github.event.pull_request.head.sha }}-${{ github.run_id }}
           restore-keys: |
-            bayan-v3-${{ github.event.pull_request.head.sha }}-
+            bayan-v3-
       - name: Fetch pinned project reference
         run: |
           mkdir -p bayan-preview-v3/.cache
