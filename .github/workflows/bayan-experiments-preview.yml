@@ -1,0 +1,98 @@
+name: Bayan isolated experiments preview
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    paths:
+      - 'bayan-preview-v3/**'
+      - '.github/workflows/bayan-experiments-preview.yml'
+permissions:
+  contents: write
+concurrency:
+  group: bayan-preview-v3-${{ github.event.pull_request.number }}
+  cancel-in-progress: false
+jobs:
+  preview:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'bayan/experiments-preview-v3' && github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 1
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install local tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes ffmpeg
+          python -m pip install torch==2.6.0+cpu torchaudio==2.6.0+cpu torchvision==0.21.0+cpu --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install 'numpy<=1.26.4' 'soundfile>=0.12' 'silma-tts==1.0.5'
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+      - name: Restore checkpoints
+        uses: actions/cache/restore@v4
+        with:
+          path: bayan-preview-v3/.cache/*.wav
+          key: bayan-v3-${{ github.event.pull_request.head.sha }}-${{ github.run_id }}
+          restore-keys: |
+            bayan-v3-${{ github.event.pull_request.head.sha }}-
+      - name: Fetch pinned project reference
+        run: |
+          mkdir -p bayan-preview-v3/.cache
+          curl --fail --silent --show-error --location --retry 3 https://raw.githubusercontent.com/SILMA-AI/silma-tts/main/src/silma_tts/infer/ref_audio_samples/silma-ref-voice-commercial.wav --output bayan-preview-v3/.cache/silma-reference.wav
+          test "$(git hash-object bayan-preview-v3/.cache/silma-reference.wav)" = '6a61f9aee76744c5ffca46d377eb13cabafedecf'
+      - name: Generate local Arabic audio
+        run: python bayan-preview-v3/generate.py
+      - name: Save audio checkpoints
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: bayan-preview-v3/.cache/*.wav
+          key: bayan-v3-${{ github.event.pull_request.head.sha }}-${{ github.run_id }}
+      - name: Record actual map
+        run: node bayan-preview-v3/record.mjs
+      - name: Mix and verify
+        run: |
+          set -euo pipefail
+          OFFSET=$(python -c "import json;print(json.load(open('bayan-preview-v3/.cache/offset.json'))['seconds'])")
+          ffmpeg -y -loglevel error -ss "$OFFSET" -i bayan-preview-v3/.cache/screen.webm -i bayan-preview-v3/.cache/main.wav -map 0:v:0 -map 1:a:0 -shortest -c:v libx264 -preset medium -crf 21 -pix_fmt yuv420p -r 30 -c:a aac -b:a 160k -movflags +faststart bayan-preview-v3/media/main.mp4
+          for name in information rules results transfer; do
+            ffmpeg -y -loglevel error -i "bayan-preview-v3/.cache/$name.wav" -c:a libmp3lame -q:a 3 "bayan-preview-v3/media/$name.mp3"
+          done
+          python - <<'PY'
+          import json,subprocess,pathlib
+          import numpy as np, soundfile as sf
+          p='bayan-preview-v3/media/main.mp4'
+          info=json.loads(subprocess.check_output(['ffprobe','-v','error','-show_streams','-show_format','-of','json',p]))
+          v=[s for s in info['streams'] if s['codec_type']=='video']
+          a=[s for s in info['streams'] if s['codec_type']=='audio']
+          duration=float(info['format']['duration'])
+          assert len(v)==len(a)==1 and v[0]['codec_name']=='h264' and a[0]['codec_name']=='aac'
+          assert (v[0]['width'],v[0]['height'])==(1440,900) and 0<duration<=120, duration
+          wav,rate=sf.read('bayan-preview-v3/.cache/main.wav')
+          rms=float(np.sqrt(np.mean(wav**2)))
+          assert rate==24000 and .002<rms<.5, (rate,rms)
+          for name in ['information','rules','results','transfer']:
+              assert pathlib.Path('bayan-preview-v3/media/'+name+'.mp3').stat().st_size>1000
+          print('Verified main duration',duration,'seconds; RMS',rms)
+          PY
+      - name: Provide review bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: bayan-experiments-preview-v3
+          path: |
+            bayan-preview-v3/index.html
+            bayan-preview-v3/script.json
+            bayan-preview-v3/media/
+      - name: Save only new media to draft branch
+        env:
+          BRANCH: ${{ github.event.pull_request.head.ref }}
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add bayan-preview-v3/media/
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m 'Add isolated Bayan preview media'
+          git push origin "HEAD:refs/heads/$BRANCH"
