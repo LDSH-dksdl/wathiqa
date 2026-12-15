@@ -44,6 +44,6 @@ if peak > 0.98:
     mix *= 0.98 / peak
 out = ROOT / "document-tour-narration.wav"
 sf.write(out, mix, rate, subtype="PCM_16")
-if timing["duration"] > 66 or previous_end > timing["duration"]:
-    raise SystemExit(f"The narrated home-only tour exceeds its 66-second limit: {timing['duration']:.2f}s")
+if timing["duration"] > 54.5 or previous_end > timing["duration"]:
+    raise SystemExit(f"The narrated home-only tour exceeds its 55-second limit: {timing['duration']:.2f}s")
 print(f"Mixed {len(segments)} home-only scenes; narration {previous_end:.2f}s; max pause {max_gap:.2f}s; peak {peak:.3f}")
