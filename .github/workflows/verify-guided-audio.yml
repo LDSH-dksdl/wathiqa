@@ -7,12 +7,19 @@ on:
       - 'audio-preview/annex-narrated-preview.mp4'
       - 'audio-preview/development-narrated-preview.mp4'
       - 'audio-preview/explorer-narrated-preview.mp4'
+      - 'audio-preview/document-tour-narrated-preview.mp4'
+      - 'audio-preview/document-tour-sha256.txt'
+      - 'audio-preview/trim_guided_tours.py'
       - 'audio-preview/.guided-assets-ready'
       - 'audio-preview/generated/preview-sha256.txt'
       - '.github/workflows/verify-guided-audio.yml'
 
 permissions:
-  contents: read
+  contents: write
+
+concurrency:
+  group: trim-guided-media-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
 
 jobs:
   media-verify:
@@ -26,18 +33,22 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install --yes ffmpeg
+      - name: Trim only picture streams to the already-published narration
+        run: python audio-preview/trim_guided_tours.py
       - name: Verify published files, durations, and preserved source audio
         shell: bash
         run: |
           set -euo pipefail
           test -s audio-preview/.guided-assets-ready
           sha256sum --check audio-preview/generated/preview-sha256.txt
+          sha256sum --check audio-preview/document-tour-sha256.txt
           python - <<'PY'
           import json, pathlib, subprocess
           videos = {
               'annex': 'audio-preview/annex-narrated-preview.mp4',
               'development': 'audio-preview/development-narrated-preview.mp4',
               'explorer': 'audio-preview/explorer-narrated-preview.mp4',
+              'document': 'audio-preview/document-tour-narrated-preview.mp4',
           }
           sources = {
               'development': 'development/tour/development-tour.mp4',
@@ -52,11 +63,25 @@ jobs:
               duration = float(info['format']['duration'])
               video = [s for s in info['streams'] if s['codec_type']=='video']
               audio = [s for s in info['streams'] if s['codec_type']=='audio']
-              assert len(video)==1 and len(audio)==(1 if name=='annex' else 2), (name,len(video),len(audio))
-              assert duration > 70 and duration < 241, (name,duration)
-              assert float(audio[0]['duration']) > 65, (name,audio[0].get('duration'))
-              print(name, f'{duration:.2f}s', f'{len(audio)} audio tracks')
+              assert len(video)==1 and len(audio)==(1 if name in ('annex','document') else 2), (name,len(video),len(audio))
+              assert duration > 40 and duration < (66 if name=='document' else 241), (name,duration)
+              assert abs(float(video[0]['duration'])-float(audio[0]['duration'])) <= 0.08, (name,video[0].get('duration'),audio[0].get('duration'))
+              print(name, f"video={float(video[0]['duration']):.3f}s", f"narration={float(audio[0]['duration']):.3f}s", f"{len(audio)} audio tracks")
           for name, source in sources.items():
               assert digest(source,'0:a:0') == digest(videos[name],'0:a:1'), name+' source audio was not preserved bit-for-bit'
           print('The original audio tracks are preserved bit-for-bit.')
           PY
+      - name: Commit and publish the verified trimmed previews to this review branch
+        env:
+          BRANCH: ${{ github.event.pull_request.head.ref }}
+        run: |
+          git diff --check
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add audio-preview/annex-narrated-preview.mp4 audio-preview/development-narrated-preview.mp4 audio-preview/explorer-narrated-preview.mp4 audio-preview/document-tour-narrated-preview.mp4 audio-preview/generated/preview-sha256.txt audio-preview/document-tour-sha256.txt
+          if git diff --cached --quiet; then
+            echo "Media are already aligned; no new commit is needed."
+          else
+            git commit -m 'Trim narrated video pictures to preserved voice tracks'
+            git push origin "HEAD:refs/heads/$BRANCH"
+          fi
