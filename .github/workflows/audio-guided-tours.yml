@@ -121,7 +121,7 @@ jobs:
               assert abs(video_duration-narration_duration) <= 0.08, (name, video_duration, narration_duration)
               assert float(info['format']['duration']) >= timing[name]['duration']-1.0, (name, info['format']['duration'], timing[name]['duration'])
               assert float(info['format']['duration']) <= (170 if name=='annex' else 240), (name,info['format']['duration'])
-              print(name, 'video duration', video_duration, 'narration duration', narration_duration, 'video', videos[0]['codec_name'], 'audio tracks', len(audios))
+              print(name, 'video duration', video_duration, 'narration duration', narration_duration, 'duration delta', round(video_duration-narration_duration, 3), 'video', videos[0]['codec_name'], 'audio tracks', len(audios))
           for name,rows in timing.items():
               assert len(rows['segments']) == {'annex':8,'development':9,'explorer':9}[name]
               for a,b in zip(rows['segments'],rows['segments'][1:]): assert a['end'] <= b['action']+0.01
