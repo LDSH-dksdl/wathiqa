@@ -268,13 +268,30 @@ function installSourceSearch(){
 }
 installSourceSearch();
 const feedback=$('#ai-fbtn'),feedbackBox=$('#fb-box'),feedbackText=$('#fb-text'),feedbackMsg=$('#fb-msg'),feedbackCancel=$('#fb-cancel'),feedbackSend=$('#fb-send');
+const feedbackCodeId='wq-feedback-code';
+const feedbackCodeLabel=document.createElement('label');
+const feedbackCodeInput=document.createElement('input');
+feedbackCodeLabel.htmlFor=feedbackCodeId;
+feedbackCodeLabel.textContent='رمز الدعوة';
+feedbackCodeInput.id=feedbackCodeId;feedbackCodeInput.type='password';
+feedbackCodeInput.autocomplete='off';feedbackCodeInput.autocapitalize='off';
+feedbackCodeInput.spellcheck=false;feedbackCodeInput.placeholder='أدخل رمز الدعوة';
+feedbackCodeInput.setAttribute('aria-label','رمز الدعوة لإرسال المقترح');
+feedbackCodeInput.style.cssText='display:block;width:100%;margin:12px 0;padding:10px;border:1px solid #9aabaa;border-radius:8px;font:inherit';
+if(feedbackText&&feedbackText.parentNode){feedbackText.parentNode.insertBefore(feedbackCodeLabel,feedbackText);feedbackText.parentNode.insertBefore(feedbackCodeInput,feedbackText)}
+const feedbackEndpoint='https://wathiqa-assistant.dbyan5919.workers.dev';
+async function feedbackRequest(payload){
+  const response=await fetch(feedbackEndpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),credentials:'omit',cache:'no-store',redirect:'error'});
+  const data=await response.json().catch(()=>({}));
+  return {response,data};
+}
 function openFeedback(){
   if(aiTpanel)aiTpanel.hidden=true;
   if(aiTbtn)aiTbtn.setAttribute('aria-expanded','false');
   if(feedbackBox){
     feedbackBox.hidden=false;
-    if(feedbackMsg)feedbackMsg.textContent='لا توجد قناة استقبال مفعّلة حاليًا؛ لن يُرسل النص.';
-    if(feedbackSend)feedbackSend.disabled=true;
+    if(feedbackMsg)feedbackMsg.textContent=window.WQ.release?'أدخل رمز الدعوة لإرسال فكرتك. لا يُحفظ الرمز.':'الإرسال متاح من الوثيقة المنشورة فقط.';
+    if(feedbackSend)feedbackSend.disabled=!window.WQ.release;
     if(feedbackText)feedbackText.focus();
   }
   window.WQ.fold(false);
@@ -282,13 +299,35 @@ function openFeedback(){
 function closeFeedback(){
   if(feedbackBox)feedbackBox.hidden=true;
   if(feedbackMsg)feedbackMsg.textContent='';
+  feedbackCodeInput.value='';
   var target=[feedback,aiTbtn,fab].find(canRestoreFocus);if(target)target.focus({preventScroll:true});
 }
 if(feedback)feedback.addEventListener('click',openFeedback);
 if(feedbackCancel)feedbackCancel.addEventListener('click',closeFeedback);
-if(feedbackSend)feedbackSend.addEventListener('click',function(e){
+if(feedbackSend)feedbackSend.addEventListener('click',async function(e){
   e.preventDefault();
-  if(feedbackMsg)feedbackMsg.textContent='لا توجد قناة استقبال مفعّلة حاليًا؛ لم يُرسل المقترح.';
+  if(!window.WQ.release){if(feedbackMsg)feedbackMsg.textContent='الإرسال متاح من الوثيقة المنشورة فقط.';return}
+  const text=(feedbackText?.value||'').trim(),code=feedbackCodeInput.value.trim();
+  if(!text){if(feedbackMsg)feedbackMsg.textContent='اكتب الفكرة أولًا.';return}
+  if(!code){if(feedbackMsg)feedbackMsg.textContent='أدخل رمز الدعوة أولًا.';feedbackCodeInput.focus();return}
+  feedbackSend.disabled=true;
+  if(feedbackMsg)feedbackMsg.textContent='جارٍ التحقق من الرمز…';
+  try{
+    const auth=await feedbackRequest({check:true,code});
+    if(!auth.response.ok||!auth.data?.ok){
+      if(feedbackMsg)feedbackMsg.textContent=auth.data?.error==='off'?'هذا الرمز موقوف.':'الرمز غير صحيح أو تعذّر التحقق منه.';
+      feedbackCodeInput.focus();return;
+    }
+    if(feedbackMsg)feedbackMsg.textContent='جارٍ إرسال الفكرة…';
+    const sent=await feedbackRequest({code,fb:true,text});
+    if(sent.response.ok&&sent.data?.ok){
+      if(feedbackText)feedbackText.value='';
+      feedbackCodeInput.value='';
+      if(feedbackMsg)feedbackMsg.textContent='شكرًا، وصلت فكرتك.';
+      setTimeout(()=>{if(feedbackBox)feedbackBox.hidden=true},1200);
+    }else if(feedbackMsg)feedbackMsg.textContent=sent.data?.error==='code'?'انتهت صلاحية الرمز. أدخله من جديد.':'تعذّر الإرسال، حاول مرة أخرى.';
+  }catch(error){if(feedbackMsg)feedbackMsg.textContent='تعذّر الاتصال، بقي النص في النموذج.'}
+  finally{feedbackSend.disabled=!window.WQ.release}
 });
 function post(messages,signal){
   if(!window.WQ.live||!verified)return Promise.reject({error:'pending'});
