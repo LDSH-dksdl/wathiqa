@@ -222,12 +222,28 @@ if(tpAsk)tpAsk.addEventListener('click',function(){
   open(tpAsk);
 });
 if(aiTbtn)aiTbtn.addEventListener('click',function(){if(!aiTpanel)return;aiTpanel.hidden=!aiTpanel.hidden;this.setAttribute('aria-expanded',String(!aiTpanel.hidden))});
-const feedback=$('#ai-fbtn');
-if(feedback)feedback.addEventListener('click',()=>{
+const feedback=$('#ai-fbtn'),feedbackBox=$('#fb-box'),feedbackText=$('#fb-text'),feedbackMsg=$('#fb-msg'),feedbackCancel=$('#fb-cancel'),feedbackSend=$('#fb-send');
+function openFeedback(){
   if(aiTpanel)aiTpanel.hidden=true;
   if(aiTbtn)aiTbtn.setAttribute('aria-expanded','false');
-  open(feedback);
+  if(feedbackBox){
+    feedbackBox.hidden=false;
+    if(feedbackMsg)feedbackMsg.textContent='لا توجد قناة استقبال مفعّلة حاليًا؛ لن يُرسل النص.';
+    if(feedbackSend)feedbackSend.disabled=true;
+    if(feedbackText)feedbackText.focus();
+  }
   window.WQ.fold(false);
+}
+function closeFeedback(){
+  if(feedbackBox)feedbackBox.hidden=true;
+  if(feedbackMsg)feedbackMsg.textContent='';
+  if(feedback&&feedback.focus)feedback.focus({preventScroll:true});
+}
+if(feedback)feedback.addEventListener('click',openFeedback);
+if(feedbackCancel)feedbackCancel.addEventListener('click',closeFeedback);
+if(feedbackSend)feedbackSend.addEventListener('click',function(e){
+  e.preventDefault();
+  if(feedbackMsg)feedbackMsg.textContent='لا توجد قناة استقبال مفعّلة حاليًا؛ لم يُرسل المقترح.';
 });
 function post(messages,signal){
   if(!window.WQ.live||!verified)return Promise.reject({error:'pending'});
