@@ -282,7 +282,7 @@ function openFeedback(){
 function closeFeedback(){
   if(feedbackBox)feedbackBox.hidden=true;
   if(feedbackMsg)feedbackMsg.textContent='';
-  if(feedback&&feedback.focus)feedback.focus({preventScroll:true});
+  var target=[feedback,aiTbtn,fab].find(canRestoreFocus);if(target)target.focus({preventScroll:true});
 }
 if(feedback)feedback.addEventListener('click',openFeedback);
 if(feedbackCancel)feedbackCancel.addEventListener('click',closeFeedback);
