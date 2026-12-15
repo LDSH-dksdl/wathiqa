@@ -86,7 +86,7 @@ def update_sha_file(sha_path, targets):
 
 update_sha_file(
     "audio-preview/generated/preview-sha256.txt",
-    [FILES[name][0] for name in ("annex", "development", "explorer")],
+    [FILES[name][0] for name in ("annex", "development", "explorer", "document")],
 )
 update_sha_file(
     "audio-preview/document-tour-sha256.txt",
