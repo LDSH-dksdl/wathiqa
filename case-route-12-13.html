@@ -146,7 +146,7 @@ if(!populated.length){var p=document.createElement("p");p.className="blank";p.te
 populated.forEach(function(r){var p=document.createElement("p");var b=document.createElement("strong");b.textContent=r[0]+" — ";p.append(b,document.createTextNode(r[1]));box.append(p);});
 }
 function guard(){var scope=$("scope").value, box=$("guardrail");box.classList.remove("stop");if(scope==="يتجاوز الصلاحيات أو الموارد القائمة"){box.classList.add("stop");box.textContent="توقف: وثّق القيد وارفعه إلى صاحب الصلاحية. هذا النموذج لا يجيز التفعيل ولا إنشاء مورد أو صلاحية جديدة.";}else if(scope==="نعم، يحتاج اتفاقًا بين جهات"){box.textContent="يلزم توثيق ما تقدمه كل جهة وما تقبله، ومن يقرر ويموّل وينفّذ ويراجع؛ لا يُفترض الاتفاق قبل ثبوته.";}else if(scope==="لا، تعديل داخل صلاحية واحدة بعد التحقق"){box.textContent="تحقق من السند والموارد القائمة ومن أثر التعديل على النتيجة والآخرين قبل أي تنفيذ.";}else{box.textContent="أبقِ حالة الصلاحية والموارد «غير محسومة» حتى يتحقق منها صاحب الاختصاص.";}update();}
-search.addEventListener("input",function(){fill(search.value);});
+search.addEventListener("input",function(){fill(search.value);render();});
 select.addEventListener("change",render);
 document.querySelectorAll("input,textarea,select").forEach(function(el){el.addEventListener("input",update);el.addEventListener("change",function(){guard();});});
 $("clear").addEventListener("click",function(){document.querySelectorAll("input,textarea").forEach(function(el){el.value="";});document.querySelectorAll("select").forEach(function(el){el.selectedIndex=0;});search.value="";fill("");render();guard();$("status").textContent="مُسحت حقول هذه الجلسة فقط؛ لم يُرسل شيء.";});
