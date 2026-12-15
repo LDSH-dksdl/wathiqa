@@ -131,7 +131,8 @@ row("الإجراء المسجل في العدسة",t.action||"غير مسجل")
 row("الشرط أو الاعتماد المسجل",t.condition||"غير مسجل");
 row("الدليل المقترح في العدسة",t.evidence||"غير مسجل");
 row("الأطراف المسماة في فهرس الأطراف (ليست تفويضًا)",names.join("، "));
-link.href="annex/#move="+encodeURIComponent(current);
+link.href="annex/#refSearch";
+
 var deps=(m.dep||[]).join("، ")||"لا إحالة مسجلة";
 var outs=(incoming[current]||[]).join("، ")||"لا إحالة واردة مسجلة";
 rel.textContent="تحتاج الحركة إلى: "+deps+" · حركات أخرى تحتاج إليها: "+outs+" · انتقل إلى بطاقة الملحق للتحقق من القياس والجهات والحدود المعتمدة.";
