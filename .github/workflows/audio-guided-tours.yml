@@ -31,7 +31,7 @@ jobs:
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           if test -f audio-preview/.guided-assets-ready \
-            && git diff --quiet "$BASE_SHA...$HEAD_SHA" -- audio-preview/tour-narration.json; then
+            && git diff --quiet "$BASE_SHA...$HEAD_SHA" -- audio-preview/tour-narration.json .github/workflows/audio-guided-tours.yml; then
             echo "skip=true" >> "$GITHUB_OUTPUT"
           else
             echo "skip=false" >> "$GITHUB_OUTPUT"
@@ -90,17 +90,22 @@ jobs:
         run: |
           set -euo pipefail
           OFFSET=$(python -c "import json; print(json.load(open('audio-preview/generated/annex-recording-offset.json'))['seconds'])")
+          ANNEX_AUDIO_SECONDS=$(ffprobe -v error -show_entries format=duration -of default=nw=1:nk=1 audio-preview/generated/annex-narration.wav)
           ffmpeg -y -ss "$OFFSET" -i audio-preview/generated/annex-guided.webm -i audio-preview/generated/annex-narration.wav \
-            -map 0:v:0 -map 1:a:0 -c:v libx264 -preset medium -crf 21 -pix_fmt yuv420p -c:a aac -b:a 160k \
+            -map 0:v:0 -map 1:a:0 -t "$ANNEX_AUDIO_SECONDS" -c:v libx264 -preset medium -crf 21 -pix_fmt yuv420p -c:a aac -b:a 160k \
             -metadata:s:a:0 title='تعليق عربي مولّد آليًا' -disposition:a:0 default -shortest audio-preview/annex-narrated-preview.mp4
           python audio-preview/extend_tour_video.py development/tour/development-tour.mp4 audio-preview/generated/timings.json development audio-preview/generated/development-extended-video.mp4
           python audio-preview/extend_tour_video.py references/explorer-tour.mp4 audio-preview/generated/timings.json explorer audio-preview/generated/explorer-extended-video.mp4
+          DEVELOPMENT_AUDIO_SECONDS=$(ffprobe -v error -show_entries format=duration -of default=nw=1:nk=1 audio-preview/generated/development-narration.wav)
           ffmpeg -y -i audio-preview/generated/development-extended-video.mp4 -i audio-preview/generated/development-narration.wav -i development/tour/development-tour.mp4 \
-            -map 0:v:0 -map 1:a:0 -map 2:a:0 -c:v copy -c:a:0 aac -b:a:0 160k -c:a:1 copy \
+            -map 0:v:0 -map 1:a:0 -map 2:a:0 -vf "trim=duration=$DEVELOPMENT_AUDIO_SECONDS,setpts=PTS-STARTPTS,fps=25" -t "$DEVELOPMENT_AUDIO_SECONDS" \
+            -c:v libx264 -preset medium -crf 21 -pix_fmt yuv420p -c:a:0 aac -b:a:0 160k -c:a:1 copy \
             -metadata:s:a:0 title='تعليق عربي مولّد آليًا' -metadata:s:a:1 title='الصوت الأصلي' -disposition:a:0 default -disposition:a:1 0 \
             audio-preview/development-narrated-preview.mp4
+          EXPLORER_AUDIO_SECONDS=$(ffprobe -v error -show_entries format=duration -of default=nw=1:nk=1 audio-preview/generated/explorer-narration.wav)
           ffmpeg -y -i audio-preview/generated/explorer-extended-video.mp4 -i audio-preview/generated/explorer-narration.wav -i references/explorer-tour.mp4 \
-            -map 0:v:0 -map 1:a:0 -map 2:a:0 -c:v copy -c:a:0 aac -b:a:0 160k -c:a:1 copy \
+            -map 0:v:0 -map 1:a:0 -map 2:a:0 -vf "trim=duration=$EXPLORER_AUDIO_SECONDS,setpts=PTS-STARTPTS,fps=25" -t "$EXPLORER_AUDIO_SECONDS" \
+            -c:v libx264 -preset medium -crf 21 -pix_fmt yuv420p -c:a:0 aac -b:a:0 160k -c:a:1 copy \
             -metadata:s:a:0 title='تعليق عربي مولّد آليًا' -metadata:s:a:1 title='الصوت الأصلي' -disposition:a:0 default -disposition:a:1 0 \
             audio-preview/explorer-narrated-preview.mp4
           python - <<'PY'
@@ -111,9 +116,12 @@ jobs:
               info=json.loads(subprocess.check_output(['ffprobe','-v','error','-show_streams','-show_format','-of','json',path]))
               videos=[s for s in info['streams'] if s['codec_type']=='video']; audios=[s for s in info['streams'] if s['codec_type']=='audio']
               assert len(videos)==1 and len(audios)>0, (name, len(videos), len(audios))
+              video_duration=float(videos[0]['duration'])
+              narration_duration=float(audios[0]['duration'])
+              assert abs(video_duration-narration_duration) <= 0.08, (name, video_duration, narration_duration)
               assert float(info['format']['duration']) >= timing[name]['duration']-1.0, (name, info['format']['duration'], timing[name]['duration'])
               assert float(info['format']['duration']) <= (170 if name=='annex' else 240), (name,info['format']['duration'])
-              print(name, 'duration', info['format']['duration'], 'video', videos[0]['codec_name'], 'audio tracks', len(audios))
+              print(name, 'video duration', video_duration, 'narration duration', narration_duration, 'video', videos[0]['codec_name'], 'audio tracks', len(audios))
           for name,rows in timing.items():
               assert len(rows['segments']) == {'annex':8,'development':9,'explorer':9}[name]
               for a,b in zip(rows['segments'],rows['segments'][1:]): assert a['end'] <= b['action']+0.01
