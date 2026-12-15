@@ -117,6 +117,8 @@ jobs:
             audio-preview/generated/document-tour-live.webm
             audio-preview/generated/document-tour-timing.json
           key: document-guide-live-${{ github.event.pull_request.base.sha }}-${{ hashFiles('index.html', 'assets/site/document-nav.js', 'assets/site/document-nav.css', 'audio-preview/record_document_tour.mjs', 'audio-preview/document-tour-narration.json') }}
+          restore-keys: |
+            document-guide-live-
       - name: Record actual interactions on the official Pages site
         if: steps.ready.outputs.skip != 'true' && steps.live_recording.outputs.cache-hit != 'true'
         run: node audio-preview/record_document_tour.mjs
@@ -128,6 +130,8 @@ jobs:
             audio-preview/generated/document-tour-live.webm
             audio-preview/generated/document-tour-timing.json
           key: document-guide-live-${{ github.event.pull_request.base.sha }}-${{ hashFiles('index.html', 'assets/site/document-nav.js', 'assets/site/document-nav.css', 'audio-preview/record_document_tour.mjs', 'audio-preview/document-tour-narration.json') }}
+          restore-keys: |
+            document-guide-live-
       - name: Mix narration, mux the live recording, and verify timings
         if: steps.ready.outputs.skip != 'true'
         shell: bash
@@ -135,8 +139,10 @@ jobs:
           set -euo pipefail
           python audio-preview/mix_document_tour.py
           OFFSET=$(python -c "import json; print(json.load(open('audio-preview/generated/document-tour-timing.json'))['recording_epoch_to_start_seconds'])")
+          AUDIO_SECONDS=$(ffprobe -v error -show_entries format=duration -of default=nw=1:nk=1 audio-preview/document-tour-narration.wav)
           ffmpeg -y -ss "$OFFSET" -i audio-preview/generated/document-tour-live.webm -i audio-preview/document-tour-narration.wav \
-            -map 0:v:0 -map 1:a:0 -c:v libx264 -preset medium -crf 21 -pix_fmt yuv420p -c:a aac -b:a 160k \
+            -map 0:v:0 -map 1:a:0 -vf "trim=duration=$AUDIO_SECONDS,setpts=PTS-STARTPTS,fps=25" -t "$AUDIO_SECONDS" \
+            -c:v libx264 -preset medium -crf 21 -pix_fmt yuv420p -c:a aac -b:a 160k \
             -metadata title='تعليق عربي مولّد آليًا باستخدام SILMA' -metadata:s:a:0 title='تعليق عربي مولّد آليًا باستخدام SILMA' \
             -disposition:a:0 default -movflags +faststart \
             audio-preview/document-tour-narrated-preview.mp4
@@ -150,6 +156,9 @@ jobs:
           audios=[s for s in probe['streams'] if s['codec_type']=='audio']
           duration=float(probe['format']['duration'])
           assert len(videos)==1 and len(audios)==1, (len(videos),len(audios))
+          video_duration=float(videos[0]['duration'])
+          narration_duration=float(audios[0]['duration'])
+          assert abs(video_duration-narration_duration) <= 0.08, (video_duration,narration_duration)
           assert videos[0]['codec_name']=='h264' and audios[0]['codec_name']=='aac'
           assert len(meta['segments'])==5, len(meta['segments'])
           assert duration >= meta['duration']-0.25, (duration,meta['duration'])
