@@ -41,6 +41,11 @@ with tempfile.TemporaryDirectory(prefix="wathiqa-tour-trim-") as temp_dir:
         assert len(videos) == 1 and len(audios) == expected_audio_tracks, (name, len(videos), len(audios))
         target = stream_duration(audios[0], before["format"]["duration"])
         hashes = [stream_hash(path, i) for i in range(len(audios))]
+        current_video_duration = float(videos[0].get("duration", 0))
+        if abs(current_video_duration - target) <= 0.08:
+            assert [stream_hash(path, i) for i in range(len(audios))] == hashes, name
+            print(f"{name}: already aligned, video={current_video_duration:.3f}s, narration={target:.3f}s; audio preserved")
+            continue
         output = Path(temp_dir) / f"{name}-trimmed.mp4"
         filters = f"trim=duration={target:.6f},setpts=PTS-STARTPTS,fps=25"
         args = [
