@@ -1,0 +1,12 @@
+.bayan-corner{display:block;text-align:start;margin-top:8px;clear:both}
+.bayan-corner .corner{white-space:normal;margin:0;padding:0}
+.bayan-dialog,.bayan-inline{background:var(--panel,#103238);color:var(--fg,#f1ebdc);border:1px solid var(--gold,#e6b84a);border-radius:14px;padding:16px}
+.bayan-dialog{width:min(920px,94vw);max-height:90vh;overflow:auto;direction:rtl}
+.bayan-dialog::backdrop{background:#031013cc}
+.bayan-dialog video{display:block;width:100%;border-radius:9px;background:#061a1f}
+.bayan-media{display:block;width:100%;margin:10px 0}
+.bayan-controls{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.bayan-action{font:inherit;font-weight:700;color:var(--gold,#e6b84a);background:var(--bg,#061a1f);border:1px solid var(--gold,#e6b84a);border-radius:20px;padding:6px 14px;cursor:pointer;margin:3px}
+.bayan-action:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+.bayan-inline{flex-basis:100%}.bayan-inline[hidden]{display:none}
+@media(max-width:600px){.bayan-dialog{padding:10px}.bayan-action{font-size:14px}}

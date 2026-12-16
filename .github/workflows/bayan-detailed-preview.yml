@@ -1,0 +1,92 @@
+name: Bayan detailed experiments preview
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    paths:
+      - 'bayan-v4/**'
+      - 'map.html'
+      - '.github/workflows/bayan-detailed-preview.yml'
+permissions:
+  contents: write
+concurrency:
+  group: bayan-detailed-${{ github.event.pull_request.number }}
+  cancel-in-progress: false
+jobs:
+  preview:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'bayan/experiments-detailed-v4' && github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install free local tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes ffmpeg
+          python -m pip install torch==2.6.0+cpu torchaudio==2.6.0+cpu torchvision==0.21.0+cpu --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install 'numpy<=1.26.4' 'soundfile>=0.12' 'silma-tts==1.0.5'
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+      - uses: actions/cache/restore@v4
+        with:
+          path: bayan-v4/.cache/*.wav
+          key: bayan-v4-${{ github.event.pull_request.head.sha }}-${{ github.run_id }}
+          restore-keys: |
+            bayan-v4-
+      - name: Fetch pinned voice reference
+        run: |
+          mkdir -p bayan-v4/.cache
+          curl --fail --silent --show-error --location --retry 3 https://raw.githubusercontent.com/SILMA-AI/silma-tts/main/src/silma_tts/infer/ref_audio_samples/silma-ref-voice-commercial.wav --output bayan-v4/.cache/reference.wav
+          test "$(git hash-object bayan-v4/.cache/reference.wav)" = '6a61f9aee76744c5ffca46d377eb13cabafedecf'
+      - name: Generate vocalized narration
+        run: python bayan-v4/generate.py
+      - name: Save audio checkpoints
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: bayan-v4/.cache/*.wav
+          key: bayan-v4-${{ github.event.pull_request.head.sha }}-${{ github.run_id }}
+      - name: Record candidate map
+        run: |
+          python -m http.server 8765 --bind 127.0.0.1 > /tmp/bayan-http.log 2>&1 &
+          node bayan-v4/record.mjs
+      - name: Mix and check
+        run: |
+          set -euo pipefail
+          OFFSET=$(python -c "import json;print(json.load(open('bayan-v4/.cache/offset.json'))['seconds'])")
+          ffmpeg -y -loglevel error -ss "$OFFSET" -i bayan-v4/.cache/screen.webm -i bayan-v4/.cache/main.wav -map 0:v:0 -map 1:a:0 -shortest -c:v libx264 -preset medium -crf 21 -pix_fmt yuv420p -r 30 -c:a aac -b:a 160k -movflags +faststart bayan-v4/media/main.mp4
+          for name in $(seq -f 'e%g' 0 17) summary; do
+            ffmpeg -y -loglevel error -i "bayan-v4/.cache/$name.wav" -c:a libmp3lame -q:a 3 "bayan-v4/media/$name.mp3"
+          done
+          python - <<'PY'
+          import json,subprocess,pathlib
+          p='bayan-v4/media/main.mp4'
+          x=json.loads(subprocess.check_output(['ffprobe','-v','error','-show_streams','-show_format','-of','json',p]))
+          assert 180<=float(x['format']['duration'])<=300
+          assert any(s['codec_name']=='h264' for s in x['streams'])
+          assert any(s['codec_name']=='aac' for s in x['streams'])
+          for name in ['e'+str(i) for i in range(18)]+['summary']:
+              assert pathlib.Path('bayan-v4/media/'+name+'.mp3').stat().st_size>1000
+          print('Verified duration',x['format']['duration'])
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bayan-detailed-preview
+          path: |
+            map.html
+            bayan-v4/media/
+            bayan-v4/script.json
+      - name: Save media to draft branch only
+        env:
+          BRANCH: ${{ github.event.pull_request.head.ref }}
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add bayan-v4/media/
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m 'Add isolated detailed experiment narration and video'
+          git push origin "HEAD:refs/heads/$BRANCH"
