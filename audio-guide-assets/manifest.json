@@ -1,0 +1,253 @@
+{
+  "schema": 1,
+  "format": "video/mp4",
+  "chapters": {
+    "guide-01.mp4": {
+      "parts": [
+        "audio-guide-assets/guide-01/part-000.bin",
+        "audio-guide-assets/guide-01/part-001.bin",
+        "audio-guide-assets/guide-01/part-002.bin",
+        "audio-guide-assets/guide-01/part-003.bin",
+        "audio-guide-assets/guide-01/part-004.bin",
+        "audio-guide-assets/guide-01/part-005.bin",
+        "audio-guide-assets/guide-01/part-006.bin",
+        "audio-guide-assets/guide-01/part-007.bin",
+        "audio-guide-assets/guide-01/part-008.bin",
+        "audio-guide-assets/guide-01/part-009.bin"
+      ],
+      "bytes": 6966115,
+      "sha256": "211e1ac435c454ba578e5ccb9cf0e34b0182a38321732c3213f4c26b6637b185",
+      "parts_count": 10
+    },
+    "guide-02.mp4": {
+      "parts": [
+        "audio-guide-assets/guide-02/part-000.bin",
+        "audio-guide-assets/guide-02/part-001.bin",
+        "audio-guide-assets/guide-02/part-002.bin",
+        "audio-guide-assets/guide-02/part-003.bin",
+        "audio-guide-assets/guide-02/part-004.bin",
+        "audio-guide-assets/guide-02/part-005.bin",
+        "audio-guide-assets/guide-02/part-006.bin",
+        "audio-guide-assets/guide-02/part-007.bin",
+        "audio-guide-assets/guide-02/part-008.bin",
+        "audio-guide-assets/guide-02/part-009.bin",
+        "audio-guide-assets/guide-02/part-010.bin",
+        "audio-guide-assets/guide-02/part-011.bin",
+        "audio-guide-assets/guide-02/part-012.bin"
+      ],
+      "bytes": 8411597,
+      "sha256": "1c6e25ad39a75d8d05234930dd8442d72656c910b14c18cfe0d86ba95547e99f",
+      "parts_count": 13
+    },
+    "guide-03.mp4": {
+      "parts": [
+        "audio-guide-assets/guide-03/part-000.bin",
+        "audio-guide-assets/guide-03/part-001.bin",
+        "audio-guide-assets/guide-03/part-002.bin",
+        "audio-guide-assets/guide-03/part-003.bin",
+        "audio-guide-assets/guide-03/part-004.bin",
+        "audio-guide-assets/guide-03/part-005.bin",
+        "audio-guide-assets/guide-03/part-006.bin",
+        "audio-guide-assets/guide-03/part-007.bin",
+        "audio-guide-assets/guide-03/part-008.bin",
+        "audio-guide-assets/guide-03/part-009.bin",
+        "audio-guide-assets/guide-03/part-010.bin",
+        "audio-guide-assets/guide-03/part-011.bin"
+      ],
+      "bytes": 8229478,
+      "sha256": "c570f87191edc19b9a9e9df83755c0f357f382a648c1d08d4258177889929f67",
+      "parts_count": 12
+    },
+    "guide-04.mp4": {
+      "parts": [
+        "audio-guide-assets/guide-04/part-000.bin",
+        "audio-guide-assets/guide-04/part-001.bin",
+        "audio-guide-assets/guide-04/part-002.bin",
+        "audio-guide-assets/guide-04/part-003.bin",
+        "audio-guide-assets/guide-04/part-004.bin",
+        "audio-guide-assets/guide-04/part-005.bin",
+        "audio-guide-assets/guide-04/part-006.bin",
+        "audio-guide-assets/guide-04/part-007.bin",
+        "audio-guide-assets/guide-04/part-008.bin",
+        "audio-guide-assets/guide-04/part-009.bin",
+        "audio-guide-assets/guide-04/part-010.bin",
+        "audio-guide-assets/guide-04/part-011.bin",
+        "audio-guide-assets/guide-04/part-012.bin",
+        "audio-guide-assets/guide-04/part-013.bin",
+        "audio-guide-assets/guide-04/part-014.bin",
+        "audio-guide-assets/guide-04/part-015.bin",
+        "audio-guide-assets/guide-04/part-016.bin",
+        "audio-guide-assets/guide-04/part-017.bin",
+        "audio-guide-assets/guide-04/part-018.bin",
+        "audio-guide-assets/guide-04/part-019.bin"
+      ],
+      "bytes": 13366696,
+      "sha256": "100e7db97a7c6289ee3dc1424963c402cf94e16add18aced8d79ad1f1eed5ab8",
+      "parts_count": 20
+    },
+    "guide-05.mp4": {
+      "parts": [
+        "audio-guide-assets/guide-05/part-000.bin",
+        "audio-guide-assets/guide-05/part-001.bin",
+        "audio-guide-assets/guide-05/part-002.bin",
+        "audio-guide-assets/guide-05/part-003.bin",
+        "audio-guide-assets/guide-05/part-004.bin",
+        "audio-guide-assets/guide-05/part-005.bin",
+        "audio-guide-assets/guide-05/part-006.bin",
+        "audio-guide-assets/guide-05/part-007.bin",
+        "audio-guide-assets/guide-05/part-008.bin",
+        "audio-guide-assets/guide-05/part-009.bin",
+        "audio-guide-assets/guide-05/part-010.bin",
+        "audio-guide-assets/guide-05/part-011.bin",
+        "audio-guide-assets/guide-05/part-012.bin"
+      ],
+      "bytes": 8689116,
+      "sha256": "c8e8a4c5b804688d323154a3708d1413a2d966581b5bc145d2af00cc2aaf535b",
+      "parts_count": 13
+    },
+    "guide-06.mp4": {
+      "parts": [
+        "audio-guide-assets/guide-06/part-000.bin",
+        "audio-guide-assets/guide-06/part-001.bin",
+        "audio-guide-assets/guide-06/part-002.bin",
+        "audio-guide-assets/guide-06/part-003.bin",
+        "audio-guide-assets/guide-06/part-004.bin",
+        "audio-guide-assets/guide-06/part-005.bin",
+        "audio-guide-assets/guide-06/part-006.bin",
+        "audio-guide-assets/guide-06/part-007.bin",
+        "audio-guide-assets/guide-06/part-008.bin",
+        "audio-guide-assets/guide-06/part-009.bin",
+        "audio-guide-assets/guide-06/part-010.bin",
+        "audio-guide-assets/guide-06/part-011.bin",
+        "audio-guide-assets/guide-06/part-012.bin"
+      ],
+      "bytes": 8529876,
+      "sha256": "bf9674b5051a9e1ee982113b1e28dd8fe1b4963570771302c2cbcf9c1ec2573e",
+      "parts_count": 13
+    },
+    "guide-07.mp4": {
+      "parts": [
+        "audio-guide-assets/guide-07/part-000.bin",
+        "audio-guide-assets/guide-07/part-001.bin",
+        "audio-guide-assets/guide-07/part-002.bin",
+        "audio-guide-assets/guide-07/part-003.bin",
+        "audio-guide-assets/guide-07/part-004.bin",
+        "audio-guide-assets/guide-07/part-005.bin",
+        "audio-guide-assets/guide-07/part-006.bin",
+        "audio-guide-assets/guide-07/part-007.bin",
+        "audio-guide-assets/guide-07/part-008.bin",
+        "audio-guide-assets/guide-07/part-009.bin",
+        "audio-guide-assets/guide-07/part-010.bin",
+        "audio-guide-assets/guide-07/part-011.bin",
+        "audio-guide-assets/guide-07/part-012.bin",
+        "audio-guide-assets/guide-07/part-013.bin",
+        "audio-guide-assets/guide-07/part-014.bin",
+        "audio-guide-assets/guide-07/part-015.bin",
+        "audio-guide-assets/guide-07/part-016.bin"
+      ],
+      "bytes": 11311071,
+      "sha256": "510fb9319f179f75e3fe428ca04e12ce8f82ec179032ee1760a74ad23b76dcf9",
+      "parts_count": 17
+    },
+    "guide-08.mp4": {
+      "parts": [
+        "audio-guide-assets/guide-08/part-000.bin",
+        "audio-guide-assets/guide-08/part-001.bin",
+        "audio-guide-assets/guide-08/part-002.bin",
+        "audio-guide-assets/guide-08/part-003.bin",
+        "audio-guide-assets/guide-08/part-004.bin",
+        "audio-guide-assets/guide-08/part-005.bin",
+        "audio-guide-assets/guide-08/part-006.bin",
+        "audio-guide-assets/guide-08/part-007.bin",
+        "audio-guide-assets/guide-08/part-008.bin",
+        "audio-guide-assets/guide-08/part-009.bin",
+        "audio-guide-assets/guide-08/part-010.bin",
+        "audio-guide-assets/guide-08/part-011.bin",
+        "audio-guide-assets/guide-08/part-012.bin",
+        "audio-guide-assets/guide-08/part-013.bin",
+        "audio-guide-assets/guide-08/part-014.bin",
+        "audio-guide-assets/guide-08/part-015.bin",
+        "audio-guide-assets/guide-08/part-016.bin",
+        "audio-guide-assets/guide-08/part-017.bin",
+        "audio-guide-assets/guide-08/part-018.bin",
+        "audio-guide-assets/guide-08/part-019.bin",
+        "audio-guide-assets/guide-08/part-020.bin",
+        "audio-guide-assets/guide-08/part-021.bin",
+        "audio-guide-assets/guide-08/part-022.bin",
+        "audio-guide-assets/guide-08/part-023.bin",
+        "audio-guide-assets/guide-08/part-024.bin",
+        "audio-guide-assets/guide-08/part-025.bin",
+        "audio-guide-assets/guide-08/part-026.bin",
+        "audio-guide-assets/guide-08/part-027.bin"
+      ],
+      "bytes": 19313305,
+      "sha256": "696abfd63941535e6c58381a5278bd8181629f96850bc98a59231cedf48b65dd",
+      "parts_count": 28
+    },
+    "guide-09.mp4": {
+      "parts": [
+        "audio-guide-assets/guide-09/part-000.bin",
+        "audio-guide-assets/guide-09/part-001.bin",
+        "audio-guide-assets/guide-09/part-002.bin",
+        "audio-guide-assets/guide-09/part-003.bin",
+        "audio-guide-assets/guide-09/part-004.bin",
+        "audio-guide-assets/guide-09/part-005.bin",
+        "audio-guide-assets/guide-09/part-006.bin",
+        "audio-guide-assets/guide-09/part-007.bin",
+        "audio-guide-assets/guide-09/part-008.bin",
+        "audio-guide-assets/guide-09/part-009.bin",
+        "audio-guide-assets/guide-09/part-010.bin",
+        "audio-guide-assets/guide-09/part-011.bin",
+        "audio-guide-assets/guide-09/part-012.bin",
+        "audio-guide-assets/guide-09/part-013.bin",
+        "audio-guide-assets/guide-09/part-014.bin",
+        "audio-guide-assets/guide-09/part-015.bin",
+        "audio-guide-assets/guide-09/part-016.bin",
+        "audio-guide-assets/guide-09/part-017.bin"
+      ],
+      "bytes": 12257991,
+      "sha256": "af29d2810cb5676ca03d053a3eee0aa27d30b06efe79f3880c5349f94d94fa8f",
+      "parts_count": 18
+    },
+    "guide-10.mp4": {
+      "parts": [
+        "audio-guide-assets/guide-10/part-000.bin",
+        "audio-guide-assets/guide-10/part-001.bin",
+        "audio-guide-assets/guide-10/part-002.bin",
+        "audio-guide-assets/guide-10/part-003.bin",
+        "audio-guide-assets/guide-10/part-004.bin",
+        "audio-guide-assets/guide-10/part-005.bin",
+        "audio-guide-assets/guide-10/part-006.bin",
+        "audio-guide-assets/guide-10/part-007.bin",
+        "audio-guide-assets/guide-10/part-008.bin",
+        "audio-guide-assets/guide-10/part-009.bin",
+        "audio-guide-assets/guide-10/part-010.bin",
+        "audio-guide-assets/guide-10/part-011.bin"
+      ],
+      "bytes": 7982260,
+      "sha256": "53bedac576a35bc389b92854f58f6ee0ed4e65c7db4f2114cf7b08fca5e4a438",
+      "parts_count": 12
+    },
+    "guide-11.mp4": {
+      "parts": [
+        "audio-guide-assets/guide-11/part-000.bin",
+        "audio-guide-assets/guide-11/part-001.bin",
+        "audio-guide-assets/guide-11/part-002.bin",
+        "audio-guide-assets/guide-11/part-003.bin",
+        "audio-guide-assets/guide-11/part-004.bin",
+        "audio-guide-assets/guide-11/part-005.bin",
+        "audio-guide-assets/guide-11/part-006.bin",
+        "audio-guide-assets/guide-11/part-007.bin",
+        "audio-guide-assets/guide-11/part-008.bin",
+        "audio-guide-assets/guide-11/part-009.bin",
+        "audio-guide-assets/guide-11/part-010.bin",
+        "audio-guide-assets/guide-11/part-011.bin",
+        "audio-guide-assets/guide-11/part-012.bin"
+      ],
+      "bytes": 8604914,
+      "sha256": "b45f6ce8681bac2d1bb03f8b68345cbdb00e910236fdc34e689caf037ab1122f",
+      "parts_count": 13
+    }
+  },
+  "total_chapters": 11
+}
