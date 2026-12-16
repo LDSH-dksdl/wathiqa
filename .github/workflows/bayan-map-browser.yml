@@ -1,0 +1,36 @@
+name: Bayan map browser checks
+on:
+  pull_request:
+    paths:
+      - map.html
+      - bayan-v4/media/**
+      - tests/bayan-map-browser.mjs
+      - .github/workflows/bayan-map-browser.yml
+  push:
+    branches:
+      - main
+      - bayan/integrate-approved-20261216
+    paths:
+      - map.html
+      - bayan-v4/media/**
+      - tests/bayan-map-browser.mjs
+      - .github/workflows/bayan-map-browser.yml
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install browser
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+      - name: Test integrated map
+        run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 > /tmp/bayan-http.log 2>&1 &
+          node tests/bayan-map-browser.mjs

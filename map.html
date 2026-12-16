@@ -465,7 +465,8 @@ h1{margin:0;font:800 clamp(24px,3.4vw,32px)/1.4 var(--font-d);color:var(--fg)}
       <h1>أين يتغيّر الواقع؟</h1>
       <p class="sub">خريطة حيّة للأنظمة كلها: اختر درجة من السلّم، وانظر ماذا يصل إلى الناس.</p>
     </div>
-    <div class="tools"><a class="snd hbtn tourbtn" id="guidebtn" href="guide.html" target="_blank" rel="noopener">▶ جولة مشاهدة تجريبية</a><button class="snd hbtn" id="helpbtn" type="button">؟ كيف أتعامل مع الصفحة</button><button class="snd" id="snd" type="button" aria-pressed="true">♪ الصوت: يعمل</button><span class="corner">خريطة توضيحية عامة · الأرقام افتراضية</span></div>
+    <div class="tools"><a class="snd hbtn tourbtn" id="guidebtn" href="guide.html" target="_blank" rel="noopener">▶ جولة مشاهدة تجريبية</a><button class="snd hbtn" id="helpbtn" type="button">؟ كيف أتعامل مع الصفحة</button><button class="snd" id="snd" type="button" aria-pressed="true">♪ الصوت: يعمل</button><button class="snd hbtn" id="bayan-video" type="button">▶ شرح الصفحة</button></div>
+    <div class="bayan-corner"><span class="corner">خريطة توضيحية عامة · الأرقام افتراضية</span></div>
   </header>
 
 
@@ -1258,6 +1259,7 @@ function renderSheet(){
 
 /* ---------- بطاقة التجربة ---------- */
 var lastFocus = null;
+window.bayanOpenExp = openExp;
 function openExp(id, trigger){
   var e = D.exps.filter(function(x){ return x.id === id; })[0]; if (!e) return;
   lastFocus = trigger || document.activeElement;
@@ -1266,6 +1268,7 @@ function openExp(id, trigger){
   $('#mbox').innerHTML = '<button class="mclose" type="button" aria-label="إغلاق">×</button><h2 id="mtitle">' + e.name + (e.prog ? ' · ' + e.prog : '') + ' ' + tag + '</h2><div class="where">' + where + '</div>' +
     '<div class="lbl">من قام بها</div><p>' + e.who + '</p><div class="lbl">على أي علم قامت</div><p>' + e.sci + '</p>' +
     (e.what ? '<div class="lbl">ما حدث</div><p>' + e.what + '</p>' : '') + (e.took ? '<div class="lbl">ما أخذناه وحدّها</div><p>' + e.took + '</p>' : '');
+  if (window.BayanExperiments) window.BayanExperiments.mount(id, $('#mbox'));
   $('#modal').hidden = false; $('.mclose').addEventListener('click', closeExp); $('.mclose').focus();
 }
 function closeExp(){ $('#modal').hidden = true; if (lastFocus && lastFocus.focus) try { lastFocus.focus(); } catch (e) {} }
@@ -1338,7 +1341,7 @@ function init(){
   $$('#welcome .wjump button').forEach(function(b){ b.addEventListener('click', function(){ var g = document.getElementById(b.dataset.j); if (g) g.scrollIntoView({behavior: reduce ? 'auto' : 'smooth', block: 'start'}); }); });
   $$('#welcome .wsb').forEach(function(b){ b.addEventListener('click', function(){ hideWelcome(true); go(+b.dataset.go, 0, true); }); });
   ['pointerdown', 'keydown'].forEach(function(e){ document.addEventListener(e, function(){ idleN = 0; armIdle(); }, true); });
-  if (!/^#s[0-8]$/.test(location.hash || '')) showWelcome(); else armIdle();
+  armIdle();
   $('#prev').addEventListener('click', function(){ stopPlay(); prev(); });
   $('#next').addEventListener('click', function(){ stopPlay(); next(); });
   $('#prev2').addEventListener('click', function(){ stopPlay(); prev(); });
@@ -1542,5 +1545,110 @@ body.ai-open #ai-tools{display:none}
   document.addEventListener('keydown',function(e){var dialog=active();if(!dialog || e.key!=='Tab' || e.ctrlKey || e.altKey || e.metaKey)return;var list=choices(dialog),i=list.indexOf(document.activeElement);if(!list.length || i<0 || (e.shiftKey?i===0:i===list.length-1)){e.preventDefault();e.stopPropagation();focusFirst(dialog,e.shiftKey);}},true);
   document.addEventListener('focusin',function(e){var dialog=active();if(dialog && !dialog.contains(e.target))focusFirst(dialog,false);},true);
 })();
-</script></body>
+</script><section dir="rtl" style="padding:16px"><button class="bayan-action" id="bayan-technical">تجربة تقنية خارج الخريطة · وكالة الأبحاث المتقدمة</button></section><script>document.getElementById('bayan-technical').addEventListener('click',function(){window.bayanOpenExp('e17',this);});</script><style>.bayan-corner{display:block;text-align:start;margin-top:8px;clear:both}
+.bayan-corner .corner{white-space:normal;margin:0;padding:0}
+.bayan-dialog,.bayan-inline{background:var(--panel,#103238);color:var(--fg,#f1ebdc);border:1px solid var(--gold,#e6b84a);border-radius:14px;padding:16px}
+.bayan-dialog{width:min(920px,94vw);max-height:90vh;overflow:auto;direction:rtl}
+.bayan-dialog::backdrop{background:#031013cc}
+.bayan-dialog video{display:block;width:100%;border-radius:9px;background:#061a1f}
+.bayan-media{display:block;width:100%;margin:10px 0}
+.bayan-controls{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.bayan-action{font:inherit;font-weight:700;color:var(--gold,#e6b84a);background:var(--bg,#061a1f);border:1px solid var(--gold,#e6b84a);border-radius:20px;padding:6px 14px;cursor:pointer;margin:3px}
+.bayan-action:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+.bayan-inline{flex-basis:100%}.bayan-inline[hidden]{display:none}
+@media(max-width:600px){.bayan-dialog{padding:10px}.bayan-action{font-size:14px}}
+</style><style>
+#bayan-video{background:#493b80!important;color:#fff!important;border:1px solid #c4b5fd!important}
+#bayan-overview{position:fixed;z-index:90;bottom:12px;left:50%;transform:translateX(-50%);width:min(510px,calc(100vw - 24px));max-height:46vh;overflow:auto;box-sizing:border-box;background:#102e35;color:#f5eee0;border:1px solid #c4b5fd;border-radius:16px;padding:14px 16px;box-shadow:0 6px 26px #0008;font:inherit;text-align:right}
+#bayan-overview[hidden]{display:none!important}
+#bayan-overview .bo-head,#bayan-overview .bo-nav{display:flex;align-items:center;gap:8px;justify-content:space-between;flex-wrap:wrap}
+#bayan-overview h2{font-size:1.15rem;margin:6px 0;color:#ddd6fe}
+#bayan-overview p{margin:6px 0;line-height:1.85}
+#bayan-overview button{font:inherit;border:1px solid #a99ae8;background:#302958;color:white;border-radius:9px;padding:6px 12px;cursor:pointer}
+#bayan-overview button:disabled{opacity:.45;cursor:default}
+#bayan-overview summary{cursor:pointer;color:#ddd6fe;margin-top:8px}
+#bayan-overview li{line-height:1.8;margin:5px 0}
+#bayan-overview .bo-count{font-size:.85em;color:#ddd6fe}
+.bo-highlight{outline:3px solid #b9a7ff!important;outline-offset:3px;scroll-margin-block:22vh}
+#bayan-overview :focus-visible,#bayan-video:focus-visible{outline:3px solid #ddd6fe;outline-offset:3px}
+#bayan-film{width:min(920px,94vw);max-height:90vh;background:#102e35;color:#fff;border:1px solid #c4b5fd;border-radius:14px;direction:rtl}
+#bayan-film video{display:block;width:100%;margin-top:10px}
+@media(max-width:600px){#bayan-overview{bottom:8px;padding:10px 12px;max-height:43vh}#bayan-overview p{line-height:1.65}}
+</style>
+<script>
+(function(){
+'use strict';
+const steps=[
+ ['أعلى الصفحة','.top','تشرح هذه الصفحة كيف نراقب أثر تغيير جزء من النظام على ما يصل إلى الناس. الأرقام في الرسم افتراضية للتوضيح.'],
+ ['أجزاء المشروع','.wq-project-nav','من شريط المشروع نصل إلى الوثيقة والملحق والسجل والخريطة ودليل القراءة. تبقى الخريطة مفتوحة أثناء الشرح.'],
+ ['أدوات الصفحة','.tools','يمكن فتح جولة المشاهدة أو دليل التعامل مع الصفحة. يوقف زر الصوت أصوات الخريطة، ويعيد زر شرح الصفحة فتح هذا الشرح.'],
+ ['خطوات القراءة','.stepper','ينقلنا شريط الخطوات بين تسع خطوات. لكل خطوة مشاهد يمكن التنقل بينها أو تشغيلها بالتتابع.'],
+ ['حلقة التدخل','.ringbox','تعرض الحلقة محطات العمل من تحديد المشكلة والتشخيص إلى التجربة والقياس والتعلم ونقل القدرة ومتابعة الاستدامة.'],
+ ['الوصول السريع','.samia-panel','تتيح القائمة الانتقال مباشرة إلى خطوة، وقراءة ورقتها أو فتح الفصل المقابل في الدليل. سنستخدمها في المثال العملي.'],
+ ['وسط الصفحة','.capbar','يصف عنوان المشهد ما نراه الآن. تحرك بين المشاهد بالسابق والتالي، أو شغّل الخطوة، أو اختر مشهدًا من النقاط.'],
+ ['الخريطة في الوسط','#map','تمثل الخريطة الجهات والقطاعات والمجتمع. تشير الخطوط بين الطبقات إلى تدفقات وعلاقات، وتتغير الإضاءة مع المشهد. أسفل الرسم تظهر النتيجة عند الناس.'],
+ ['يمين الخريطة','.ladder','على اليمين سلّم ميدوز بدرجات التدخل الاثنتي عشرة. اختر درجة لترى المشهد المرتبط بها. يشير شريط العمق إلى موضع الدرجة في السلم.'],
+ ['يسار الخريطة','.meters .meter','على اليسار عدّاد النتيجة عند الناس وعدّاد الجهات التي تحقق أهدافها. قد تحقق الجهات أهدافها وتبقى حاجات لم تصل إلى الناس. الأعداد هنا للتوضيح.'],
+ ['لوحة التوجيه','#guide','تجيب اللوحتان عن سؤال ماذا يحدث الآن وماذا أفعل الآن. افتح سؤال المواضع السوداء لتقرأ معنى النتيجة التي لم تصل إلى الناس.'],
+ ['مفتاح الخطوط','#legend','يفسر المفتاح ألوان الخطوط وأنماطها. قارن الخطوط المضيئة بالمفتاح في المشهد الحالي.'],
+ ['ورقة القراءة','#sheet','تجمع الورقة فكرة الخطوة وتجاربها ومن قام بها والأسس العلمية. افتح أي بطاقة لتقرأ ما حدث وما أخذناه وحدود الاستفادة.'],
+ ['موجز التجربة','#sheet','داخل البطاقة يوجد شرح مفصل وموجز مسموع. يمكنك الاستماع إلى الموجز ثم مقارنة البطاقة ببطاقة أخرى.'],
+ ['نبدأ المثال','.samia-panel','سننتقل الآن إلى خطوة المعلومات من القائمة. راقب تغير المشهد والخطوط والنتيجة عند الناس.','select'],
+ ['درجة المعلومات','.ladder','نختار درجة تدفق المعلومات من السلّم. نقارن المشهد بالعدّاد ونقرأ التوجيه الذي يوضح أثر التغيير.','rung'],
+ ['بطاقة هولندا','#sheet','نفتح بطاقة هولندا. تروي دونيلا ميدوز مثال عداد الكهرباء الذي أتاح لبعض الأسر رؤية استهلاكها. تعرض البطاقة الرواية وحدودها، وتربطها بالتغذية الراجعة.','card'],
+ ['مقارنة البطاقات','#sheet','بعد إغلاق البطاقة، افتح بطاقة أخرى وقارن من قام بالتجربة والأساس العلمي وما أخذناه وحدود التوثيق.'],
+ ['نهاية الصفحة','.foot','وصلنا إلى نهاية الشرح. يمكنك العودة إلى أي خطوة من قائمة الوصول السريع أو فتح دليل القراءة. اسم معد الصفحة ورابطه في التذييل.']
+];
+const trigger=document.getElementById('bayan-video');
+const panel=document.createElement('section');panel.id='bayan-overview';panel.hidden=true;panel.dir='rtl';panel.lang='ar';panel.setAttribute('aria-label','شرح الصفحة');
+panel.innerHTML='<div class="bo-head"><strong>شرح الصفحة</strong><span class="bo-count"></span><button type="button" class="bo-close" aria-label="إغلاق شرح الصفحة">×</button></div><h2 class="bo-title" aria-live="polite"></h2><p class="bo-text"></p><div class="bo-nav"><button type="button" class="bo-prev">السابق</button><button type="button" class="bo-next">التالي</button></div><details><summary>النص الكامل للشرح</summary><ol class="bo-script"></ol></details><button type="button" class="bo-film">شاهد شرح التجارب</button>';
+document.body.appendChild(panel);
+const q=s=>panel.querySelector(s);
+let index=0,highlight=null,cardPending=false;
+steps.forEach(s=>{const li=document.createElement('li');li.textContent=s[0]+' — '+s[2];q('.bo-script').appendChild(li);});
+function clear(){if(highlight)highlight.classList.remove('bo-highlight');highlight=null;}
+function close(){cardPending=false;clear();panel.hidden=true;trigger.focus({preventScroll:true});}
+function go(n){
+ index=Math.max(0,Math.min(steps.length-1,n));clear();
+ const s=steps[index],target=document.querySelector(s[1]);
+ if(target){highlight=target;target.classList.add('bo-highlight');target.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});}
+ q('.bo-count').textContent=(index+1).toLocaleString('ar')+' / '+steps.length.toLocaleString('ar');
+ q('.bo-title').textContent=s[0];q('.bo-text').textContent=s[2];q('.bo-prev').disabled=index===0;
+ q('.bo-next').textContent=s[3]==='card'?'افتح بطاقة هولندا':index===steps.length-1?'إنهاء':'التالي';
+}
+function selectInfo(){const sel=document.getElementById('samia-step');if(sel){sel.value='1';sel.dispatchEvent(new Event('change',{bubbles:true}));}}
+function next(){
+ const action=steps[index][3];
+ if(action==='select')selectInfo();
+ if(action==='rung'){const rung=document.querySelector('#rungs [data-n="6"]');if(rung)rung.click();}
+ if(action==='card'){
+   if(typeof window.bayanOpenExp==='function'){
+     cardPending=true;panel.hidden=true;clear();
+     window.bayanOpenExp('e16',trigger);
+     if(!document.getElementById('modal').hidden)return;
+     cardPending=false;panel.hidden=false;
+   }
+ }
+ if(index===steps.length-1){close();return;}
+ go(index+1);
+}
+trigger.addEventListener('click',()=>{panel.hidden=false;q('details').open=false;go(0);q('.bo-next').focus({preventScroll:true});});
+q('.bo-close').addEventListener('click',close);
+q('.bo-prev').addEventListener('click',()=>go(index-1));
+q('.bo-next').addEventListener('click',next);
+const modal=document.getElementById('modal');
+new MutationObserver(()=>{
+ if(cardPending&&modal.hidden){cardPending=false;panel.hidden=false;go(index+1);q('.bo-next').focus({preventScroll:true});}
+}).observe(modal,{attributes:true,attributeFilter:['hidden']});
+const film=document.createElement('dialog');film.id='bayan-film';film.setAttribute('aria-label','شرح التجارب');
+film.innerHTML='<button type="button" class="bf-close">إغلاق</button><video controls playsinline preload="none"></video>';
+document.body.appendChild(film);
+const video=film.querySelector('video');video.src='bayan-v4/media/main.mp4';
+q('.bo-film').addEventListener('click',()=>film.showModal());
+film.querySelector('button').addEventListener('click',()=>film.close());
+film.addEventListener('close',()=>{video.pause();q('.bo-film').focus({preventScroll:true});});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!panel.hidden&&!film.open)close();});
+})();
+</script>
+</body>
 </html>

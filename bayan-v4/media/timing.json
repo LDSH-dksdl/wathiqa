@@ -1,0 +1,40 @@
+{
+  "duration": 285.195,
+  "cues": [
+    {
+      "key": "intro",
+      "start": 0,
+      "duration": 33.748
+    },
+    {
+      "key": "nav",
+      "start": 33.998,
+      "duration": 32.025
+    },
+    {
+      "key": "e16",
+      "start": 66.273,
+      "duration": 45.364
+    },
+    {
+      "key": "e8",
+      "start": 111.887,
+      "duration": 50.529
+    },
+    {
+      "key": "e12",
+      "start": 162.667,
+      "duration": 39.159
+    },
+    {
+      "key": "e2",
+      "start": 202.076,
+      "duration": 48.13
+    },
+    {
+      "key": "end",
+      "start": 250.455,
+      "duration": 34.74
+    }
+  ]
+}
