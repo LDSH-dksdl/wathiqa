@@ -465,7 +465,7 @@ h1{margin:0;font:800 clamp(24px,3.4vw,32px)/1.4 var(--font-d);color:var(--fg)}
       <h1>أين يتغيّر الواقع؟</h1>
       <p class="sub">خريطة حيّة للأنظمة كلها: اختر درجة من السلّم، وانظر ماذا يصل إلى الناس.</p>
     </div>
-    <div class="tools"><a class="snd hbtn tourbtn" id="guidebtn" href="https://ldsh-dksdl.github.io/wathiqa/guide.html" target="_blank" rel="noopener">▶ جولة مشاهدة تجريبية</a><button class="snd hbtn" id="helpbtn" type="button">؟ كيف أتعامل مع الصفحة</button><button class="snd" id="snd" type="button" aria-pressed="true">♪ الصوت: يعمل</button><button class="snd hbtn tourbtn" id="bayan-video" type="button">▶ شرح التجارب</button><button class="snd hbtn" id="bayan-try" type="button">جرّب أنت</button></div>
+    <div class="tools"><a class="snd hbtn tourbtn" id="guidebtn" href="https://ldsh-dksdl.github.io/wathiqa/guide.html" target="_blank" rel="noopener">▶ جولة مشاهدة تجريبية</a><button class="snd hbtn" id="helpbtn" type="button">؟ كيف أتعامل مع الصفحة</button><button class="snd" id="snd" type="button" aria-pressed="true">♪ الصوت: يعمل</button><button class="snd hbtn" id="bayan-video" type="button">▶ شرح الصفحة</button></div>
     <div class="bayan-corner"><span class="corner">خريطة توضيحية عامة · الأرقام افتراضية</span></div>
   </header>
 
@@ -1603,8 +1603,8 @@ function show(mode){
   dialog.showModal();
 }
 dialog.addEventListener('close',pause);
-document.getElementById('bayan-video').addEventListener('click',function(){show('video');});
-document.getElementById('bayan-try').addEventListener('click',function(){show('try');});
+
+
 window.BayanExperiments={
   mount:function(id,box){
     pause();
@@ -1623,7 +1623,7 @@ window.BayanExperiments={
       }
     }
     area.appendChild(button('التجربة مفصّلة',function(){open('detail');}));
-    area.appendChild(button('جرّب أنت · موجز',function(){open('try');}));
+    area.appendChild(button('موجز التجربة',function(){open('try');}));
     area.appendChild(panel);
     var where=box.querySelector('.where');if(where)where.after(area);else box.appendChild(area);
     var close=box.querySelector('.mclose');if(close)close.addEventListener('click',pause);
@@ -1645,5 +1645,40 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape')pause();});
 .bayan-action:focus-visible{outline:2px solid currentColor;outline-offset:3px}
 .bayan-inline{flex-basis:100%}.bayan-inline[hidden]{display:none}
 @media(max-width:600px){.bayan-dialog{padding:10px}.bayan-action{font-size:14px}}
-</style></body>
+</style><style>#bayan-video{background:#493b80!important;color:#fff!important;border:1px solid #c4b5fd!important}#bayan-video:focus-visible{outline:3px solid #c4b5fd;outline-offset:3px}
+#bayan-overview{position:fixed;z-index:90;bottom:14px;left:50%;transform:translateX(-50%);width:min(480px,calc(100vw - 24px));max-height:48vh;overflow:auto;box-sizing:border-box;background:#102e35;color:#f5eee0;border:1px solid #c4b5fd;border-radius:16px;padding:14px 16px;box-shadow:0 6px 26px #0008;font:inherit;text-align:right}
+#bayan-overview[hidden]{display:none!important}#bayan-overview .bo-head,#bayan-overview .bo-nav{display:flex;align-items:center;gap:10px;justify-content:space-between}#bayan-overview h2{font-size:1.12rem;margin:6px 0;color:#ddd6fe}#bayan-overview p{margin:6px 0;line-height:1.85}#bayan-overview button{font:inherit;border:1px solid #a99ae8;background:#302958;color:white;border-radius:9px;padding:5px 12px;cursor:pointer}#bayan-overview button:disabled{opacity:.45;cursor:default}#bayan-overview summary{cursor:pointer;color:#ddd6fe;margin-top:8px}#bayan-overview li{line-height:1.8;margin:5px 0}.bo-count{font-size:.85em;color:#ddd6fe}.bo-highlight{outline:3px solid #b9a7ff!important;outline-offset:3px;scroll-margin-block:25vh}
+@media(max-width:600px){#bayan-overview{bottom:8px;padding:10px 12px;max-height:44vh}#bayan-overview p{line-height:1.65}}</style><script>(function(){
+'use strict';
+const steps=[["أعلى الصفحة","header.top","هٰذِهِ صَفْحَةُ «أَيْنَ يَتَغَيَّرُ الْوَاقِعُ؟». نَرَى فِيهَا كَيْفَ يَتَغَيَّرُ مَا يَصِلُ إِلَى النَّاسِ عِنْدَ تَغْيِيرِ جُزْءٍ مِنَ النِّظَامِ."],["أجزاء المشروع",".wq-project-nav","فِي الْأَعْلَى، نَصِلُ إِلَى أَجْزَاءِ الْمَشْرُوعِ، مِنَ الْوَثِيقَةِ وَمُلْحَقِهَا إِلَى الْخَرِيطَةِ وَدَلِيلِ الْقِرَاءَةِ وَبَقِيَّةِ الْمَرَاجِعِ."],["أزرار الصفحة",".tools","نَفْتَحُ جَوْلَةَ الْمُشَاهَدَةِ، أَوْ نَطْلُبُ الْمُسَاعَدَةَ، أَوْ نُوقِفُ أَصْوَاتَ الْخَرِيطَةِ. وَيَعْرِضُ زِرُّ «شَرْحُ الصَّفْحَةِ» هٰذِهِ الْجَوْلَةَ."],["الأقسام",".stepper","يَنْقُلُنَا شَرِيطُ الْأَقْسَامِ بَيْنَ تِسْعِ خُطُوَاتٍ، مِنَ الْبِدَايَةِ إِلَى الْخُلَاصَةِ، وَيُظْهِرُ لَنَا الْقِسْمَ الْحَالِيَّ."],["حلقة التدخل",".ringbox","وَتَحْتَهُ حَلْقَةُ التَّدَخُّلِ. تَصِلُ بَيْنَ الْمُشْكِلَةِ وَحُدُودِ النِّظَامِ، وَالتَّشْخِيصِ وَفَهْمِ الدِّينَامِيكِيَّاتِ، وَنِقَاطِ النُّفُوذِ وَالْبَدَائِلِ وَالتَّجْرِبَةِ. ثُمَّ الْقِيَاسُ وَالتَّعَلُّمُ وَنَقْلُ الْقُدْرَةِ وَالِانْسِحَابُ وَمُتَابَعَةُ الِاسْتِدَامَةِ وَالتَّعَلُّمُ الْمُتَرَاكِمُ."],["الوصول السريع",".samia-panel","نَخْتَارُ خُطْوَةً مِنَ الْقَائِمَةِ، أَوْ نَقْرَأُ وَرَقَتَهَا، أَوْ نَفْتَحُ فَصْلَهَا فِي الدَّلِيلِ. وَيَأْخُذُنَا رَابِطُ الِاسْتِكْشَافِ إِلَى الْحَرَكَاتِ وَالْعَلَاقَاتِ."],["المشاهد والوسط",".capbar","فِي الْوَسَطِ، يَصِفُ الْعُنْوَانُ الْمَشْهَدَ الْحَالِيَّ. نَتَقَدَّمُ أَوْ نَرْجِعُ، وَنَخْتَارُ مَشْهَدًا مُبَاشَرَةً، أَوْ نُشَغِّلُ الْخُطْوَةَ لِتَتَحَرَّكَ مَشَاهِدُهَا تِلْقَائِيًّا."],["الخريطة","#map","تُظْهِرُ الْخَرِيطَةُ جِهَاتِ الدَّوْلَةِ وَالْقِطَاعَاتِ وَالْمُجْتَمَعَ. وَتَرْبِطُهَا خُطُوطٌ تُمَثِّلُ تَدَفُّقَ الْمَعْلُومَاتِ وَالْمَوَارِدِ وَالْقَوَاعِدِ وَالصَّلَاحِيَّاتِ وَالتَّغْذِيَةَ الرَّاجِعَةَ. وَفِي أَسْفَلِهَا نَرَى نَتِيجَةَ النِّظَامِ عِنْدَ النَّاسِ."],["سلّم ميدوز",".ladder","عَلَى يَمِينِ الْخَرِيطَةِ سُلَّمُ مِيدُوزَ بِدَرَجَاتِ التَّدَخُّلِ الِاثْنَتَيْ عَشْرَةَ. نَضْغَطُ دَرَجَةً لِنَرَى أَثَرَهَا، وَيُظْهِرُ الشَّرِيطُ جَانِبَهَا عُمْقَ التَّدَخُّلِ."],["العدّادان",".meters .meter","وَعَلَى الْيَسَارِ نُقَارِنُ عَدَدَ الْجِهَاتِ الَّتِي تُحَقِّقُ أَهْدَافَهَا بِعَدَدِ الْحَاجَاتِ الَّتِي لَمْ تُلَبَّ. الْمَوَاضِعُ السَّوْدَاءُ تُمَثِّلُ تِلْكَ الْحَاجَاتِ، وَالْأَرْقَامُ اِفْتِرَاضِيَّةٌ."],["التوجيه ومفتاح الخطوط","#guide","تُفَسِّرُ لَوْحَتَا التَّوْجِيهِ مَا يَحْدُثُ الْآنَ وَمَا يُمْكِنُنَا فِعْلُهُ بَعْدَهُ. وَيَشْرَحُ زِرُّ الْمَوَاضِعِ السَّوْدَاءِ مَعْنَاهَا. أَمَّا مِفْتَاحُ الْخُطُوطِ فَيُبَيِّنُ نَوْعَ كُلِّ عِلَاقَةٍ."],["مفتاح الخطوط","#legend","يُبَيِّنُ مِفْتَاحُ الْخُطُوطِ مَعْنَى كُلِّ لَوْنٍ وَنَمَطٍ. وَتَتَغَيَّرُ الْخُطُوطُ الْمُضَاءَةُ مَعَ الْمَشْهَدِ. وَفِي بَعْضِ الْخُطُوَاتِ، نَخْتَارُ بَدَائِلَ مُخْتَلِفَةً وَنُقَارِنُ نَتَائِجَهَا."],["ورقة القراءة","#sheet","أَسْفَلَ الْخَرِيطَةِ، تَجْمَعُ وَرَقَةُ الْقِرَاءَةِ فِكْرَةَ الْخُطْوَةِ وَتَجَارِبَهَا وَمَنْ قَامَ بِهَا وَأُسُسَهَا الْعِلْمِيَّةَ. وَنَفْتَحُ بِطَاقَةً لِمَعْرِفَةِ مَا حَدَثَ وَمَا نَأْخُذُهُ مِنْهَا وَحُدُودِهِ."],["نهاية الصفحة",".foot","عَلَى الْهَاتِفِ، تَتَرَتَّبُ اللَّوْحَاتُ لِتُنَاسِبَ الشَّاشَةَ، وَتَتَاحُ خِيَارَاتُ الْعَرْضِ. وَفِي نِهَايَةِ الصَّفْحَةِ، نَجِدُ اسْمَ مُعِدِّهَا."],["مثال عملي","#samia-step","لِنُجَرِّبْ مِثَالًا سَرِيعًا. نَخْتَارُ «الْمَعْلُومَاتِ» مِنْ قَائِمَةِ الِانْتِقَالِ، فَتَتَغَيَّرُ الْخَرِيطَةُ وَيَظْهَرُ مَشْهَدُ تَدَفُّقِ الْمَعْلُومَاتِ.","select"],["اختيار درجة التدخل","#rungs [data-n=\"6\"]","نَخْتَارُ دَرَجَةَ تَدَفُّقِ الْمَعْلُومَاتِ. نُرَاقِبُ الْخُطُوطَ وَالْعَدَّادَ، وَنَقْرَأُ تَوْجِيهَ الْخَطْوَةِ لِنَفْهَمَ أَثَرَ التَّغْيِيرِ.","rung"],["فتح بطاقة هولندا","#map .flag","نَفْتَحُ بِطَاقَةَ هُولَنْدَا لِنَرَى مِثَالَ عَدَّادِ الْكَهْرَبَاءِ. نَقْرَأُ مَنْ قَامَ بِالتَّجْرِبَةِ وَمَا حَدَثَ وَحُدُودَ مَا نَأْخُذُهُ مِنْهَا، ثُمَّ نُغْلِقُهَا وَنُوَاصِلُ الِاسْتِكْشَافَ.","card"]];
+const trigger=document.getElementById('bayan-video');
+let panel=document.createElement('section'); panel.id='bayan-overview';panel.hidden=true;panel.dir='rtl';panel.setAttribute('aria-label','شرح الصفحة');
+panel.innerHTML='<div class="bo-head"><strong>شرح الصفحة</strong><span class="bo-count"></span><button type="button" class="bo-close" aria-label="إغلاق شرح الصفحة">×</button></div><h2 class="bo-title"></h2><p class="bo-text" lang="ar"></p><div class="bo-nav"><button type="button" class="bo-prev">السابق</button><button type="button" class="bo-next">التالي</button></div><details><summary>النص الكامل للشرح</summary><ol class="bo-script"></ol></details>';
+document.body.appendChild(panel);
+let i=0, highlighted=null;
+const q=s=>panel.querySelector(s);
+steps.forEach(s=>{let li=document.createElement('li');li.textContent=s[2];q('.bo-script').appendChild(li);});
+function clear(){if(highlighted)highlighted.classList.remove('bo-highlight');highlighted=null;}
+function close(){clear();panel.hidden=true;trigger.focus({preventScroll:true});}
+function go(n,forward){
+ i=Math.max(0,Math.min(steps.length-1,n));clear();
+ let s=steps[i], action=s[3];
+ if(forward&&action==='select'){let sel=document.getElementById('samia-step');sel.value='1';sel.dispatchEvent(new Event('change',{bubbles:true}));}
+ if(forward&&action==='rung'){document.querySelector('#rungs [data-n="6"]')?.click();}
+ let target=action==='card'?(document.querySelector('#map [aria-label="افتح بطاقة تجربة هولندا"]')||document.querySelector('#sheet [data-e="e16"]')):document.querySelector(s[1]);
+ if(!target||!target.getClientRects().length)target=document.querySelector('#stage');
+ highlighted=target; if(target){target.classList.add('bo-highlight');target.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});}
+ q('.bo-count').textContent=(i+1).toLocaleString('ar')+' / '+steps.length.toLocaleString('ar');
+ q('.bo-title').textContent=s[0];q('.bo-text').textContent=s[2];q('.bo-prev').disabled=i===0;
+ q('.bo-next').textContent=action==='card'?'افتح البطاقة':'التالي';
+}
+trigger.addEventListener('click',()=>{panel.hidden=false;q('details').open=false;go(0,false);q('.bo-next').focus({preventScroll:true});});
+q('.bo-close').addEventListener('click',close);
+q('.bo-prev').addEventListener('click',()=>go(i-1,false));
+q('.bo-next').addEventListener('click',()=>{
+ if(steps[i][3]==='card'){let b=document.querySelector('#map [aria-label="افتح بطاقة تجربة هولندا"]');close();if(b)b.click();else window.bayanOpenExp('e16',trigger);return;}
+ go(i+1,true);
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!panel.hidden)close();});
+})();</script></body>
 </html>
