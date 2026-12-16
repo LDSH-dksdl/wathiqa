@@ -38,7 +38,7 @@ for index, key in enumerate(("nav", "end")):
     start = round(cue["start"] * rate)
     count = round(cue["duration"] * rate)
     chunks = []
-    for sentence in texts[key].split("،"):
+    for sentence in texts[key].split("."):
         sentence = sentence.strip()
         if not sentence:
             continue
