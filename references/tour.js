@@ -1,12 +1,14 @@
 (function(){'use strict';
- const d=document.getElementById('explorer-tour'),op=document.getElementById('tour-open'),v=document.getElementById('tour-video'),close=document.getElementById('tour-close'),start=document.getElementById('tour-start'),example=document.getElementById('tour-example');
+ const d=document.getElementById('explorer-tour'),op=document.getElementById('tour-open'),v=document.getElementById('tour-video'),voice=document.querySelector('.tour-primary-voice video'),originalDetails=document.querySelector('.tour-original-preview'),close=document.getElementById('tour-close'),start=document.getElementById('tour-start'),example=document.getElementById('tour-example');
  if(!d||!op||typeof d.showModal!=='function')return;
+ if(voice&&v){voice.addEventListener('play',()=>v.pause());v.addEventListener('play',()=>voice.pause())}originalDetails?.addEventListener('toggle',()=>{if(!originalDetails.open)v.pause()})
  let prior=null,next=null;
  function open(){if(d.open)return;prior=document.activeElement;d.showModal();document.documentElement.classList.add('tour-lock');close.focus({preventScroll:true})}
- function finish(action){next=action;d.close()}
+ function stopPlayback(){v?.pause();voice?.pause()}
+ function finish(action){next=action;stopPlayback();d.close()}
  op.addEventListener('click',open);close.addEventListener('click',()=>finish('return'));start.addEventListener('click',()=>finish('search'));example.addEventListener('click',()=>finish('example'));
  d.addEventListener('cancel',e=>{e.preventDefault();finish('return')});
- d.addEventListener('close',()=>{v.pause();document.documentElement.classList.remove('tour-lock');const action=next;next=null;if(action==='example'){const q=document.getElementById('gd-q');if(q)q.value='ما يطلبه إعلان الوظيفة';location.hash='q='+encodeURIComponent('ما يطلبه إعلان الوظيفة');requestAnimationFrame(()=>q?.focus());}else if(action==='search'){const q=document.getElementById('gd-q');(q&&q.getClientRects().length?q:op).focus()}else{const target=prior&&prior!==document.body&&prior.isConnected?prior:op;target.focus({preventScroll:true})}});
+ d.addEventListener('close',()=>{stopPlayback();document.documentElement.classList.remove('tour-lock');const action=next;next=null;if(action==='example'){const q=document.getElementById('gd-q');if(q)q.value='ما يطلبه إعلان الوظيفة';location.hash='q='+encodeURIComponent('ما يطلبه إعلان الوظيفة');requestAnimationFrame(()=>q?.focus());}else if(action==='search'){const q=document.getElementById('gd-q');(q&&q.getClientRects().length?q:op).focus()}else{const target=prior&&prior!==document.body&&prior.isConnected?prior:op;target.focus({preventScroll:true})}});
  op.hidden=false;
  // A deep link or restored hash/query must never be covered by introductory content.
  if(!location.hash&&!location.search)open();
