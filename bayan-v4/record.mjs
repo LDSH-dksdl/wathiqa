@@ -34,7 +34,7 @@ for(const cue of timing.cues){
  await sleep(epoch+cue.start*1000-Date.now());
  if(cue.key==='intro'){await point('#map');}
  else if(cue.key==='nav'){await point('#sheet [data-e="e16"]');}
- else if(cue.key.startsWith('e')){
+ else if(/^e[0-9]+$/.test(cue.key)){
   if(opened)await click('#modal .mclose');
   await click('#sheet [data-e="'+cue.key+'"]');opened=true;
   const labels=page.locator('#mbox .lbl');
