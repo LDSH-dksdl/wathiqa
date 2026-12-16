@@ -1,6 +1,6 @@
 import { chromium } from 'playwright';
 import assert from 'node:assert/strict';
-const browser=await chromium.launch({headless:true,args:['--no-sandbox']});
+const browser=await chromium.launch({channel:'chrome',headless:true,args:['--no-sandbox']});
 const results=[];
 try {
  for(const viewport of [{width:1440,height:900},{width:390,height:844}]){
@@ -27,6 +27,10 @@ try {
   assert(!(await panel.isVisible()));assert(titles.includes('يمين الخريطة')&&titles.includes('يسار الخريطة'));
   await page.locator('#bayan-video').click();await next.click();await panel.locator('.bo-prev').click();
   await panel.locator('.bo-film').click();assert(await page.locator('#bayan-film').isVisible());
+  const film=page.locator('#bayan-film video');
+  await film.evaluate(async v=>{await v.play();});
+  await page.waitForFunction(()=>document.querySelector('#bayan-film video').currentTime>0.5);
+  await film.evaluate(v=>v.pause());
   await page.locator('#bayan-film .bf-close').click();await panel.locator('.bo-close').click();
   await page.locator('#gq').click();assert(await page.locator('#gdef').isVisible());await page.locator('#gq').click();
   await page.locator('#samia-step').selectOption('1');
@@ -35,6 +39,11 @@ try {
    assert(await page.locator('#modal').isVisible(),id);
    await page.locator('#modal').getByRole('button',{name:'التجربة مفصّلة'}).click();
    assert(await page.locator('#modal audio').count());
+   if(id==='e16'){
+    const audio=page.locator('#modal audio');
+    await audio.evaluate(async a=>{await a.play();});
+    await page.waitForFunction(()=>document.querySelector('#modal audio').currentTime>0.3);
+   }
    await page.locator('#modal').getByRole('button',{name:'موجز التجربة'}).click();
    await page.locator('#modal .mclose').click();
   }
