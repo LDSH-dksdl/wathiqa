@@ -1,0 +1,67 @@
+name: Bayan opening example
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    paths:
+      - 'bayan-v4/script.json'
+      - 'bayan-v4/build-intro-sync.py'
+      - '.github/workflows/bayan-intro-sync.yml'
+permissions:
+  contents: write
+jobs:
+  rebuild:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'bayan-video-opening-example'
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.ref }}
+          fetch-depth: 0
+      - name: Check existing verified opening
+        id: need
+        run: |
+          python - <<'PY'
+          import hashlib, json, os
+          from pathlib import Path
+          report = Path('bayan-v4/intro-sync-report.json')
+          valid = False
+          if report.exists():
+              data = json.loads(report.read_text())
+              valid = data.get('script_sha256') == hashlib.sha256(Path('bayan-v4/script.json').read_bytes()).hexdigest() and data.get('file_sha256') == hashlib.sha256(Path('bayan-v4/media/main.mp4').read_bytes()).hexdigest()
+          with open(os.environ['GITHUB_OUTPUT'], 'a') as out:
+              print('build=' + str(not valid).lower(), file=out)
+          PY
+      - uses: actions/setup-python@v5
+        if: steps.need.outputs.build == 'true'
+        with:
+          python-version: '3.12'
+      - name: Install local tools
+        if: steps.need.outputs.build == 'true'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+          python -m pip install --upgrade pip
+          python -m pip install torch==2.6.0+cpu torchaudio==2.6.0+cpu torchvision==0.21.0+cpu --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install 'numpy<=1.26.4' 'soundfile>=0.12' 'silma-tts==1.0.5'
+      - name: Fetch pinned reference
+        if: steps.need.outputs.build == 'true'
+        run: |
+          mkdir -p /tmp/bayan-sync
+          curl --fail --silent --show-error --location --retry 3 https://raw.githubusercontent.com/SILMA-AI/silma-tts/main/src/silma_tts/infer/ref_audio_samples/silma-ref-voice-commercial.wav -o /tmp/bayan-sync/reference.wav
+          test "$(git hash-object /tmp/bayan-sync/reference.wav)" = '6a61f9aee76744c5ffca46d377eb13cabafedecf'
+      - name: Rebuild opening and verify streams
+        if: steps.need.outputs.build == 'true'
+        run: python bayan-v4/build-intro-sync.py
+      - name: Save verified media
+        if: steps.need.outputs.build == 'true'
+        env:
+          BRANCH: ${{ github.event.pull_request.head.ref }}
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add bayan-v4/media/main.mp4 bayan-v4/intro-sync-report.json
+          git commit -m 'Save verified Bayan opening example audio'
+          git fetch origin "${BRANCH}"
+          git rebase FETCH_HEAD
+          git push origin "HEAD:${BRANCH}"

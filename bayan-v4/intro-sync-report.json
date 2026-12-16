@@ -1,0 +1,15 @@
+{
+  "method": "SILMA 1.0.5 local CPU; original video stream retained",
+  "cues": [
+    {
+      "key": "intro",
+      "start": 0,
+      "duration": 33.748,
+      "rms": 0.1164410337805748
+    }
+  ],
+  "script_sha256": "6c0c680f0d87fdb5795f900435f042b25fbc415b19efbb472fc7c58ecef38d7a",
+  "video_stream": "SHA256=bb6dbc3844adee452229d3b41ab6987724a031765e33dc65c2ce64ddff116e3d",
+  "file_sha256": "b6d3d99bea83e84d5b00b2d07c2ff7f3df4a12e46b590572ad30eea46b55d611",
+  "duration": 285.227
+}

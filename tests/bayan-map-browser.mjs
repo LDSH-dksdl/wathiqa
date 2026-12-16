@@ -1,5 +1,13 @@
+import { createHash } from 'node:crypto';
+import { readFile } from 'node:fs/promises';
 import { chromium } from 'playwright';
 import assert from 'node:assert/strict';
+const script=JSON.parse(await readFile('bayan-v4/script.json','utf8'));
+assert(script.main.find(([key])=>key==='intro')[1].includes('سَنُجَرِّبُ مَعًا مِثَالًا'));
+const report=JSON.parse(await readFile('bayan-v4/intro-sync-report.json','utf8'));
+const digest=bytes=>createHash('sha256').update(bytes).digest('hex');
+assert.equal(digest(await readFile('bayan-v4/media/main.mp4')),report.file_sha256);
+assert.equal(digest(await readFile('bayan-v4/script.json')),report.script_sha256);
 const browser=await chromium.launch({channel:'chrome',headless:true,args:['--no-sandbox']});
 const results=[];
 try {
