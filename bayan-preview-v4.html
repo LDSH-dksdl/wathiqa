@@ -460,7 +460,7 @@ h1{margin:0;font:800 clamp(24px,3.4vw,32px)/1.4 var(--font-d);color:var(--fg)}
 </style>
 
 <div class="page" dir="rtl" lang="ar">
-  <style>.wq-project-nav{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 12px;padding:12px 10px;box-sizing:border-box;font:600 13px/1.6 Tahoma,Arial,sans-serif;background:#0b3a44;color:#fff}.wq-project-nav a{color:#e4f0f2;text-decoration:none;padding:5px 7px;border-radius:4px}.wq-project-nav a[aria-current=page]{box-shadow:inset 0 -2px #e6b84a;color:#fff}.wq-project-nav a:focus-visible{outline:2px solid #e6b84a}.wq-project-nav a:hover{text-decoration:underline}</style><nav class="wq-project-nav" dir="rtl" aria-label="أجزاء المشروع"><a href="https://ldsh-dksdl.github.io/wathiqa/index.html">الوثيقة الجامعة</a><a href="https://ldsh-dksdl.github.io/wathiqa/annex/">الملحق التنفيذي</a><a href="https://ldsh-dksdl.github.io/wathiqa/development/">سجل بناء المشروع</a><a href="map.html" aria-current="page">الخريطة التفاعلية</a><a href="https://ldsh-dksdl.github.io/wathiqa/guide.html">دليل القراءة</a><a href="https://ldsh-dksdl.github.io/wathiqa/references/">فهرس الروابط</a><a href="https://ldsh-dksdl.github.io/wathiqa/books/">مكتبة الكتب</a></nav><header class="top">
+  <style>.wq-project-nav{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 12px;padding:12px 10px;box-sizing:border-box;font:600 13px/1.6 Tahoma,Arial,sans-serif;background:#0b3a44;color:#fff}.wq-project-nav a{color:#e4f0f2;text-decoration:none;padding:5px 7px;border-radius:4px}.wq-project-nav a[aria-current=page]{box-shadow:inset 0 -2px #e6b84a;color:#fff}.wq-project-nav a:focus-visible{outline:2px solid #e6b84a}.wq-project-nav a:hover{text-decoration:underline}</style><nav class="wq-project-nav" dir="rtl" aria-label="أجزاء المشروع"><a href="https://ldsh-dksdl.github.io/wathiqa/index.html">الوثيقة الجامعة</a><a href="https://ldsh-dksdl.github.io/wathiqa/annex/">الملحق التنفيذي</a><a href="https://ldsh-dksdl.github.io/wathiqa/development/">سجل بناء المشروع</a><a href="#s0" aria-current="page">الخريطة التفاعلية</a><a href="https://ldsh-dksdl.github.io/wathiqa/guide.html">دليل القراءة</a><a href="https://ldsh-dksdl.github.io/wathiqa/references/">فهرس الروابط</a><a href="https://ldsh-dksdl.github.io/wathiqa/books/">مكتبة الكتب</a></nav><header class="top">
     <div>
       <h1>أين يتغيّر الواقع؟</h1>
       <p class="sub">خريطة حيّة للأنظمة كلها: اختر درجة من السلّم، وانظر ماذا يصل إلى الناس.</p>
@@ -1340,7 +1340,7 @@ function init(){
   $$('#welcome .wjump button').forEach(function(b){ b.addEventListener('click', function(){ var g = document.getElementById(b.dataset.j); if (g) g.scrollIntoView({behavior: reduce ? 'auto' : 'smooth', block: 'start'}); }); });
   $$('#welcome .wsb').forEach(function(b){ b.addEventListener('click', function(){ hideWelcome(true); go(+b.dataset.go, 0, true); }); });
   ['pointerdown', 'keydown'].forEach(function(e){ document.addEventListener(e, function(){ idleN = 0; armIdle(); }, true); });
-  if (!/^#s[0-8]$/.test(location.hash || '')) showWelcome(); else armIdle();
+  armIdle();
   $('#prev').addEventListener('click', function(){ stopPlay(); prev(); });
   $('#next').addEventListener('click', function(){ stopPlay(); next(); });
   $('#prev2').addEventListener('click', function(){ stopPlay(); prev(); });
