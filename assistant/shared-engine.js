@@ -291,7 +291,7 @@ function openFeedback(){
   if(aiTbtn)aiTbtn.setAttribute('aria-expanded','false');
   if(feedbackBox){
     feedbackBox.hidden=false;
-    if(feedbackMsg)feedbackMsg.textContent=window.WQ.release?'أدخل رمز الدعوة لإرسال فكرتك. لا يُحفظ الرمز.':'الإرسال متاح من الوثيقة المنشورة فقط.';
+    if(feedbackMsg)feedbackMsg.textContent=window.WQ.release?'أدخل رمز الدعوة لإرسال فكرتك. تحفظ الخدمة النص واسم صاحب الرمز ووقت الإرسال. لا تضع معلومات سرية.':'الإرسال متاح من الوثيقة المنشورة فقط.';
     if(feedbackSend)feedbackSend.disabled=!window.WQ.release||feedbackPhase!=='idle';
     if(feedbackText)feedbackText.focus();
   }
