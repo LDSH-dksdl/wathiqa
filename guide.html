@@ -223,7 +223,7 @@ function load(i, play){
   v.pause();v.removeAttribute('src');v.load();big.hidden=!!play;paint();
   try{history.replaceState(null,'','#'+(cur+1))}catch(e){}
   if(!play)return;
-  var start=function(){if(token!==loadToken)return;var p=v.play();if(p&&p.catch)p.catch(function(){big.hidden=false})};
+  var start=function(){if(token!==loadToken)return;var p=v.play();if(p&&p.catch)p.catch(function(){if(token===loadToken&&v.paused)big.hidden=false})};
   narratedUrl(cur).then(function(url){
     if(token!==loadToken)return;audioFallback=false;v.src=url;v.load();releaseAudioUrls(cur);
     if(v.readyState>=1)start();else v.addEventListener('loadedmetadata',start,{once:true});
