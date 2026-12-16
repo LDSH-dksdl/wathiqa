@@ -40,6 +40,7 @@ background:linear-gradient(rgba(3,14,18,.55),rgba(3,14,18,.78)),var(--poster) ce
 .now b{font:700 18px var(--font-d)}
 .now span{color:var(--fg-2);font-size:14.5px}
 .ctl{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 0}
+#introSkip[hidden]{display:none!important}
 .btn{appearance:none;border:1px solid var(--line);background:var(--panel);color:var(--fg);border-radius:12px;padding:7px 16px;font:600 14px var(--font-d);cursor:pointer}
 .btn:hover{background:var(--panel-2)}
 .btn[disabled]{opacity:.4;cursor:default}
@@ -158,8 +159,9 @@ body.ai-open #ai-tools{display:none}
         <button class="btn" id="prevB" type="button">→ الفصل السابق</button>
         <button class="btn" id="nextB" type="button">الفصل التالي ←</button>
         <button class="btn on" id="autoB" type="button" aria-pressed="true">التشغيل المتواصل: يعمل</button>
+        <button class="btn" id="introSkip" type="button" hidden>تجاوز مقدمة الفصل إلى ١:٠٧</button>
       </div>
-      <p class="note">هذا الفيديو بلا صوت تعليق. يتحرك فيه مؤشر يضغط على ما نتحدث عنه، والإطار الذهبي يشير إليه. لو عندك دقيقتين فقط، شاهد الفصل الأول، وهو ملخص للفكرة. أوقفه في أي لحظة، أو ارجع بالشريط، أو اختر فصلًا من القائمة. وعلى الهاتف: افتحه بملء الشاشة وأدِر الجهاز أفقيًا ليكبر الخط المكتوب.</p>
+      <p class="note">تتضمن الفصول الأحد عشر تعليقًا صوتيًا عربيًا مشكولًا، مع إبقاء حركة المؤشر والإطار الذهبي. في الفصل الرابع يمكنك تجاوز المقدمة إلى ١:٠٧. أوقف التشغيل، أو ارجع بالشريط، أو اختر فصلًا من القائمة. وعلى الهاتف افتحه بملء الشاشة وأدر الجهاز أفقيًا ليكبر الخط.</p>
     </section>
     <aside class="list" aria-label="الفصول">
       <h2>الفصول <small>١١ فصلًا</small></h2>
@@ -202,6 +204,7 @@ function paint(){
 }
 function load(i, play){
   cur = Math.max(0, Math.min(CH.length - 1, i));
+  document.getElementById("introSkip").hidden = cur !== 3;
   document.getElementById("samia-video-error").hidden=true;document.getElementById("samia-retry").hidden=true;
   v.src = CH[cur].f; v.load();
   big.hidden = true; paint();
@@ -226,6 +229,11 @@ document.getElementById('samia-clear').addEventListener('click',function(){docum
 big.addEventListener('click', function(){ load(cur, true); });
 prevB.addEventListener('click', function(){ load(cur - 1, true); });
 nextB.addEventListener('click', function(){ load(cur + 1, true); });
+document.getElementById('introSkip').addEventListener('click',function(){
+  if(cur!==3)return;
+  var seek=function(){v.currentTime=Math.min(66.533,v.duration||66.533);var p=v.play();if(p&&p.catch)p.catch(function(){});};
+  if(v.readyState>=1)seek();else v.addEventListener('loadedmetadata',seek,{once:true});
+});
 autoB.addEventListener('click', function(){ auto = !auto; autoB.classList.toggle('on', auto); autoB.setAttribute('aria-pressed', auto ? 'true' : 'false'); autoB.textContent = auto ? 'التشغيل المتواصل: يعمل' : 'التشغيل المتواصل: متوقف'; });
 build();filter();
 function chapterHash(){var raw=(location.hash||'').replace('#','');try{raw=decodeURIComponent(raw)}catch(e){} var h=norm(raw);return /^\d+$/.test(h)&&+h>=1&&+h<=CH.length?+h-1:null;}
