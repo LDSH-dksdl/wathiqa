@@ -1259,6 +1259,7 @@ function renderSheet(){
 
 /* ---------- بطاقة التجربة ---------- */
 var lastFocus = null;
+window.bayanOpenExp = openExp;
 function openExp(id, trigger){
   var e = D.exps.filter(function(x){ return x.id === id; })[0]; if (!e) return;
   lastFocus = trigger || document.activeElement;
@@ -1632,7 +1633,7 @@ document.addEventListener('click',function(e){
   if(e.target.id==='modal')pause();
 });
 document.addEventListener('keydown',function(e){if(e.key==='Escape')pause();});
-})();</script><section dir="rtl" style="padding:16px"><button class="bayan-action" id="bayan-technical">تجربة تقنية خارج الخريطة · وكالة الأبحاث المتقدمة</button></section><script>document.getElementById('bayan-technical').addEventListener('click',function(){openExp('e17',this);});</script><style>.bayan-corner{display:block;text-align:start;margin-top:8px;clear:both}
+})();</script><section dir="rtl" style="padding:16px"><button class="bayan-action" id="bayan-technical">تجربة تقنية خارج الخريطة · وكالة الأبحاث المتقدمة</button></section><script>document.getElementById('bayan-technical').addEventListener('click',function(){window.bayanOpenExp('e17',this);});</script><style>.bayan-corner{display:block;text-align:start;margin-top:8px;clear:both}
 .bayan-corner .corner{white-space:normal;margin:0;padding:0}
 .bayan-dialog,.bayan-inline{background:var(--panel,#103238);color:var(--fg,#f1ebdc);border:1px solid var(--gold,#e6b84a);border-radius:14px;padding:16px}
 .bayan-dialog{width:min(920px,94vw);max-height:90vh;overflow:auto;direction:rtl}
