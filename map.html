@@ -465,7 +465,8 @@ h1{margin:0;font:800 clamp(24px,3.4vw,32px)/1.4 var(--font-d);color:var(--fg)}
       <h1>أين يتغيّر الواقع؟</h1>
       <p class="sub">خريطة حيّة للأنظمة كلها: اختر درجة من السلّم، وانظر ماذا يصل إلى الناس.</p>
     </div>
-    <div class="tools"><a class="snd hbtn tourbtn" id="guidebtn" href="guide.html" target="_blank" rel="noopener">▶ جولة مشاهدة تجريبية</a><button class="snd hbtn" id="helpbtn" type="button">؟ كيف أتعامل مع الصفحة</button><button class="snd" id="snd" type="button" aria-pressed="true">♪ الصوت: يعمل</button><span class="corner">خريطة توضيحية عامة · الأرقام افتراضية</span></div>
+    <div class="tools"><a class="snd hbtn tourbtn" id="guidebtn" href="guide.html" target="_blank" rel="noopener">▶ جولة مشاهدة تجريبية</a><button class="snd hbtn" id="helpbtn" type="button">؟ كيف أتعامل مع الصفحة</button><button class="snd" id="snd" type="button" aria-pressed="true">♪ الصوت: يعمل</button><button class="snd hbtn tourbtn" id="bayan-video" type="button">▶ شرح التجارب</button><button class="snd hbtn" id="bayan-try" type="button">جرّب أنت</button></div>
+    <div class="bayan-corner"><span class="corner">خريطة توضيحية عامة · الأرقام افتراضية</span></div>
   </header>
 
 
@@ -1266,6 +1267,7 @@ function openExp(id, trigger){
   $('#mbox').innerHTML = '<button class="mclose" type="button" aria-label="إغلاق">×</button><h2 id="mtitle">' + e.name + (e.prog ? ' · ' + e.prog : '') + ' ' + tag + '</h2><div class="where">' + where + '</div>' +
     '<div class="lbl">من قام بها</div><p>' + e.who + '</p><div class="lbl">على أي علم قامت</div><p>' + e.sci + '</p>' +
     (e.what ? '<div class="lbl">ما حدث</div><p>' + e.what + '</p>' : '') + (e.took ? '<div class="lbl">ما أخذناه وحدّها</div><p>' + e.took + '</p>' : '');
+  if (window.BayanExperiments) window.BayanExperiments.mount(id, $('#mbox'));
   $('#modal').hidden = false; $('.mclose').addEventListener('click', closeExp); $('.mclose').focus();
 }
 function closeExp(){ $('#modal').hidden = true; if (lastFocus && lastFocus.focus) try { lastFocus.focus(); } catch (e) {} }
