@@ -1,25 +1,21 @@
 name: Bayan narration synchronization
 on:
-  pull_request:
-    types: [opened, synchronize, reopened]
-    paths:
-      - 'bayan-v4/script.json'
-      - 'bayan-v4/build-audio-sync.py'
-      - '.github/workflows/bayan-audio-sync.yml'
+  workflow_dispatch:
+    inputs:
+      branch:
+        description: Branch to rebuild
+        required: true
+        type: string
 permissions:
   contents: write
-concurrency:
-  group: bayan-audio-sync-${{ github.event.pull_request.number }}
-  cancel-in-progress: false
 jobs:
   rebuild:
-    if: github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 360
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.pull_request.head.ref }}
+          ref: ${{ inputs.branch }}
           fetch-depth: 0
       - uses: actions/setup-python@v5
         with:
@@ -40,11 +36,12 @@ jobs:
         run: python bayan-v4/build-audio-sync.py
       - name: Save verified media and evidence
         env:
-          BRANCH: ${{ github.event.pull_request.head.ref }}
+          BRANCH: ${{ inputs.branch }}
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add bayan-v4/media/main.mp4 bayan-v4/audio-sync-report.json
+          if git diff --cached --quiet; then exit 0; fi
           git commit -m 'Save synchronized Bayan narration and verification'
           git fetch origin "${BRANCH}"
           git rebase FETCH_HEAD
