@@ -173,7 +173,7 @@ body.ai-open #ai-tools{display:none}
 
 (function(){
 'use strict';
-var CH = [{"f": "guide-01.mp4", "k": "تمهيد ١", "t": "عند فتح الصفحة", "d": "شاشات الشرح الثلاث التي تظهر أول ما تفتح الصفحة", "s": 107}, {"f": "guide-02.mp4", "k": "تمهيد ٢", "t": "جولة في الشاشة", "d": "كل جزء في الصفحة: أين هو وماذا يفعل", "s": 162}, {"f": "guide-03.mp4", "k": "القسم ١", "t": "البداية", "d": "الخريطة قبل أي تدخّل، ثم الوثيقة كلها في سبع جمل", "s": 176}, {"f": "guide-04.mp4", "k": "القسم ٢", "t": "المعلومات", "d": "الاكتشاف الأول: ما لا يراه صاحب القرار لا يتغيّر", "s": 215}, {"f": "guide-05.mp4", "k": "القسم ٣", "t": "القواعد", "d": "الاكتشاف الثاني: من يكتب القاعدة يكتب السلوك", "s": 213}, {"f": "guide-06.mp4", "k": "القسم ٤", "t": "التنظيم الذاتي", "d": "الاكتشاف الثالث: الميدان يُصلح نفسه إذا مُكِّن", "s": 204}, {"f": "guide-07.mp4", "k": "القسم ٥", "t": "الغاية والنماذج", "d": "الاكتشاف الرابع: غرفة واحدة تغيّر الصورة", "s": 250}, {"f": "guide-08.mp4", "k": "القسم ٦", "t": "ما يبقى", "d": "الاكتشاف الخامس: القدرة لا تُعلَّق بوحدة واحدة", "s": 393}, {"f": "guide-09.mp4", "k": "القسم ٧", "t": "السرعة", "d": "التحذير الأول: السرعة ليست عمقًا", "s": 299}, {"f": "guide-10.mp4", "k": "القسم ٨", "t": "النقل", "d": "التحذير الثاني: الشكل يُنسخ والوظيفة لا تُنسخ", "s": 199}, {"f": "guide-11.mp4", "k": "القسم ٩", "t": "الخلاصة", "d": "ما بقي لنا؟ وما لا نبني عليه؟", "s": 182}];
+var CH = [{"f":"guide-01.mp4","k":"تمهيد ١","t":"عند فتح الصفحة","d":"شاشات الشرح الثلاث التي تظهر أول ما تفتح الصفحة","s":107},{"f":"guide-02.mp4","k":"تمهيد ٢","t":"جولة في الشاشة","d":"كل جزء في الصفحة: أين هو وماذا يفعل","s":162},{"f":"guide-03.mp4","k":"القسم ١","t":"البداية","d":"الخريطة قبل أي تدخّل، ثم الوثيقة كلها في سبع جمل","s":176},{"f":"guide-04.mp4","k":"القسم ٢","t":"المعلومات","d":"الاكتشاف الأول: ما لا يراه صاحب القرار لا يتغيّر","s":282},{"f":"guide-05.mp4","k":"القسم ٣","t":"القواعد","d":"الاكتشاف الثاني: من يكتب القاعدة يكتب السلوك","s":213},{"f":"guide-06.mp4","k":"القسم ٤","t":"التنظيم الذاتي","d":"الاكتشاف الثالث: الميدان يُصلح نفسه إذا مُكِّن","s":204},{"f":"guide-07.mp4","k":"القسم ٥","t":"الغاية والنماذج","d":"الاكتشاف الرابع: غرفة واحدة تغيّر الصورة","s":250},{"f":"guide-08.mp4","k":"القسم ٦","t":"ما يبقى","d":"الاكتشاف الخامس: القدرة لا تُعلَّق بوحدة واحدة","s":393},{"f":"guide-09.mp4","k":"القسم ٧","t":"السرعة","d":"التحذير الأول: السرعة ليست عمقًا","s":299},{"f":"guide-10.mp4","k":"القسم ٨","t":"النقل","d":"التحذير الثاني: الشكل يُنسخ والوظيفة لا تُنسخ","s":199},{"f":"guide-11.mp4","k":"القسم ٩","t":"الخلاصة","d":"ما بقي لنا؟ وما لا نبني عليه؟","s":182}];
 var v = document.getElementById('v'), big = document.getElementById('big'), list = document.getElementById('list');
 var now = document.getElementById('now'), prevB = document.getElementById('prevB'), nextB = document.getElementById('nextB'), autoB = document.getElementById('autoB');
 var cur=0,auto=true,seen={},preI=-1,loadToken=0,audioManifestPromise=null,audioUrls={},audioPromises={},audioFallback=false;
@@ -203,7 +203,7 @@ function paint(){
   var map=document.getElementById('samia-map');map.href='map.html#s'+Math.max(0,cur-2);map.textContent=cur<2?'افتح بداية الخريطة':'افتح الخطوة المقابلة في الخريطة';
 }
 function getAudioManifest(){
-  if(!audioManifestPromise)audioManifestPromise=fetch('audio-guide-assets/manifest.json',{cache:'force-cache'}).then(function(r){if(!r.ok)throw new Error('manifest');return r.json()});
+  if(!audioManifestPromise)audioManifestPromise=fetch('audio-guide-assets/manifest.json',{cache:'no-cache'}).then(function(r){if(!r.ok)throw new Error('manifest');return r.json()}).catch(function(e){audioManifestPromise=null;throw e});
   return audioManifestPromise;
 }
 function narratedUrl(i){
@@ -211,7 +211,7 @@ function narratedUrl(i){
   if(audioPromises[i])return audioPromises[i];
   audioPromises[i]=getAudioManifest().then(function(m){
     var item=m.chapters[CH[i].f];if(!item||!Array.isArray(item.parts))throw new Error('chapter');
-    return Promise.all(item.parts.map(function(path){return fetch(path,{cache:'force-cache'}).then(function(r){if(!r.ok)throw new Error('part');return r.arrayBuffer()})}));
+    return Promise.all(item.parts.map(function(path){return fetch(path).then(function(r){if(!r.ok)throw new Error('part');return r.arrayBuffer()})})).then(function(parts){var size=parts.reduce(function(n,p){return n+p.byteLength},0);if(size!==item.bytes)throw new Error('size');return parts});
   }).then(function(parts){audioUrls[i]=URL.createObjectURL(new Blob(parts,{type:'video/mp4'}));return audioUrls[i]}).finally(function(){delete audioPromises[i]});
   return audioPromises[i];
 }
@@ -241,7 +241,7 @@ v.addEventListener('timeupdate',function(){
   if(!auto||!v.duration||cur>=CH.length-1)return;
   if(v.duration-v.currentTime<12&&preI!==cur+1){preI=cur+1;narratedUrl(preI).then(function(){releaseAudioUrls(cur)}).catch(function(){})}
 });
-v.addEventListener('error',function(){document.getElementById('samia-video-error').hidden=false;document.getElementById('samia-retry').hidden=false;});
+v.addEventListener('error',function(){if(audioUrls[cur]&&v.src===audioUrls[cur]){URL.revokeObjectURL(audioUrls[cur]);delete audioUrls[cur]}document.getElementById('samia-video-error').hidden=false;document.getElementById('samia-retry').hidden=false;});
 v.addEventListener('loadedmetadata',function(){if(!audioFallback){document.getElementById('samia-video-error').hidden=true;document.getElementById('samia-retry').hidden=true;}});
 document.getElementById('samia-retry').addEventListener('click',function(){load(cur,true);});
 document.getElementById('samia-find').addEventListener('input',filter);
@@ -258,7 +258,7 @@ autoB.addEventListener('click', function(){ auto = !auto; autoB.classList.toggle
 build();filter();
 function chapterHash(){var raw=(location.hash||'').replace('#','');try{raw=decodeURIComponent(raw)}catch(e){} var h=norm(raw);return /^\d+$/.test(h)&&+h>=1&&+h<=CH.length?+h-1:null;}
 var h=chapterHash();cur=h===null?0:h;
-v.src = CH[cur].f; v.preload = 'metadata'; paint();
+v.preload = 'none'; paint();
 window.addEventListener('hashchange',function(){var n=chapterHash();if(n!==null&&n!==cur){v.pause();load(n,false);big.hidden=false;}});
 })();
 
