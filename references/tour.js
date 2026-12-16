@@ -1,7 +1,7 @@
 (function(){'use strict';
- const d=document.getElementById('explorer-tour'),op=document.getElementById('tour-open'),v=document.getElementById('tour-video'),voice=document.querySelector('.wq-tour-entry-compact video'),close=document.getElementById('tour-close'),start=document.getElementById('tour-start'),example=document.getElementById('tour-example');
+ const d=document.getElementById('explorer-tour'),op=document.getElementById('tour-open'),v=document.getElementById('tour-video'),voice=document.querySelector('.tour-primary-voice video'),originalDetails=document.querySelector('.tour-original-preview'),close=document.getElementById('tour-close'),start=document.getElementById('tour-start'),example=document.getElementById('tour-example');
  if(!d||!op||typeof d.showModal!=='function')return;
- if(voice&&v){voice.addEventListener('play',()=>v.pause());v.addEventListener('play',()=>voice.pause())}
+ if(voice&&v){voice.addEventListener('play',()=>v.pause());v.addEventListener('play',()=>voice.pause())}originalDetails?.addEventListener('toggle',()=>{if(!originalDetails.open)v.pause()})
  let prior=null,next=null;
  function open(){if(d.open)return;prior=document.activeElement;d.showModal();document.documentElement.classList.add('tour-lock');close.focus({preventScroll:true})}
  function finish(action){next=action;d.close()}
