@@ -220,7 +220,7 @@ function load(i, play){
   cur=Math.max(0,Math.min(CH.length-1,i));var token=++loadToken;
   document.getElementById('introSkip').hidden=cur!==3;document.getElementById('originalGuideLink').href=CH[cur].f;
   document.getElementById('samia-video-error').hidden=true;document.getElementById('samia-retry').hidden=true;audioFallback=false;preI=-1;
-  v.pause();v.removeAttribute('src');v.load();big.hidden=!play;paint();
+  v.pause();v.removeAttribute('src');v.load();big.hidden=!!play;paint();
   try{history.replaceState(null,'','#'+(cur+1))}catch(e){}
   if(!play)return;
   var start=function(){if(token!==loadToken)return;var p=v.play();if(p&&p.catch)p.catch(function(){big.hidden=false})};
