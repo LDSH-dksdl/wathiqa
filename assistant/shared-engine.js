@@ -280,8 +280,9 @@ feedbackCodeInput.setAttribute('aria-label','رمز الدعوة لإرسال ا
 feedbackCodeInput.style.cssText='display:block;width:100%;margin:12px 0;padding:10px;border:1px solid #9aabaa;border-radius:8px;font:inherit';
 if(feedbackText&&feedbackText.parentNode){feedbackText.parentNode.insertBefore(feedbackCodeLabel,feedbackText);feedbackText.parentNode.insertBefore(feedbackCodeInput,feedbackText)}
 const feedbackEndpoint='https://wathiqa-assistant.dbyan5919.workers.dev';
-async function feedbackRequest(payload){
-  const response=await fetch(feedbackEndpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),credentials:'omit',cache:'no-store',redirect:'error'});
+let feedbackGeneration=0,feedbackController=null,feedbackPhase='idle';
+async function feedbackRequest(payload,signal){
+  const response=await fetch(feedbackEndpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),credentials:'omit',cache:'no-store',redirect:'error',signal});
   const data=await response.json().catch(()=>({}));
   return {response,data};
 }
@@ -290,44 +291,66 @@ function openFeedback(){
   if(aiTbtn)aiTbtn.setAttribute('aria-expanded','false');
   if(feedbackBox){
     feedbackBox.hidden=false;
-    if(feedbackMsg)feedbackMsg.textContent=window.WQ.release?'أدخل رمز الدعوة لإرسال فكرتك. لا يُحفظ الرمز.':'الإرسال متاح من الوثيقة المنشورة فقط.';
-    if(feedbackSend)feedbackSend.disabled=!window.WQ.release;
+    if(feedbackMsg)feedbackMsg.textContent=window.WQ.release?'أدخل رمز الدعوة لإرسال فكرتك. تحفظ الخدمة النص واسم صاحب الرمز ووقت الإرسال. لا تضع معلومات سرية.':'الإرسال متاح من الوثيقة المنشورة فقط.';
+    if(feedbackSend)feedbackSend.disabled=!window.WQ.release||feedbackPhase!=='idle';
     if(feedbackText)feedbackText.focus();
   }
   window.WQ.fold(false);
 }
 function closeFeedback(){
+  if(feedbackPhase==='sending'){
+    if(feedbackMsg)feedbackMsg.textContent='بدأ الإرسال. انتظر تأكيد الاستلام أو انتهاء المحاولة.';
+    return;
+  }
+  feedbackGeneration++;
+  feedbackController?.abort();feedbackController=null;feedbackPhase='idle';
   if(feedbackBox)feedbackBox.hidden=true;
   if(feedbackMsg)feedbackMsg.textContent='';
   feedbackCodeInput.value='';
+  if(feedbackSend)feedbackSend.disabled=!window.WQ.release;
+  if(feedbackCancel)feedbackCancel.disabled=false;
   var target=[feedback,aiTbtn,fab].find(canRestoreFocus);if(target)target.focus({preventScroll:true});
 }
 if(feedback)feedback.addEventListener('click',openFeedback);
 if(feedbackCancel)feedbackCancel.addEventListener('click',closeFeedback);
 if(feedbackSend)feedbackSend.addEventListener('click',async function(e){
   e.preventDefault();
+  if(feedbackPhase!=='idle')return;
   if(!window.WQ.release){if(feedbackMsg)feedbackMsg.textContent='الإرسال متاح من الوثيقة المنشورة فقط.';return}
   const text=(feedbackText?.value||'').trim(),code=feedbackCodeInput.value.trim();
   if(!text){if(feedbackMsg)feedbackMsg.textContent='اكتب الفكرة أولًا.';return}
   if(!code){if(feedbackMsg)feedbackMsg.textContent='أدخل رمز الدعوة أولًا.';feedbackCodeInput.focus();return}
-  feedbackSend.disabled=true;
+  const generation=++feedbackGeneration,controller=new AbortController();
+  feedbackController=controller;feedbackPhase='checking';feedbackSend.disabled=true;
+  const timeout=setTimeout(()=>controller.abort(),15000);
   if(feedbackMsg)feedbackMsg.textContent='جارٍ التحقق من الرمز…';
   try{
-    const auth=await feedbackRequest({check:true,code});
+    const auth=await feedbackRequest({check:true,code},controller.signal);
+    if(generation!==feedbackGeneration||controller.signal.aborted)return;
     if(!auth.response.ok||!auth.data?.ok){
       if(feedbackMsg)feedbackMsg.textContent=auth.data?.error==='off'?'هذا الرمز موقوف.':'الرمز غير صحيح أو تعذّر التحقق منه.';
       feedbackCodeInput.focus();return;
     }
+    feedbackPhase='sending';
+    if(feedbackCancel)feedbackCancel.disabled=true;
     if(feedbackMsg)feedbackMsg.textContent='جارٍ إرسال الفكرة…';
-    const sent=await feedbackRequest({code,fb:true,text});
+    const sent=await feedbackRequest({code,fb:true,text},controller.signal);
+    if(generation!==feedbackGeneration)return;
     if(sent.response.ok&&sent.data?.ok){
       if(feedbackText)feedbackText.value='';
       feedbackCodeInput.value='';
       if(feedbackMsg)feedbackMsg.textContent='شكرًا، وصلت فكرتك.';
-      setTimeout(()=>{if(feedbackBox)feedbackBox.hidden=true},1200);
-    }else if(feedbackMsg)feedbackMsg.textContent=sent.data?.error==='code'?'انتهت صلاحية الرمز. أدخله من جديد.':'تعذّر الإرسال، حاول مرة أخرى.';
-  }catch(error){if(feedbackMsg)feedbackMsg.textContent='تعذّر الاتصال، بقي النص في النموذج.'}
-  finally{feedbackSend.disabled=!window.WQ.release}
+      setTimeout(()=>{if(generation===feedbackGeneration&&feedbackBox){feedbackBox.hidden=true}},1200);
+    }else if(feedbackMsg)feedbackMsg.textContent=sent.data?.error==='code'?'انتهت صلاحية الرمز. أدخله من جديد.':'تعذّر تأكيد الاستلام. تحقق قبل إعادة الإرسال.';
+  }catch(error){
+    if(generation===feedbackGeneration&&feedbackMsg)feedbackMsg.textContent=feedbackPhase==='sending'?'تعذّر تأكيد الاستلام. قد تكون الفكرة وصلت، تحقق قبل إعادة الإرسال.':'تعذّر التحقق من الرمز، بقي النص في النموذج.';
+  }finally{
+    clearTimeout(timeout);
+    if(generation===feedbackGeneration){
+      feedbackController=null;feedbackPhase='idle';feedbackSend.disabled=!window.WQ.release;
+      if(feedbackCancel)feedbackCancel.disabled=false;
+    }
+  }
 });
 function post(messages,signal){
   if(!window.WQ.live||!verified)return Promise.reject({error:'pending'});
