@@ -1,0 +1,28 @@
+name: Bayan independent preview checks
+on:
+  push:
+    branches:
+      - bayan/independent-overview-v5-20261216
+    paths:
+      - bayan-preview-v5.html
+      - bayan-v5-test.mjs
+      - .github/workflows/bayan-overview-v5-test.yml
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install browser
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+      - name: Test independent preview
+        run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 > /tmp/bayan-http.log 2>&1 &
+          node bayan-v5-test.mjs
