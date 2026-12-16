@@ -47,7 +47,7 @@ try {
    await page.locator('#modal').getByRole('button',{name:'موجز التجربة'}).click();
    await page.locator('#modal .mclose').click();
   }
-  assert.deepEqual(errors,[]);
+  assert(titles.includes('نجرّب مثالًا عمليًا'));assert(titles.includes('تدفّق المعلومات'));assert(titles.includes('مثال عدّاد الكهرباء'));\n  assert.deepEqual(errors,[]);
   results.push({viewport,walkthrough:titles,experimentCards:18,errors});
   await page.close();
  }
