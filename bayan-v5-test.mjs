@@ -1,0 +1,50 @@
+import { chromium } from 'playwright';
+import assert from 'node:assert/strict';
+const browser=await chromium.launch({headless:true,args:['--no-sandbox']});
+const results=[];
+try {
+ for(const viewport of [{width:1440,height:900},{width:390,height:844}]){
+  const page=await browser.newPage({viewport,reducedMotion:'reduce'});
+  const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  await page.goto('http://127.0.0.1:8765/bayan-preview-v5.html',{waitUntil:'domcontentloaded'});
+  if(await page.locator('#wskip').isVisible())await page.locator('#wskip').click();
+  assert.equal(await page.locator('#bayan-try').count(),0);
+  await page.locator('#bayan-video').click();
+  const panel=page.locator('#bayan-overview'), next=panel.locator('.bo-next');
+  assert(await panel.isVisible());assert(await panel.locator('.bo-prev').isDisabled());
+  await panel.locator('summary').click();assert.equal(await panel.locator('li').count(),19);
+  await panel.locator('summary').click();
+  const titles=[];
+  for(let i=0;i<19;i++){
+   titles.push(await panel.locator('h2').innerText());
+   if(i===14){await next.click();assert.equal(await page.locator('#samia-step').inputValue(),'1');continue;}
+   if(i===15){await next.click();assert(await page.locator('#rungs [data-n="6"]').count());continue;}
+   if(i===16){await next.click();assert(await page.locator('#modal').isVisible());assert(!(await panel.isVisible()));
+    assert((await page.locator('#mtitle').innerText()).includes('هولندا'));
+    await page.locator('#modal .mclose').click();await panel.waitFor({state:'visible'});continue;}
+   await next.click();
+  }
+  assert(!(await panel.isVisible()));assert(titles.includes('يمين الخريطة')&&titles.includes('يسار الخريطة'));
+  await page.locator('#bayan-video').click();await next.click();await panel.locator('.bo-prev').click();
+  await panel.locator('.bo-film').click();assert(await page.locator('#bayan-film').isVisible());
+  await page.locator('#bayan-film .bf-close').click();await panel.locator('.bo-close').click();
+  await page.locator('#gq').click();assert(await page.locator('#gdef').isVisible());await page.locator('#gq').click();
+  await page.locator('#samia-step').selectOption('1');
+  for(const id of ['e0','e1','e2','e3','e4','e5','e6','e7','e8','e9','e10','e11','e12','e13','e14','e15','e16','e17']){
+   await page.evaluate(id=>window.bayanOpenExp(id,document.getElementById('bayan-video')),id);
+   assert(await page.locator('#modal').isVisible(),id);
+   await page.locator('#modal').getByRole('button',{name:'التجربة مفصّلة'}).click();
+   assert(await page.locator('#modal audio').count());
+   await page.locator('#modal').getByRole('button',{name:'موجز التجربة'}).click();
+   await page.locator('#modal .mclose').click();
+  }
+  assert.deepEqual(errors,[]);
+  results.push({viewport,walkthrough:titles,experimentCards:18,errors});
+  await page.close();
+ }
+ for(const name of ['main.mp4','summary.mp3',...Array.from({length:18},(_,i)=>'e'+i+'.mp3')]){
+  const r=await fetch('http://127.0.0.1:8765/bayan-v4/media/'+name,{method:'HEAD'});
+  assert.equal(r.status,200,name);
+ }
+ console.log(JSON.stringify(results,null,2));
+} finally {await browser.close();}
