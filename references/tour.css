@@ -71,3 +71,12 @@
 @media(max-width:700px){.tour-dialog:has(.tour-cinematic){width:calc(100% - 12px);max-height:calc(100dvh - 12px);border-radius:14px}.tour-dialog:has(.tour-cinematic) .tour-top{padding:9px 12px}.tour-dialog .tour-cinematic{padding:0 10px 12px;gap:10px}.tour-cinematic .tour-chapter-intro{display:block;min-height:0;margin:0 -10px;padding:20px 13px;background-image:linear-gradient(90deg,#08282fc9,#08282ff2),url("tour-hero.webp");background-size:cover}.tour-cinematic .tour-chapter-intro h2{font-size:26px}.tour-cinematic .tour-chapter-intro .tour-lead{font-size:15px}.tour-cinematic .tour-chapter-intro .tour-actions{max-width:100%;justify-content:stretch;margin-top:12px}.tour-cinematic .tour-chapter-intro .tour-actions button{flex:1 1 125px}.tour-studio{grid-template-columns:minmax(0,1fr);grid-template-areas:"film" "now" "chapters";gap:10px}.tour-cinematic .tour-screen,.tour-cinematic .tour-now,.tour-cinematic .tour-chapter-nav{padding:10px}.tour-cinematic .tour-chapter-strip{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.tour-cinematic .tour-chapter-strip button{grid-template-columns:36px minmax(0,1fr);min-height:52px;font-size:13px;padding:4px}.tour-cinematic .tour-chapter-strip button::before{width:36px;height:36px}.tour-cinematic .tour-timeline{display:none}.tour-cinematic .tour-now-label{font-size:19px}.tour-cinematic .tour-now #tour-step-text{font-size:15px}}
 @media(forced-colors:active){.tour-cinematic .tour-now-art,.tour-cinematic .tour-chapter-strip button::before{display:none}.tour-cinematic .tour-chapter-strip button{display:flex;align-items:flex-start}.tour-cinematic .tour-chapter-strip button[aria-current=true],.tour-timeline button[aria-current=true]{outline:2px solid Highlight}.tour-cinematic .tour-chapter-intro{background:Canvas}}
 @media(prefers-reduced-motion:reduce){.tour-cinematic *{animation:none!important;transition:none!important}}
+
+
+/* Keep the corrected narrated guide first while retaining the earlier chaptered tour. */
+.tour-narrated-primary{width:100%;box-sizing:border-box}
+.tour-narrated-primary video{max-height:min(62vh,520px);object-fit:contain;background:#03171d}
+.tour-legacy-details{border:1px solid #669a916b;border-radius:16px;background:linear-gradient(145deg,#133b42,#082932);padding:12px 15px}
+.tour-legacy-details>summary{cursor:pointer;color:#f6e8be;font-size:15px;font-weight:700;line-height:1.8}
+.tour-legacy-details[open]>summary{margin-bottom:12px}
+.tour-legacy-details .tour-studio{margin-top:8px}
