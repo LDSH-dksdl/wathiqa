@@ -29,7 +29,7 @@ jobs:
       - name: Install browser
         run: |
           npm install --no-save playwright
-          npx playwright install --with-deps chromium
+          npx playwright install --with-deps chrome
       - name: Test integrated map
         run: |
           python3 -m http.server 8765 --bind 127.0.0.1 > /tmp/bayan-http.log 2>&1 &
