@@ -35,8 +35,8 @@
         "audio-guide-assets/guide-02/part-011.bin",
         "audio-guide-assets/guide-02/part-012.bin"
       ],
-      "bytes": 8411824,
-      "sha256": "89ed93f3de0456aca8606125943c2666b26f727c6d1c891a67fa80b2f3fd08f8",
+      "bytes": 8411597,
+      "sha256": "1c6e25ad39a75d8d05234930dd8442d72656c910b14c18cfe0d86ba95547e99f",
       "parts_count": 13
     },
     "guide-03.mp4": {
@@ -205,8 +205,8 @@
         "audio-guide-assets/guide-09/part-016.bin",
         "audio-guide-assets/guide-09/part-017.bin"
       ],
-      "bytes": 12332268,
-      "sha256": "dbc5499dce0744e3b1a5a0d63d306c63ff5fc50019503b183af30839d1d28bfe",
+      "bytes": 12257991,
+      "sha256": "af29d2810cb5676ca03d053a3eee0aa27d30b06efe79f3880c5349f94d94fa8f",
       "parts_count": 18
     },
     "guide-10.mp4": {
