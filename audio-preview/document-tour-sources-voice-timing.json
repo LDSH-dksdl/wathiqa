@@ -2,7 +2,7 @@
   "generator": "SILMA 1.0.5",
   "segments": [
     {
-      "start": 64.0,
+      "start": 64,
       "speech_start": 64.3,
       "end": 78.2,
       "text": "لِمُرَاجَعَةِ مَصَادِرِ الْقِسْمِ، اضْغَطْ زِرَّ «الْمَصَادِرِ» أَسْفَلَ الشَّاشَةِ. اِخْتَرْ هٰذَا الْقِسْمَ أَوِ الْوَثِيقَةَ كَامِلَةً، وَابْحَثْ عَنِ الْمَادَّةِ الَّتِي تَحْتَاجُهَا.",
@@ -31,5 +31,83 @@
     }
   ],
   "duration": 111.181333,
-  "sha256": "9c4ec7b091ae5e9ef7bd71b47367ec28f0841f03402ee393bb068aca81a85acb"
+  "sha256": "78f69831f02af749394d1fbe11767a18f34406165f2c5f51dfc14fd94aafb623",
+  "visual_capture": {
+    "method": "Actual document UI, Playwright screenshots and clicks",
+    "source_commit": "a22fe8b4aa9a34dc2f93e912fe7f3281c075b110",
+    "viewport": {
+      "width": 1000,
+      "height": 625
+    },
+    "section": 7,
+    "frames": 291,
+    "capture_seconds": 47.604805875,
+    "events": [
+      {
+        "sec": 0.45,
+        "actual": 0.7064177700000001
+      },
+      {
+        "sec": 1,
+        "actual": 1.1837040549999998
+      },
+      {
+        "sec": 2.5,
+        "actual": 2.5146495669999998
+      },
+      {
+        "sec": 4.5,
+        "actual": 4.749703973
+      },
+      {
+        "sec": 8.7,
+        "actual": 8.829262073
+      },
+      {
+        "sec": 12.5,
+        "actual": 12.699178667
+      },
+      {
+        "sec": 14.2,
+        "actual": 14.477792183
+      },
+      {
+        "sec": 16,
+        "actual": 16.230376588000002
+      },
+      {
+        "sec": 19.2,
+        "actual": 19.494501853
+      },
+      {
+        "sec": 23.8,
+        "actual": 23.982643462
+      },
+      {
+        "sec": 25.5,
+        "actual": 25.729625662
+      },
+      {
+        "sec": 29.5,
+        "actual": 29.778110452
+      },
+      {
+        "sec": 33,
+        "actual": 33.29285853
+      },
+      {
+        "sec": 36.8,
+        "actual": 37.090435518999996
+      },
+      {
+        "sec": 38,
+        "actual": 38.310424006
+      },
+      {
+        "sec": 39.2,
+        "actual": 39.433076748
+      }
+    ],
+    "audio": "Original AAC stream retained without re-encoding"
+  }
 }
