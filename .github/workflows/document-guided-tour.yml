@@ -234,3 +234,69 @@ jobs:
           git add index.html audio-preview/index.html audio-preview/README.md audio-preview/document-tour-narrated-preview.mp4 audio-preview/document-tour-narration.wav audio-preview/document-tour-timing.json audio-preview/document-tour-sha256.txt audio-preview/.document-tour-ready
           git commit -m 'Build live narrated document guide'
           git push origin "HEAD:refs/heads/$BRANCH"
+
+  sources-voice:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'fix/document-tour-sources-voice-20261220'
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.ref }}
+      - name: Check for a verified render
+        id: ready
+        shell: bash
+        run: |
+          python - <<'PY'
+          import hashlib, os
+          from pathlib import Path
+          root=Path('audio-preview')
+          key=hashlib.sha256((root/'render_sources_voice.py').read_bytes()+hashlib.sha256((root/'document-tour-sources-preview.mp4').read_bytes()).digest()).hexdigest()
+          marker=root/'.document-sources-voice-ready'
+          ready=marker.exists() and marker.read_text().strip()==key and (root/'document-tour-sources-narrated.mp4').exists()
+          with open(os.environ['GITHUB_OUTPUT'],'a') as f: print('skip='+str(ready).lower(),file=f)
+          PY
+      - uses: actions/setup-python@v5
+        if: steps.ready.outputs.skip != 'true'
+        with:
+          python-version: '3.12'
+      - name: Install local voice tools
+        if: steps.ready.outputs.skip != 'true'
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes ffmpeg
+          python -m pip install torch==2.6.0+cpu torchaudio==2.6.0+cpu torchvision==0.21.0+cpu --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install 'numpy<=1.26.4' 'soundfile>=0.12' 'silma-tts==1.0.5'
+      - name: Restore completed speech clips
+        if: steps.ready.outputs.skip != 'true'
+        uses: actions/cache/restore@v4
+        with:
+          path: audio-preview/sources-voice-work/voice-*
+          key: sources-voice-${{ github.run_id }}
+          restore-keys: sources-voice-
+      - name: Fetch pinned reference
+        if: steps.ready.outputs.skip != 'true'
+        run: |
+          mkdir -p audio-preview/sources-voice-work
+          curl --fail --silent --show-error --location --retry 3 https://raw.githubusercontent.com/SILMA-AI/silma-tts/main/src/silma_tts/infer/ref_audio_samples/silma-ref-voice-commercial.wav --output audio-preview/sources-voice-work/silma-ref-voice-commercial.wav
+          test "$(git hash-object audio-preview/sources-voice-work/silma-ref-voice-commercial.wav)" = '6a61f9aee76744c5ffca46d377eb13cabafedecf'
+      - name: Render only the added narration
+        id: render
+        if: steps.ready.outputs.skip != 'true'
+        run: python audio-preview/render_sources_voice.py
+      - name: Save completed speech clips
+        if: always() && steps.ready.outputs.skip != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: audio-preview/sources-voice-work/voice-*
+          key: sources-voice-${{ github.run_id }}
+      - name: Commit verified output to review branch
+        if: success() && steps.ready.outputs.skip != 'true' && steps.render.outcome == 'success'
+        env:
+          BRANCH: ${{ github.event.pull_request.head.ref }}
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -f audio-preview/document-tour-sources-narrated.mp4 audio-preview/document-tour-sources-voice-timing.json audio-preview/.document-sources-voice-ready
+          git commit -m 'Attach verified spoken sources ending'
+          git push origin "HEAD:refs/heads/$BRANCH"
