@@ -39,9 +39,9 @@
 
 /* أدوات الوثيقة: قائمة الشريط العلوي. إفصاح بسيط (زر + لوحة) لا role=menu: Tab بين العناصر، Escape يغلق ويعيد التركيز، والنقر خارجها يغلقها. */
 (function(){
- function showIntro(){
+ function showIntro(force){
   var incomingHash=window.location.hash.slice(1);
-  if(incomingHash&&incomingHash!=='full')return;
+  if(!force&&incomingHash&&incomingHash!=='full')return;
   if(!document.getElementById('pages')||document.getElementById('document-tour-auto'))return;
   var dialog=document.createElement('dialog');
   dialog.id='document-tour-auto';
@@ -57,14 +57,17 @@
   var title=document.createElement('h2');title.id='document-tour-auto-title';title.textContent='أهلًا بك في الوثيقة الجامعة';
   var description=document.createElement('p');description.id='document-tour-auto-description';description.textContent='شرح مرئي قصير للواجهة، والمساعد، والاستكشاف والمراجع.';
   var video=document.createElement('video');video.className='document-tour-auto-video';video.controls=true;video.playsInline=true;video.preload='none';video.setAttribute('aria-label','الجولة التعريفية بالوثيقة الجامعة');
-  var source=document.createElement('source');source.src=new URL('audio-preview/document-tour-narrated-preview.mp4',document.baseURI).href;source.type='video/mp4';
+  var source=document.createElement('source');source.src=new URL('audio-preview/document-tour-sources-narrated.mp4',document.baseURI).href;source.type='video/mp4';
   video.appendChild(source);
   video.appendChild(document.createTextNode('المتصفح لا يدعم تشغيل الفيديو.'));
-  card.append(top,title,description,video);dialog.appendChild(card);document.body.appendChild(dialog);
-  function close(){if(typeof dialog.close==='function'&&dialog.open)dialog.close();else dialog.removeAttribute('open');video.pause();}
+  var done=document.createElement('button');done.type='button';done.className='document-tour-auto-skip';done.textContent='العودة إلى الوثيقة';done.hidden=true;
+  card.append(top,title,description,video,done);dialog.appendChild(card);document.body.appendChild(dialog);
+  function close(){if(typeof dialog.close==='function'&&dialog.open)dialog.close();else {dialog.removeAttribute('open');dialog.remove();}video.pause();}
   skip.addEventListener('click',close);
   dialog.addEventListener('click',function(e){if(e.target===dialog)close();});
-  dialog.addEventListener('close',function(){video.pause();});
+  dialog.addEventListener('close',function(){video.pause();dialog.remove();});
+  video.addEventListener('ended',function(){done.hidden=false;});
+  done.addEventListener('click',function(){close();if(!dialog.open)dialog.remove();});
   if(typeof dialog.showModal==='function')dialog.showModal();else dialog.setAttribute('open','');
  }
  function init(){
@@ -86,7 +89,7 @@
    var it=e.target.closest('.dt-it');if(!it)return;
    if(it.id==='tp-tour'){
     set(false,false);
-    window.location.assign(new URL('audio-preview/document-tour-narrated-preview.mp4',window.location.href).href);
+    showIntro(true);
     return;
    }
    set(false,it.tagName==='A');
