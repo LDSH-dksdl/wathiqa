@@ -31,81 +31,96 @@
     }
   ],
   "duration": 111.181333,
-  "sha256": "78f69831f02af749394d1fbe11767a18f34406165f2c5f51dfc14fd94aafb623",
+  "sha256": "9f46e35317d648c7903e2e5e8a72aab1d4779ef5a3d7bccb6c8b4ae406c3af14",
   "visual_capture": {
-    "method": "Actual document UI, Playwright screenshots and clicks",
-    "source_commit": "a22fe8b4aa9a34dc2f93e912fe7f3281c075b110",
+    "method": "Actual document UI, Playwright clicks and screenshots; section select expanded for capture",
+    "source_commit": "693d134c7f8d304d1d6d8d43e0c81954b8565e96",
     "viewport": {
       "width": 1000,
       "height": 625
     },
-    "section": 7,
-    "frames": 291,
-    "capture_seconds": 47.604805875,
+    "section_selection": [
+      1,
+      7
+    ],
+    "frames": 286,
+    "capture_seconds": 47.657376086000006,
     "events": [
       {
         "sec": 0.45,
-        "actual": 0.7064177700000001
+        "actual": 0.6964235549999999
       },
       {
-        "sec": 1,
-        "actual": 1.1837040549999998
+        "sec": 1.2,
+        "actual": 1.3991617939999996
       },
       {
-        "sec": 2.5,
-        "actual": 2.5146495669999998
+        "sec": 2.2,
+        "actual": 2.358521103
       },
       {
-        "sec": 4.5,
-        "actual": 4.749703973
+        "sec": 5.6,
+        "actual": 5.623198194
       },
       {
-        "sec": 8.7,
-        "actual": 8.829262073
+        "sec": 6.7,
+        "actual": 6.743261703
+      },
+      {
+        "sec": 8.1,
+        "actual": 8.317643128
+      },
+      {
+        "sec": 9.8,
+        "actual": 10.097996937
+      },
+      {
+        "sec": 12,
+        "actual": 12.095455189
       },
       {
         "sec": 12.5,
-        "actual": 12.699178667
+        "actual": 12.683343561
       },
       {
         "sec": 14.2,
-        "actual": 14.477792183
+        "actual": 14.45765347
       },
       {
         "sec": 16,
-        "actual": 16.230376588000002
+        "actual": 16.330985531
       },
       {
         "sec": 19.2,
-        "actual": 19.494501853
+        "actual": 19.479972400999998
       },
       {
         "sec": 23.8,
-        "actual": 23.982643462
+        "actual": 24.009159196
       },
       {
         "sec": 25.5,
-        "actual": 25.729625662
+        "actual": 25.760560655000003
       },
       {
         "sec": 29.5,
-        "actual": 29.778110452
+        "actual": 29.769125035000002
       },
       {
         "sec": 33,
-        "actual": 33.29285853
+        "actual": 33.255055891
       },
       {
         "sec": 36.8,
-        "actual": 37.090435518999996
+        "actual": 37.096014184999994
       },
       {
         "sec": 38,
-        "actual": 38.310424006
+        "actual": 38.324810281
       },
       {
         "sec": 39.2,
-        "actual": 39.433076748
+        "actual": 39.396518353000005
       }
     ],
     "audio": "Original AAC stream retained without re-encoding"
