@@ -202,47 +202,43 @@ function paint(){
   prevB.disabled = cur === 0; nextB.disabled = cur === CH.length - 1;
   var map=document.getElementById('samia-map');map.href='map.html#s'+Math.max(0,cur-2);map.textContent=cur<2?'افتح بداية الخريطة':'افتح الخطوة المقابلة في الخريطة';
 }
-function getAudioManifest(){
-  if(!audioManifestPromise)audioManifestPromise=fetch('audio-guide-assets/manifest.json',{cache:'no-cache'}).then(function(r){if(!r.ok)throw new Error('manifest');return r.json()}).catch(function(e){audioManifestPromise=null;throw e});
-  return audioManifestPromise;
+function showVideoStatus(message,retry){
+  var status=document.getElementById('samia-video-error');
+  status.textContent=message;status.hidden=!message;
+  document.getElementById('samia-retry').hidden=!retry;
 }
-function narratedUrl(i){
-  if(audioUrls[i])return Promise.resolve(audioUrls[i]);
-  if(audioPromises[i])return audioPromises[i];
-  audioPromises[i]=getAudioManifest().then(function(m){
-    var item=m.chapters[CH[i].f];if(!item||!Array.isArray(item.parts))throw new Error('chapter');
-    return Promise.all(item.parts.map(function(path){return fetch(path).then(function(r){if(!r.ok)throw new Error('part');return r.arrayBuffer()})})).then(function(parts){var size=parts.reduce(function(n,p){return n+p.byteLength},0);if(size!==item.bytes)throw new Error('size');return parts});
-  }).then(function(parts){audioUrls[i]=URL.createObjectURL(new Blob(parts,{type:'video/mp4'}));return audioUrls[i]}).finally(function(){delete audioPromises[i]});
-  return audioPromises[i];
-}
-function releaseAudioUrls(keep){Object.keys(audioUrls).forEach(function(k){var n=Number(k);if(n!==keep&&n!==keep+1){URL.revokeObjectURL(audioUrls[k]);delete audioUrls[k]}})}
-function load(i, play){
-  cur=Math.max(0,Math.min(CH.length-1,i));var token=++loadToken;
-  document.getElementById('introSkip').hidden=cur!==3;document.getElementById('originalGuideLink').href=CH[cur].f;
-  document.getElementById('samia-video-error').hidden=true;document.getElementById('samia-retry').hidden=true;audioFallback=false;preI=-1;
-  v.pause();v.removeAttribute('src');v.load();big.hidden=!!play;paint();
-  try{history.replaceState(null,'','#'+(cur+1))}catch(e){}
-  if(!play)return;
-  var start=function(){if(token!==loadToken)return;var p=v.play();if(p&&p.catch)p.catch(function(){if(token===loadToken&&v.paused)big.hidden=false})};
-  narratedUrl(cur).then(function(url){
-    if(token!==loadToken)return;audioFallback=false;v.src=url;v.load();releaseAudioUrls(cur);
-    if(v.readyState>=1)start();else v.addEventListener('loadedmetadata',start,{once:true});
-  }).catch(function(){
-    if(token!==loadToken)return;audioFallback=true;document.getElementById('introSkip').hidden=true;
-    var status=document.getElementById('samia-video-error');status.textContent='تعذر تحميل التعليق الصوتي، فشغّلنا التسجيل الأصلي للشاشة بلا تعليق.';status.hidden=false;
-    v.src=CH[cur].f;v.load();if(v.readyState>=1)start();else v.addEventListener('loadedmetadata',start,{once:true});
+function requestPlay(token){
+  var promise=v.play();
+  if(promise&&promise.catch)promise.catch(function(error){
+    if(token!==loadToken||error.name==='AbortError')return;
+    big.hidden=false;
+    if(error.name==='NotAllowedError')showVideoStatus('',false);
+    else showVideoStatus('تعذر تشغيل الفيديو. اختر إعادة المحاولة أو افتح التسجيل الأصلي.',true);
   });
+}
+function load(i,play){
+  cur=Math.max(0,Math.min(CH.length-1,i));var token=++loadToken;
+  document.getElementById('introSkip').hidden=cur!==3;
+  document.getElementById('originalGuideLink').href=CH[cur].f;
+  showVideoStatus('',false);audioFallback=false;
+  v.pause();v.preload='metadata';
+  var url=new URL('audio-guide-media/'+CH[cur].f,document.baseURI).href;
+  if(v.src!==url||v.error){v.src=url;v.load();}
+  big.hidden=!!play;paint();
+  if(play||location.hash){try{history.replaceState(null,'','#'+(cur+1))}catch(e){}}
+  if(play){showVideoStatus('جار تحميل الفيديو…',false);requestPlay(token);}
 }
 v.addEventListener('ended', function(){
   seen[cur] = true; save(); paint();
   if (auto && cur < CH.length - 1) load(cur + 1, true);
 });
-v.addEventListener('timeupdate',function(){
-  if(!auto||!v.duration||cur>=CH.length-1)return;
-  if(v.duration-v.currentTime<12&&preI!==cur+1){preI=cur+1;narratedUrl(preI).then(function(){releaseAudioUrls(cur)}).catch(function(){})}
+v.addEventListener('playing',function(){big.hidden=true;showVideoStatus('',false);});
+v.addEventListener('waiting',function(){if(!v.paused)showVideoStatus('جار تحميل الفيديو…',false);});
+v.addEventListener('canplay',function(){if(!v.error)showVideoStatus('',false);});
+v.addEventListener('error',function(){
+  if(!v.error)return;
+  big.hidden=false;showVideoStatus('تعذر تشغيل هذا الفصل. اختر إعادة المحاولة أو افتح التسجيل الأصلي.',true);
 });
-v.addEventListener('error',function(){if(audioUrls[cur]&&v.src===audioUrls[cur]){URL.revokeObjectURL(audioUrls[cur]);delete audioUrls[cur]}document.getElementById('samia-video-error').hidden=false;document.getElementById('samia-retry').hidden=false;});
-v.addEventListener('loadedmetadata',function(){if(!audioFallback){document.getElementById('samia-video-error').hidden=true;document.getElementById('samia-retry').hidden=true;}});
 document.getElementById('samia-retry').addEventListener('click',function(){load(cur,true);});
 document.getElementById('samia-find').addEventListener('input',filter);
 document.getElementById('samia-clear').addEventListener('click',function(){document.getElementById('samia-find').value='';filter();document.getElementById('samia-find').focus();});
@@ -258,7 +254,7 @@ autoB.addEventListener('click', function(){ auto = !auto; autoB.classList.toggle
 build();filter();
 function chapterHash(){var raw=(location.hash||'').replace('#','');try{raw=decodeURIComponent(raw)}catch(e){} var h=norm(raw);return /^\d+$/.test(h)&&+h>=1&&+h<=CH.length?+h-1:null;}
 var h=chapterHash();cur=h===null?0:h;
-v.preload = 'none'; paint();
+load(cur,false);
 window.addEventListener('hashchange',function(){var n=chapterHash();if(n!==null&&n!==cur){v.pause();load(n,false);big.hidden=false;}});
 })();
 
