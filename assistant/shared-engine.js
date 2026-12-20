@@ -606,3 +606,22 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape'&&panel.class
 window.addEventListener('scroll',function(){if(panel.classList.contains('on')&&!gate.hidden===false){}if(panel.classList.contains('on'))showWhere()},{passive:true});
 })();
 })();
+
+/* Navigate document citations inside the reader already open. */
+document.addEventListener('click',function(e){
+  if(e.defaultPrevented||e.button!==0||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey||window.WQ?.toolScope!=='document')return;
+  var a=e.target.closest&&e.target.closest('a.wq-citation-link, #wq-results a');
+  if(!a)return;
+  var u;try{u=new URL(a.href,location.href)}catch(_){return}
+  var root=function(p){return p.replace(/index\.html$/,'').replace(/\/$/,'')};
+  if(u.origin!==location.origin||root(u.pathname)!==root(location.pathname)||!/^#page=(?:[1-9]\d{0,2})$/.test(u.hash))return;
+  var n=Number(u.hash.slice(6));if(n<1||n>118)return;
+  e.preventDefault();
+  document.getElementById('ai-close')?.click();
+  if(location.hash===u.hash){
+    history.replaceState(null,'',location.pathname+location.search);
+    window.dispatchEvent(new HashChangeEvent('hashchange'));
+  }
+  location.hash=u.hash;
+},true);
+
