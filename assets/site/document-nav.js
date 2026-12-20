@@ -60,13 +60,12 @@
   var source=document.createElement('source');source.src=new URL('audio-preview/document-tour-sources-narrated.mp4',document.baseURI).href;source.type='video/mp4';
   video.appendChild(source);
   video.appendChild(document.createTextNode('المتصفح لا يدعم تشغيل الفيديو.'));
-  var done=document.createElement('button');done.type='button';done.className='document-tour-auto-skip';done.textContent='العودة إلى الوثيقة';done.hidden=true;
+  var done=document.createElement('button');done.type='button';done.className='document-tour-auto-skip document-tour-auto-return';done.textContent='العودة إلى الوثيقة';
   card.append(top,title,description,video,done);dialog.appendChild(card);document.body.appendChild(dialog);
   function close(){if(typeof dialog.close==='function'&&dialog.open)dialog.close();else {dialog.removeAttribute('open');dialog.remove();}video.pause();}
   skip.addEventListener('click',close);
   dialog.addEventListener('click',function(e){if(e.target===dialog)close();});
   dialog.addEventListener('close',function(){video.pause();dialog.remove();});
-  video.addEventListener('ended',function(){done.hidden=false;});
   done.addEventListener('click',function(){close();if(!dialog.open)dialog.remove();});
   if(typeof dialog.showModal==='function')dialog.showModal();else dialog.setAttribute('open','');
  }

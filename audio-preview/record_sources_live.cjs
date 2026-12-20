@@ -1,4 +1,4 @@
-// Capture the real source library from the document. Reuse the input video's audio track.
+// Capture the real document source library, preserving the input audio track.
 // Requires Playwright Chromium and ffmpeg. Input and output must be distinct.
 const {chromium}=require('playwright');
 const fs=require('fs/promises');
@@ -23,17 +23,21 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
  const click=async loc=>{await move(loc);await loc.click()};
  await click(p.locator('#wq-kb-fab'));
  await p.locator('#wq-kb-panel').waitFor({state:'visible'});
- await p.locator('#wq-kb-section').selectOption('7');
+ await p.locator('#wq-kb-section').selectOption('1');
  await click(p.locator('#wq-kb-close'));
  await move(p.locator('#wq-kb-fab'));
  const t0=performance.now(),events=[];
  const at=async (sec,fn)=>{await sleep(Math.max(0,t0+sec*1000-performance.now()));await fn();events.push({sec,actual:(performance.now()-t0)/1000})};
  const actions=(async()=>{
   await at(0.45,()=>click(p.locator('#wq-kb-fab')));
-  await at(1.0,()=>move(p.locator('#wq-kb-scope-select')));
-  await at(2.5,()=>p.locator('#wq-kb-scope-select').selectOption('all'));
-  await at(4.5,async()=>{await click(p.locator('#wq-kb-search'));await p.locator('#wq-kb-search').fill('التربية')});
-  await at(8.7,async()=>{await p.locator('#wq-kb-search').fill('');await p.locator('#wq-kb-scope-select').selectOption('current')});
+  await at(1.2,()=>move(p.locator('#wq-kb-section')));
+  await at(2.2,async()=>{await p.locator('#wq-kb-section').evaluate(el=>{const r=el.getBoundingClientRect();el.size=9;Object.assign(el.style,{position:'fixed',left:r.left+'px',top:(r.bottom-2)+'px',width:r.width+'px',maxWidth:'none',height:'260px',padding:'4px',zIndex:'2147483000',borderRadius:'4px',boxShadow:'0 6px 16px #0004'});el.focus()});// The expanded native select shows the actual section options.
+  });
+  await at(5.6,()=>p.locator('#wq-kb-section').selectOption('7'));
+  await at(6.7,()=>p.locator('#wq-kb-section').evaluate(el=>{el.size=1;el.removeAttribute('style');el.blur()}));
+  await at(8.1,async()=>{await move(p.locator('#wq-kb-scope-select'));await p.locator('#wq-kb-scope-select').selectOption('all')});
+  await at(9.8,async()=>{await click(p.locator('#wq-kb-search'));await p.locator('#wq-kb-search').fill('التربية')});
+  await at(12.0,async()=>{await p.locator('#wq-kb-search').fill('');await p.locator('#wq-kb-scope-select').selectOption('current')});
   await at(12.5,()=>move(p.locator('#wq-kb-tabs button').first()));
   await at(14.2,()=>click(p.locator('#wq-kb-tabs button').filter({hasText:'مراجع وروابط'})));
   await at(16.0,()=>click(p.locator('#wq-kb-tabs button').filter({hasText:'أدلة داعمة'})));

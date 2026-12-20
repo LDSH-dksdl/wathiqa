@@ -219,3 +219,9 @@ html[data-gdnav] .sx-bar,html[data-gdnav] .sx-band{display:none!important}
 
 /* Reading journey: contextual section entrances only; avoid a top-bar flash before JS. */
 #app .vw-bar .vw-tabs > a.vw-btn[href="reading-12-13.html"]{display:none!important}
+
+/* Keep the return action available throughout the document tour. */
+.document-tour-auto-card .document-tour-auto-return{display:block;margin:12px 0 0 auto;padding:9px 16px;background:#0b4f5c;border:1px solid #0b4f5c;color:#fff;font-family:'Noto Kufi Arabic',Tahoma,Arial,sans-serif;font-size:13px;font-weight:700;line-height:1.6;border-radius:10px}
+.document-tour-auto-card .document-tour-auto-return:hover{background:#083b45;border-color:#083b45;color:#fff}
+.document-tour-auto-card .document-tour-auto-return:focus-visible{outline:2px solid #c59846;outline-offset:3px}
+@media(max-width:600px){.document-tour-auto-card .document-tour-auto-return{font-size:12px;padding:8px 12px}}
