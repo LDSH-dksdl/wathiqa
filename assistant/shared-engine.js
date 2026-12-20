@@ -45,7 +45,7 @@ function render(txt){
   blocks.forEach(function(b){
     var lines=b.split('\n'),isList=lines.every(function(l){return /^\s*([-•*]|\d+[.)])\s+/.test(l)});
     if(isList&&lines.length){out+='<ul>'+lines.map(function(l){return '<li>'+inline(l.replace(/^\s*([-•*]|\d+[.)])\s+/,''))+'</li>'}).join('')+'</ul>'}
-    else if(b.trim()){out+='<p>'+lines.map(function(line){var m=line.match(/^(\[م\d+\] .+) \[ref:([A-Za-z0-9_%:.-]+)\]$/);if(!m||!window.WQ.referenceHref)return inline(line);try{var id=decodeURIComponent(m[2]);var href=window.WQ.referenceHref(id);if(!href)return inline(line);return inline(m[1])+' <a class="wq-citation-link" href="'+esc(href).replace(/"/g,'&quot;')+'" target="_blank" rel="noopener">افتح المصدر</a>'}catch(e){return inline(line)}}).join('<br>')+'</p>'}});
+    else if(b.trim()){out+='<p>'+lines.map(function(line){var m=line.match(/^(\[م\d+\]\s*.*?)\s*\[ref:([^\]\r\n]*)\]\s*$/);if(!m)return inline(line.replace(/\[ref:[^\]\r\n]*\]/g,''));try{var id=decodeURIComponent(m[2]);var href=window.WQ.referenceHref&&window.WQ.referenceHref(id);if(!href)return inline(m[1])+' <span class="wq-citation-unavailable">المصدر غير متاح للرابط</span>';return inline(m[1])+' <a class="wq-citation-link" href="'+esc(href).replace(/"/g,'&quot;')+'" target="_blank" rel="noopener noreferrer">افتح المصدر</a>'}catch(e){return inline(m[1])}}).join('<br>')+'</p>'}});
   return out;
 }
 function bubble(cls,html){var d=document.createElement('div');d.className='ai-m '+cls;d.innerHTML=html;body.appendChild(d);body.scrollTop=body.scrollHeight;return d}
