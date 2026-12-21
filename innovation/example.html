@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>مثال التحقق قبل التدخل</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#edf3f2;color:#12383b;font-family:"Kawkab Mono",Tahoma,Arial,sans-serif;line-height:1.9}main{max-width:780px;margin:2rem auto;padding:1.5rem;background:white;border-radius:16px}h1,h2{line-height:1.5}label{display:block;margin:1rem 0}input{width:100%;accent-color:#7954a1}section{padding:1rem;border-radius:12px;background:#f1eafa;margin:1rem 0}a{color:#145c63}button{background:#12383b;color:white;border:0;border-radius:8px;padding:.6rem 1rem;font:inherit;cursor:pointer}output{font-weight:bold}small{display:block} @media(max-width:600px){main{margin:0;padding:1rem;border-radius:0}}
+</style>
+<main><a href="../index.html">العودة إلى الوثيقة</a>
+<h1>متى نتحقق قبل التدخل؟</h1>
+<p>مثال افتراضي لمفاضلة بين الاعتراف بالمهارة وإتاحة فرصة العمل. الأرقام افتراضات للتعلم، وليست نتائج ميدانية.</p>
+<label>احتمال أن يكون الاعتراف هو القيد <output id="pval"></output><input id="p" type="range" min="0" max="1" step=".01" value=".5"></label>
+<label>دقة الفحص المفترضة <output id="qval"></output><input id="q" type="range" min="0" max="1" step=".01" value=".8"></label>
+<label>خسارة التأخير بوحدة النتائج <output id="dval"></output><input id="d" type="range" min="0" max="8" step=".1" value="1"></label>
+<label>ميزانية الموارد <output id="bval"></output><input id="b" type="range" min="0" max="16" step="1" value="10"></label>
+<section aria-live="polite"><h2>المقارنة</h2><p id="result"></p><p id="policy"></p></section>
+<button id="reset">إعادة القيم</button>
+<h2>حدود المثال</h2>
+<p>كلفة كل تدخل 8 وحدات، وكلفة الفحص 2. يعطي التدخل 14 نتيجة إضافية إذا أصاب القيد و2 إذا أخطأه. لا يجمع المثال التدخلين، ولا يقدّر قيمة استعمال الموارد المتبقية. قد توجد قيود أخرى، وقد تتغير القيم مع الزمن. لا يؤخّر الفحص حقًا عاجلًا.</p>
+<p><a href="Protocol.md">بروتوكول الاختبار والمصادر</a></p>
+</main>
+<script>
+function solve(p,q,d,b){
+ const acts=[['none',0,[0,0]],['R',8,[14,2]],['A',8,[2,14]]];
+ const val=(a,w)=>a[2][0]*w+a[2][1]*(1-w);
+ const best=(list,w)=>list.reduce((x,y)=>val(y,w)>val(x,w)?y:x);
+ const fixed=best(acts.filter(a=>a[1]<=b),p);
+ let gross=0, policy=[];
+ if(b>=2){
+  for(let j=0;j<2;j++){
+   const r=p*(j===0?q:1-q), a=(1-p)*(j===0?1-q:q), prob=r+a;
+   if(!prob)continue;
+   const act=best(acts.filter(x=>x[1]+2<=b),r/prob);
+   gross+=prob*val(act,r/prob);policy.push([j,act[0]]);
+  }
+ }
+ const net=b>=2?gross-d:null;
+ return {fixed:fixed[0],value:val(fixed,p),net,policy,prefer:net!==null&&net>val(fixed,p)+1e-9};
+}
+const labels={none:'عدم التدخل',R:'الاعتراف بالمهارة',A:'إتاحة الفرصة'};
+const el=id=>document.getElementById(id);
+const fmt=x=>Number(x.toFixed(2)).toLocaleString('ar');
+function render(){
+ const [p,q,d,b]=['p','q','d','b'].map(id=>Number(el(id).value));
+ el('pval').textContent=fmt(p*100)+'٪';el('qval').textContent=fmt(q*100)+'٪';el('dval').textContent=fmt(d);el('bval').textContent=fmt(b);
+ const r=solve(p,q,d,b);
+ el('result').textContent='القرار المباشر '+labels[r.fixed]+'، وقيمته '+fmt(r.value)+'. '+(r.net===null?'الفحص غير متاح ضمن الميزانية.':'قيمة الفحص بعد التأخير '+fmt(r.net)+'. ')+(r.prefer?'يرجح الفحص في هذا المثال.':'يرجح القرار المباشر أو يتعادل.');
+ el('policy').textContent=r.policy.map(([j,a])=>'عند إشارة '+(j===0?'الاعتراف':'الإتاحة')+' نختار '+labels[a]).join('، ');
+}
+['p','q','d','b'].forEach(id=>el(id).addEventListener('input',render));
+el('reset').addEventListener('click',()=>{['p','q','d','b'].forEach((id,i)=>el(id).value=[.5,.8,1,10][i]);render()});render();
+</script></html>
