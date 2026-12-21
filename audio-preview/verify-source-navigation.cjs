@@ -1,0 +1,44 @@
+const {chromium}=require('playwright');
+const assert=require('node:assert/strict');
+(async()=>{
+ const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined,args:['--no-sandbox']});
+ for(const viewport of [{width:1366,height:768},{width:390,height:844}]) {
+  const page=await browser.newPage({viewport});
+  const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  await page.goto((process.env.WATHIQA_SITE||'https://ldsh-dksdl.github.io/wathiqa/')+'#sec-5',{waitUntil:'domcontentloaded'});
+  const mark=page.locator('.sentence-source-mark[data-nav-kind="source"]').first();
+  await mark.waitFor({state:'attached'});
+  await mark.evaluate(el=>el.scrollIntoView({block:'center'}));
+  await mark.click({timeout:15000});
+  assert.equal(await page.locator('#wq-kb-tabs [data-kind="sources"]').getAttribute('aria-selected'),'true');
+  assert.ok(await page.locator('#wq-kb-results .is-nav-selected').count()>0);
+  const back=page.locator('#wq-kb-results .is-nav-selected .nav-to-document').first();
+  await back.click();
+  assert.equal(await page.locator('#wq-kb-panel').isVisible(),false);
+  const evidence=page.locator('.nav-material-mark[data-nav-kind="evidence"]').first();
+  await evidence.evaluate(el=>el.scrollIntoView({block:'center'}));
+  await evidence.click();
+  assert.equal(await page.locator('#wq-kb-tabs [data-kind="evidence"]').getAttribute('aria-selected'),'true');
+  assert.ok(await page.locator('#wq-kb-results .is-nav-selected').count()>0);
+  await page.locator('#wq-kb-results .is-nav-selected .nav-to-document').first().click();
+  assert.equal(await page.locator('#wq-kb-panel').isVisible(),false);
+  await page.locator('#wq-kb-fab').click();
+  await page.locator('#wq-kb-section').selectOption('4');
+  await page.locator('#wq-kb-tabs [data-kind="sources"]').click();
+  const sectionLink=page.locator('#wq-kb-results .nav-to-section').first();
+  await sectionLink.click();
+  assert.equal(await page.locator('#wq-kb-panel').isVisible(),false);
+  assert.equal(await page.evaluate(()=>location.hash),'#sec-4');
+  await page.evaluate(()=>window.openTour());
+  await page.locator('#tour [data-t="1"]').click();
+  await page.locator('#tour details summary').click();
+  const video=page.locator('#tour .tour-source-video');
+  await video.waitFor({state:'visible'});
+  const media=await video.evaluate(async v=>{await v.play();return {duration:v.duration,error:v.error?.code}});
+  assert.ok(media.duration>60 && !media.error);
+  assert.deepEqual(errors,[]);
+  console.log(viewport.width,'sources/evidence round-trip OK');
+  await page.close();
+ }
+ await browser.close();
+})().catch(e=>{console.error(e);process.exit(1)});
