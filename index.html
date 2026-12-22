@@ -1477,6 +1477,7 @@ button.vw-brand{background:none;border:0;padding:0;cursor:pointer;text-align:rig
     var originals = pages();
     originals.forEach(function (page, sourceIndex) {
       page.dataset.sourceIndex = sourceIndex;
+      page.style.contentVisibility = 'visible';
       var content = page.querySelector(':scope > .pc');
       if (!content) return;
       var current = page;
@@ -1487,6 +1488,7 @@ button.vw-brand{background:none;border:0;padding:0;cursor:pointer;text-align:rig
           continuation.removeAttribute('id');
           continuation.classList.remove('front', 'cover', 'isopen');
           continuation.dataset.sourceIndex = sourceIndex;
+          continuation.style.contentVisibility = 'visible';
           var strip = page.querySelector(':scope > .strip');
           if (strip) continuation.appendChild(strip.cloneNode(true));
           var nextContent = content.cloneNode(false);
@@ -1569,6 +1571,12 @@ button.vw-brand{background:none;border:0;padding:0;cursor:pointer;text-align:rig
         }
         console.warn('Landscape A4 block exceeds one page', sourceIndex, block.className);
         break;
+      }
+      page.style.removeProperty('content-visibility');
+      var next = page.nextElementSibling;
+      while (next && next.dataset.sourceIndex === String(sourceIndex)) {
+        next.style.removeProperty('content-visibility');
+        next = next.nextElementSibling;
       }
     });
   }
