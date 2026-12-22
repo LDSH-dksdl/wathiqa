@@ -151,16 +151,31 @@ try {
     const pages = [...document.querySelectorAll('#pages > .page')];
     pages.forEach(p => { p.style.contentVisibility = 'visible'; });
     return { count: pages.length,
-      clipped: pages.filter(p => { const c = p.querySelector(':scope > .pc'); return c && !p.hidden && (c.scrollHeight > c.clientHeight + 3 || c.scrollWidth > c.clientWidth + 3); }).map(p => [p.dataset.sec, p.dataset.sourceIndex]),
+      clipped: pages.filter(p => { const c = p.querySelector(':scope > .pc'); return c && !p.hidden && (c.scrollHeight > c.clientHeight + 3 || c.scrollWidth > c.clientWidth + 3); }).map(p => { const c = p.querySelector(':scope > .pc'); return { section:p.dataset.sec, sourceIndex:p.dataset.sourceIndex, scroll:[c.scrollWidth,c.scrollHeight], client:[c.clientWidth,c.clientHeight], overflow:[getComputedStyle(c).overflowX,getComputedStyle(c).overflowY], blocks:[...c.children].map(b=>({class:b.className, height:b.offsetHeight, children:[...b.children].map(w=>({class:w.className, height:w.offsetHeight, children:[...w.children].map(k=>[k.className,k.offsetHeight])}))})) }; }),
+      mapPages: pages.filter(p=>p.dataset.sec==='part-2').map(p=>({source:p.dataset.sourceIndex, steps:p.querySelectorAll('.pt-step').length, width:p.querySelector('.pmap.pt')?.offsetWidth})),
       wrongSize: pages.filter(p => !p.hidden && Math.abs(p.getBoundingClientRect().width / p.getBoundingClientRect().height - 297 / 210) > .015).map(p => p.dataset.sec),
       orientation: document.querySelector('#pages').dataset.orientation,
       sectionCount: new Set(pages.map(p => p.dataset.sec).filter(s => /^sec-(?:[1-9]|1\d|20|21)$/.test(s))).size };
   });
+  check('in-place appendix order diagnostics', inplace);
   assert.equal(inplace.orientation, 'landscape');
   assert.equal(inplace.sectionCount, 21);
   assert.deepEqual(inplace.clipped, []);
   assert.deepEqual(inplace.wrongSize, []);
   check('in-place appendix order retains all 21 sections without clipping', { status: 'passed', ...inplace });
+  assert.equal(inplace.mapPages.reduce((n,p)=>n+p.steps,0), 7, 'Part 2 map lost a step');
+  await page.setViewportSize({width:2200,height:1800});
+  await page.waitForTimeout(300);
+  const mapSheets = page.locator('#pages > .page[data-sec="part-2"]');
+  for(let i=0;i<await mapSheets.count();i++){
+    const sheet=mapSheets.nth(i);
+    await sheet.evaluate(el=>el.scrollIntoView({block:'center',inline:'center',behavior:'instant'}));
+    const file=path.join(output,`landscape-part-2-inplace-${i+1}.png`);
+    await sheet.screenshot({path:file,timeout:30000});
+    result.screenshots.push(file);
+  }
+  await page.setViewportSize({width:1440,height:1000});
+  await page.waitForTimeout(300);
   const inplacePath = path.join(output, 'landscape-inplace-appendices.png');
   await page.locator('#pages > .page[data-sec="sec-12"]').first().scrollIntoViewIfNeeded();
   await page.screenshot({path: inplacePath});
