@@ -127,8 +127,13 @@ try {
   const selectedCard = page.locator('#wq-kb-results .wq-kb-card.is-cited').first();
   await selectedCard.locator('.wq-kb-citation-location').click();
   await page.waitForFunction(() => !!document.querySelector('#pages .sentence-source-mark.is-material-selected'));
-  check('source marker, selected library card and reverse text link', { status: 'passed', scope: 'all' });
-  await page.locator('#wq-kb-close').click();
+  await page.locator('#wq-kb-panel').waitFor({ state: 'hidden' });
+  await page.waitForFunction(() => {
+    const mark = document.querySelector('#pages .sentence-source-mark.is-material-selected');
+    const rect = mark?.getBoundingClientRect();
+    return !!rect && rect.width > 0 && rect.height > 0 && rect.bottom > 0 && rect.top < innerHeight;
+  });
+  check('source marker, selected library card and reverse text link', { status: 'passed', scope: 'all', panelClosed: true, targetInViewport: true });
 
   await page.locator('.vw-reading-order [data-o="ip"]').click();
   await page.waitForFunction(() => document.querySelector('.vw-reading-order [data-o="ip"]').getAttribute('aria-pressed') === 'true');
