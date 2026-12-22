@@ -35,13 +35,17 @@ try {
   assert.ok(Math.abs(full.ratio - 210 / 297) < 0.015, `Portrait A4 ratio was ${full.ratio}`);
   check('all document pages and 21 sections load in portrait A4', { status: 'passed', ...full });
 
+  await page.locator('#pages > .page[data-sec="sec-12"]').first().scrollIntoViewIfNeeded();
+  await page.waitForTimeout(250);
   const target = await page.evaluate(() => {
     const pages = [...document.querySelectorAll('#pages > .page')];
     const index = pages.findIndex(p => p.dataset.sec === 'sec-12');
     if (index < 0) throw new Error('section 12 is absent from the full document');
     const sheet = pages[index];
-    window.scrollTo(0, window.scrollY + sheet.getBoundingClientRect().top + sheet.getBoundingClientRect().height * 0.48 - innerHeight * 0.5);
+    sheet.querySelector(':scope > .pc .blk')?.scrollIntoView({ block: 'center', behavior: 'instant' });
     const hit = document.elementFromPoint(innerWidth / 2, innerHeight / 2);
+    const visiblePage = hit?.closest('#pages > .page');
+    if (visiblePage?.dataset.sec !== 'sec-12') throw new Error('section 12 failed to reach the viewport');
     const anchor = hit && sheet.contains(hit) ? hit.closest('.p, .blk, [id]') || sheet : sheet;
     window.__horizontalPreviewAnchor = { sheet, anchor, index, key: anchor.closest('[data-reading-key]')?.dataset.readingKey, top: anchor.getBoundingClientRect().top };
     return { index, section: sheet.dataset.sec };
@@ -60,7 +64,7 @@ try {
     const overflows = [...document.querySelectorAll('#pages > .page .pc')].filter(el => {
       const style = getComputedStyle(el);
       return (style.overflowX !== 'visible' && el.scrollWidth > el.clientWidth + 3) || (style.overflowY !== 'visible' && el.scrollHeight > el.clientHeight + 3);
-    }).map(el => ({ section: el.closest('.page')?.dataset.sec, id: el.closest('.page')?.id, sourceIndex: el.closest('.page')?.dataset.sourceIndex, block: el.lastElementChild?.className, blockChildren: [...(el.lastElementChild?.children || [])].map(c => [c.tagName, c.className, c.querySelectorAll('tr').length]), scrollWidth: el.scrollWidth, clientWidth: el.clientWidth, scrollHeight: el.scrollHeight, clientHeight: el.clientHeight }));
+    }).map(el => ({ section: el.closest('.page')?.dataset.sec, id: el.closest('.page')?.id, sourceIndex: el.closest('.page')?.dataset.sourceIndex, childCount: el.children.length, blockTop: el.lastElementChild?.getBoundingClientRect().top - el.getBoundingClientRect().top, blockHeight: el.lastElementChild?.getBoundingClientRect().height, block: el.lastElementChild?.className, blockChildren: [...(el.lastElementChild?.children || [])].map(c => [c.tagName, c.className, c.querySelectorAll('tr').length]), scrollWidth: el.scrollWidth, clientWidth: el.clientWidth, scrollHeight: el.scrollHeight, clientHeight: el.clientHeight }));
     const rect = pages[0].getBoundingClientRect();
     const wrongSize = pages.filter(p => !p.hidden && Math.abs(p.getBoundingClientRect().width / p.getBoundingClientRect().height - 297 / 210) >= 0.015).map(p => p.dataset.sec || p.id);
     const anchorRect = (key && document.querySelector('[data-reading-key=\"' + key + '\"]') || pages.find(p => p.dataset.sourceIndex === String(targetIndex))).getBoundingClientRect();
