@@ -1,8 +1,8 @@
 name: Horizontal A4 preview browser checks
 
 on:
-  pull_request:
-    types: [opened, synchronize, reopened]
+  push:
+    branches: [review/wq-landscape-a4-browser-20261222]
     paths:
       - 'index.html'
       - 'tests/horizontal-a4-preview.mjs'
@@ -12,7 +12,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: horizontal-a4-preview-${{ github.event.pull_request.number }}
+  group: horizontal-a4-preview-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:

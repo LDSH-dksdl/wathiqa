@@ -1414,7 +1414,6 @@ button.vw-brand{background:none;border:0;padding:0;cursor:pointer;text-align:rig
   var tpl = { end: $('#tpl-end'), ip: $('#tpl-ip') };
   var meta = $('.vw-meta'), opts = $('.vw-opts'), readingOrder = $('.vw-reading-order'), pctBtn = $('.vw-pct');
   var order = 'end', mode = 'home', loaded = null, factor = 1, lastHash = null;
-  var PAGE_W = orientation === 'landscape' ? 1123 : 794, FACTORS = [0.7, 0.85, 1, 1.25, 1.5, 2, 2.5, 3];
   var NAMES = { home: 'الصفحة الأولى', idea: 'الفكرة في صفحة واحدة', short: 'المسار القصير', decision: 'القرار', full: 'الوثيقة كاملة' };
   var NEXT = { idea: ['short', 'full', 'decision'], short: ['full', 'decision'], decision: ['full'] };
 
@@ -1422,6 +1421,7 @@ button.vw-brand{background:none;border:0;padding:0;cursor:pointer;text-align:rig
   var orientation = 'portrait';
   try { var savedOrientation = localStorage.getItem('vw-orientation'); if (savedOrientation === 'landscape') orientation = savedOrientation; } catch (e) {}
   host.dataset.orientation = orientation;
+  var PAGE_W = orientation === 'landscape' ? 1123 : 794, FACTORS = [0.7, 0.85, 1, 1.25, 1.5, 2, 2.5, 3];
 
   function pages() { return Array.prototype.slice.call(host.children); }
   function inMode(pg, m) {
@@ -1485,7 +1485,7 @@ button.vw-brand{background:none;border:0;padding:0;cursor:pointer;text-align:rig
       var on = b.dataset.m === mode; b.setAttribute('aria-current', on ? 'true' : 'false');
       if (on && b.scrollIntoView) { try { b.scrollIntoView({ inline: 'nearest', block: 'nearest' }); } catch (e) {} }
     });
-    Array.prototype.forEach.call(document.querySelectorAll('.vw-seg .vw-btn'), function (b) { b.setAttribute('aria-pressed', b.dataset.o === order ? 'true' : 'false'); });
+    Array.prototype.forEach.call(readingOrder.querySelectorAll('[data-o]'), function (b) { b.setAttribute('aria-pressed', b.dataset.o === order ? 'true' : 'false'); });
     var n = pages().filter(function (p) { return !p.hidden; }).length;
     var txt;
     if (mode === 'home') txt = 'اختر طريقك من الصفحة الأولى، أو من الأزرار في الأعلى.' + (window.matchMedia('(max-width: 640px)').matches ? ' للتجربة الأوسع افتح الوثيقة على الحاسوب، فتجد الأقسام في القائمة اليسرى، ومرّر فيها لترى الباقي.' : '');
