@@ -1199,6 +1199,8 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 .vw-btn.gold { background: #f2c14e; border-color: #d9a53a; color: #0b3a44; text-decoration: none; }
 .vw-btn.warm { background: var(--vw-warm-bg); border-color: var(--vw-warm-line); color: var(--vw-warm); }
 .vw-btn.warm[aria-current="true"] { background: var(--vw-warm); border-color: var(--vw-warm); color: var(--vw-bar); }
+.vw-end { flex: none; display: flex; align-items: center; gap: 8px; }
+.vw-orientation .vw-btn { padding-inline: 8px; }
 .vw-zoom { flex: none; display: flex; align-items: center; gap: 4px; }
 .vw-zoom .vw-btn { padding: 4px 0; width: 32px; text-align: center; font-size: 16px; line-height: 1.3; font-weight: 700; }
 .vw-zoom .vw-pct { width: auto; min-width: 48px; padding-inline: 8px; font-size: 12px; font-variant-numeric: tabular-nums; }
@@ -1218,6 +1220,9 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 .vw-stage { overflow-x: auto; padding-block: 18px 36px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
 .vw-sheets { width: max-content; min-width: 100%; display: flex; flex-direction: column; align-items: center; gap: 16px; }
 .vw-sheets > .page { zoom: var(--z, 1); flex: none; box-shadow: var(--vw-shadow); content-visibility: auto; contain-intrinsic-size: 210mm 297mm; }
+@media screen {
+  .vw-sheets[data-orientation="landscape"] > .page { width: 297mm; height: 210mm; contain-intrinsic-size: 297mm 210mm; }
+}
 /* عند تعذّر تشغيل الجافاسكربت (معاينة ملفات في الجوال): رسالة بدل صفحة فارغة */
 .vw-nojs { max-width: 640px; margin: 8px auto 0; background: var(--vw-bar); border: 1px solid var(--vw-warm-line); border-radius: 14px; padding: 18px 20px; }
 .vw-nojs h1 { margin: 0 0 2px; font: 800 21px/1.5 var(--vw-display); color: var(--vw-ink); }
@@ -1267,6 +1272,10 @@ button.vw-brand{background:none;border:0;padding:0;cursor:pointer;text-align:rig
     <div class="vw-row">
       <nav class="vw-tabs" aria-label="مسارات القراءة"><button type="button" class="vw-btn" data-m="full">الوثيقة</button><button type="button" class="vw-btn" data-m="short">المسار القصير</button><a class="vw-btn" href="./annex/" target="_blank" rel="noopener">الملحق التنفيذي</a><button type="button" class="vw-btn warm" data-m="decision">القرار</button><details class="gn-more"><summary>استكشاف ومراجع</summary><div class="gn-panel"><ul class="gn-cards"><li><a style="--c:#e6b84a" class="gn-card vw-btn gold" href="map.html" target="_blank" rel="noopener"><span class="gn-th"><img alt="" loading="lazy" width="900" height="333" src="assets/site/thumbs/map.jpg"></span><span class="gn-nm"><i aria-hidden="true"></i>التجارب العالمية</span></a></li><li><button style="--c:#e6b84a" class="gn-card vw-btn vid-list-btn" type="button"><span class="gn-th"><img alt="" loading="lazy" width="900" height="333" src="assets/site/thumbs/video.jpg"></span><span class="gn-nm"><i aria-hidden="true"></i>فيديوهات المشروع</span></button></li><li><a style="--c:#5fc1cf" class="gn-card vw-btn" href="references/"><span class="gn-th"><img alt="" loading="lazy" width="900" height="333" src="assets/site/thumbs/guide.jpg"></span><span class="gn-nm"><i aria-hidden="true"></i>مستكشف الوثيقة</span></a></li><li><a style="--c:#5fc1cf" class="gn-card vw-btn" href="development/build-record.html" target="_blank" rel="noopener"><span class="gn-th"><img alt="" loading="lazy" width="900" height="333" src="assets/site/thumbs/log.jpg"></span><span class="gn-nm"><i aria-hidden="true"></i>سجل بناء المشروع</span></a></li><li><a style="--c:#5fc1cf" class="gn-card vw-btn" href="books/"><span class="gn-th"><img alt="" loading="lazy" width="900" height="333" src="assets/site/thumbs/lib.jpg"></span><span class="gn-nm"><i aria-hidden="true"></i>مكتبة الكتب</span></a></li><li><a style="--c:#5fc1cf" class="gn-card vw-btn" href="https://drive.google.com/drive/folders/1XvnJDx63ffhZ_GuZZ0H2_8gZKetMJHpf?usp=drive_link" target="_blank" rel="noopener"><span class="gn-th"><img alt="" loading="lazy" width="900" height="333" src="assets/site/thumbs/files.jpg"></span><span class="gn-nm"><i aria-hidden="true"></i>ملفات المشروع</span></a></li><li><a style="--c:#e2794b" class="gn-card vw-btn" href="observatory/"><span class="gn-th"><img alt="" loading="lazy" width="900" height="333" src="assets/site/thumbs/obs.jpg"></span><span class="gn-nm"><i aria-hidden="true"></i>مرصد التطوير</span></a></li></ul></div></details></nav>
       <div class="vw-end">
+      <div class="vw-seg vw-orientation" role="group" aria-label="اتجاه الصفحة A4">
+        <button type="button" class="vw-btn" data-orientation="portrait" aria-pressed="true">عمودي</button>
+        <button type="button" class="vw-btn" data-orientation="landscape" aria-pressed="false">أفقي</button>
+      </div>
       <div class="vw-zoom" role="group" aria-label="حجم الصفحة">
         <button type="button" class="vw-btn" data-z="+" aria-label="تكبير">+</button>
         <button type="button" class="vw-btn vw-pct" data-z="0">100%</button>
@@ -1405,11 +1414,14 @@ button.vw-brand{background:none;border:0;padding:0;cursor:pointer;text-align:rig
   var tpl = { end: $('#tpl-end'), ip: $('#tpl-ip') };
   var meta = $('.vw-meta'), opts = $('.vw-opts'), readingOrder = $('.vw-reading-order'), pctBtn = $('.vw-pct');
   var order = 'end', mode = 'home', loaded = null, factor = 1, lastHash = null;
-  var PAGE_W = 794, FACTORS = [0.7, 0.85, 1, 1.25, 1.5, 2, 2.5, 3];
+  var PAGE_W = orientation === 'landscape' ? 1123 : 794, FACTORS = [0.7, 0.85, 1, 1.25, 1.5, 2, 2.5, 3];
   var NAMES = { home: 'الصفحة الأولى', idea: 'الفكرة في صفحة واحدة', short: 'المسار القصير', decision: 'القرار', full: 'الوثيقة كاملة' };
   var NEXT = { idea: ['short', 'full', 'decision'], short: ['full', 'decision'], decision: ['full'] };
 
   try { var saved = localStorage.getItem('vw-order'); if (saved === 'ip' || saved === 'end') order = saved; } catch (e) {}
+  var orientation = 'portrait';
+  try { var savedOrientation = localStorage.getItem('vw-orientation'); if (savedOrientation === 'landscape') orientation = savedOrientation; } catch (e) {}
+  host.dataset.orientation = orientation;
 
   function pages() { return Array.prototype.slice.call(host.children); }
   function inMode(pg, m) {
@@ -1435,6 +1447,37 @@ button.vw-brand{background:none;border:0;padding:0;cursor:pointer;text-align:rig
     pctBtn.textContent = Math.round(z * 100) + '%';
     pctBtn.title = 'العودة إلى ملاءمة العرض';
     document.documentElement.style.setProperty('--vw-bar-h', bar.offsetHeight + 'px');
+  }
+  function updateOrientationButtons() {
+    Array.prototype.forEach.call(document.querySelectorAll('.vw-orientation [data-orientation]'), function (b) {
+      b.setAttribute('aria-pressed', b.dataset.orientation === orientation ? 'true' : 'false');
+    });
+  }
+  function setOrientation(next) {
+    if (next !== 'portrait' && next !== 'landscape' || next === orientation) return;
+    var hit = document.elementFromPoint(window.innerWidth / 2, window.innerHeight / 2);
+    var page = hit && hit.closest ? hit.closest('#pages > .page') : null;
+    if (!page || page.hidden) page = anchorPage();
+    if (hit && page && !page.contains(hit)) hit = null;
+    var keep = hit && page ? hit : page;
+    if (keep && page && keep !== page) {
+      var block = keep.closest('.p, .blk, [id]');
+      if (block && page.contains(block)) keep = block;
+    }
+    var oldTop = keep ? keep.getBoundingClientRect().top : null;
+    orientation = next;
+    PAGE_W = orientation === 'landscape' ? 1123 : 794;
+    host.dataset.orientation = orientation;
+    try { localStorage.setItem('vw-orientation', orientation); } catch (e) {}
+    updateOrientationButtons();
+    fit();
+    requestAnimationFrame(function () {
+      if (keep && keep.isConnected && oldTop !== null) {
+        var newTop = keep.getBoundingClientRect().top;
+        window.scrollTo(window.pageXOffset, Math.max(0, window.pageYOffset + newTop - oldTop));
+      }
+      rememberReadingPoint();
+    });
   }
   function apply() {
     pages().forEach(function (pg) { pg.hidden = !inMode(pg, mode); });
@@ -1533,6 +1576,7 @@ button.vw-brand{background:none;border:0;padding:0;cursor:pointer;text-align:rig
     if (!b) return;
     if (b.dataset.m) { if (b.dataset.m === 'full') load(order); goMode(b.dataset.m); }
     else if (b.dataset.o) setOrder(b.dataset.o);
+    else if (b.dataset.orientation) setOrientation(b.dataset.orientation);
     else if (b.dataset.toc) route('sec-toc');
     else if (b.dataset.z) {
       var i = FACTORS.indexOf(factor); if (i < 0) i = 2;
@@ -1556,6 +1600,7 @@ button.vw-brand{background:none;border:0;padding:0;cursor:pointer;text-align:rig
     route(h);
   }
   var fittedWidth = window.innerWidth;
+  updateOrientationButtons();
   var readingPoint;
   function rememberReadingPoint() {
     if (mode !== 'full') { readingPoint = null; return; }
