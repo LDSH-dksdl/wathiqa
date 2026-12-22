@@ -1463,6 +1463,12 @@ button.vw-brand{background:none;border:0;padding:0;cursor:pointer;text-align:rig
   function load(o) {
     if (loaded === o) return;
     host.replaceChildren(tpl[o].content.cloneNode(true));
+    pages().forEach(function (page, sourceIndex) {
+      page.dataset.sourceIndex = sourceIndex;
+      Array.prototype.forEach.call(page.querySelectorAll(':scope > .pc > *'), function (block, blockIndex) {
+        block.dataset.readingKey = sourceIndex + '-' + blockIndex;
+      });
+    });
     if (orientation === 'landscape') paginateLandscape();
     loaded = o;
     Array.prototype.forEach.call(host.querySelectorAll('a[href^="http"]'), function (a) { a.target = '_blank'; a.rel = 'noopener'; });
@@ -1512,12 +1518,21 @@ button.vw-brand{background:none;border:0;padding:0;cursor:pointer;text-align:rig
         if (body && body.children.length > 1) {
           var dest = block.cloneNode(false);
           dest.removeAttribute('id');
+          dest.removeAttribute('data-reading-key');
           var copied = table.cloneNode(true);
           var copiedBody = copied.querySelector('tbody');
           copiedBody.replaceChildren();
           dest.appendChild(copied);
           nextPage().prepend(dest);
           while (body.children.length > 1 && area.scrollHeight > area.clientHeight + 2) copiedBody.prepend(body.lastElementChild);
+          if (area.scrollHeight <= area.clientHeight + 2) continue;
+        }
+        if (block.children.length > 1) {
+          var tail = block.cloneNode(false);
+          tail.removeAttribute('id');
+          tail.removeAttribute('data-reading-key');
+          nextPage().prepend(tail);
+          while (block.children.length > 1 && area.scrollHeight > area.clientHeight + 2) tail.prepend(block.lastElementChild);
           if (area.scrollHeight <= area.clientHeight + 2) continue;
         }
         console.warn('Landscape A4 block exceeds one page', sourceIndex, block.className);
@@ -1553,6 +1568,7 @@ button.vw-brand{background:none;border:0;padding:0;cursor:pointer;text-align:rig
     var oldTop = keep ? keep.getBoundingClientRect().top : null;
     var sourceIndex = page ? page.dataset.sourceIndex : null;
     var targetId = keep && keep.id;
+    var readingKey = hit && hit.closest('[data-reading-key]')?.dataset.readingKey;
     orientation = next;
     PAGE_W = orientation === 'landscape' ? 1123 : 794;
     host.dataset.orientation = orientation;
@@ -1562,7 +1578,8 @@ button.vw-brand{background:none;border:0;padding:0;cursor:pointer;text-align:rig
     load(order);
     show(mode, null, true);
     requestAnimationFrame(function () {
-      var target = targetId && document.getElementById(targetId);
+      var target = readingKey && host.querySelector('[data-reading-key="' + readingKey + '"]');
+      if (!target && targetId) target = document.getElementById(targetId);
       if (!target && sourceIndex != null) target = host.querySelector('[data-source-index="' + sourceIndex + '"]');
       if (target && oldTop !== null) window.scrollTo(window.pageXOffset, Math.max(0, window.pageYOffset + target.getBoundingClientRect().top - oldTop));
       rememberReadingPoint();
