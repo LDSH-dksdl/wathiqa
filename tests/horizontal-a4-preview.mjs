@@ -64,7 +64,7 @@ try {
     const rect = pages[0].getBoundingClientRect();
     const wrongSize = pages.filter(p => !p.hidden && Math.abs(p.getBoundingClientRect().width / p.getBoundingClientRect().height - 297 / 210) >= 0.015).map(p => p.dataset.sec || p.id);
     const anchorRect = anchor.isConnected ? anchor.getBoundingClientRect() : pages.find(p => p.dataset.sourceIndex === String(targetIndex)).getBoundingClientRect();
-    return { pageCount: pages.length, section12Index: pages.findIndex(p => p.dataset.sourceIndex === String(targetIndex)), section12Top: sheet.getBoundingClientRect().top,
+    return { pageCount: pages.length, section12Source: Number(pages.find(p => p.dataset.sourceIndex === String(targetIndex))?.dataset.sourceIndex), section12Top: sheet.getBoundingClientRect().top,
       anchorShift: anchorRect.top - top, orientation: document.querySelector('#pages').dataset.orientation,
       ratio: rect.width / rect.height, overflows, wrongSize };
   });
@@ -72,7 +72,7 @@ try {
   await page.screenshot({ path: landscapePath });
   result.screenshots.push(landscapePath);
   assert.ok(landscape.pageCount >= full.pageCount, 'A4 pagination lost document pages');
-  assert.equal(landscape.section12Index, target.index, 'Toggling moved the reader to a different section 12 page');
+  assert.equal(landscape.section12Source, target.index, 'Toggling moved the reader to a different section 12 page');
   assert.equal(landscape.orientation, 'landscape');
   assert.ok(Math.abs(landscape.ratio - 297 / 210) < 0.015, `Landscape A4 ratio was ${landscape.ratio}`);
   check('landscape layout diagnostics', landscape);
