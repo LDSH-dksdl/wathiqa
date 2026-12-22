@@ -1535,6 +1535,38 @@ button.vw-brand{background:none;border:0;padding:0;cursor:pointer;text-align:rig
           while (block.children.length > 1 && area.scrollHeight > area.clientHeight + 2) tail.prepend(block.lastElementChild);
           if (area.scrollHeight <= area.clientHeight + 2) continue;
         }
+        var wrapper = block.firstElementChild;
+        if (wrapper && !table && wrapper.children.length > 1) {
+          var continuedBlock = block.cloneNode(false);
+          continuedBlock.removeAttribute('id');
+          continuedBlock.removeAttribute('data-reading-key');
+          var continuedWrapper = wrapper.cloneNode(false);
+          continuedBlock.appendChild(continuedWrapper);
+          nextPage().prepend(continuedBlock);
+          while (wrapper.children.length > 1 && area.scrollHeight > area.clientHeight + 2) continuedWrapper.prepend(wrapper.lastElementChild);
+          if (area.scrollHeight <= area.clientHeight + 2) continue;
+        }
+        if (table && body && body.children.length === 1) {
+          var row = body.firstElementChild;
+          var cells = Array.prototype.slice.call(row.children);
+          var sourceCell = cells.sort(function (a, b) { return b.textContent.length - a.textContent.length; })[0];
+          if (sourceCell && sourceCell.children.length > 1) {
+            var rowBlock = block.cloneNode(false);
+            rowBlock.removeAttribute('id');
+            rowBlock.removeAttribute('data-reading-key');
+            var rowTable = table.cloneNode(true);
+            var rowBody = rowTable.querySelector('tbody');
+            rowBody.replaceChildren();
+            var nextRow = row.cloneNode(true);
+            var nextCell = nextRow.children[Array.prototype.indexOf.call(row.children, sourceCell)];
+            nextCell.replaceChildren();
+            rowBody.appendChild(nextRow);
+            rowBlock.appendChild(rowTable);
+            nextPage().prepend(rowBlock);
+            while (sourceCell.children.length > 1 && area.scrollHeight > area.clientHeight + 2) nextCell.prepend(sourceCell.lastElementChild);
+            if (area.scrollHeight <= area.clientHeight + 2) continue;
+          }
+        }
         console.warn('Landscape A4 block exceeds one page', sourceIndex, block.className);
         break;
       }
