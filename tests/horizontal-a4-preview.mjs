@@ -119,12 +119,12 @@ try {
 
   await page.locator('#wq-kb-fab').click();
   await page.locator('#wq-kb-scope-select').selectOption('all');
-  const marker = page.locator('#pages > .page:not([hidden]) .sentence-source-mark[data-material-kind]').first();
+  const marker = page.locator('#pages > .page:not([hidden]) .sentence-source-mark[data-cite-ids]').first();
   assert.ok(await marker.count(), 'No linked source marker appears in the document');
   await marker.click();
-  await page.waitForFunction(() => !!document.querySelector('#wq-kb-results .wq-kb-card.is-material-selected'));
+  await page.waitForFunction(() => !!document.querySelector('#wq-kb-results .wq-kb-card.is-cited'));
   assert.equal(await page.locator('#wq-kb-scope-select').inputValue(), 'all', 'Opening a source changed the full-document library scope');
-  const selectedCard = page.locator('#wq-kb-results .wq-kb-card.is-material-selected').first();
+  const selectedCard = page.locator('#wq-kb-results .wq-kb-card.is-cited').first();
   await selectedCard.locator('.wq-kb-citation-location').click();
   await page.waitForFunction(() => !!document.querySelector('#pages .sentence-source-mark.is-material-selected'));
   check('source marker, selected library card and reverse text link', { status: 'passed', scope: 'all' });
