@@ -14,6 +14,7 @@ try {
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
   await page.goto('http://127.0.0.1:8765/#full', { waitUntil: 'domcontentloaded' });
+  await page.locator('#document-tour-auto .document-tour-auto-skip').first().click();
   await page.waitForFunction(() => document.querySelectorAll('#pages > .page').length > 100, null, { timeout: 30000 });
   await page.waitForFunction(() => document.querySelector('.vw-meta')?.textContent.includes('الوثيقة كاملة'), null, { timeout: 30000 });
   await page.evaluate(() => document.querySelectorAll('#pages > .page').forEach(p => { p.style.contentVisibility = 'visible'; }));
