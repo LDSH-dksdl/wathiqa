@@ -42,7 +42,7 @@ try {
     window.scrollTo(0, window.scrollY + sheet.getBoundingClientRect().top + sheet.getBoundingClientRect().height * 0.48 - innerHeight * 0.5);
     const hit = document.elementFromPoint(innerWidth / 2, innerHeight / 2);
     const anchor = hit && sheet.contains(hit) ? hit.closest('.p, .blk, [id]') || sheet : sheet;
-    window.__horizontalPreviewAnchor = { sheet, anchor };
+    window.__horizontalPreviewAnchor = { sheet, anchor, top: anchor.getBoundingClientRect().top };
     return { index, section: sheet.dataset.sec };
   });
   await page.waitForTimeout(120);
@@ -50,21 +50,22 @@ try {
   await page.screenshot({ path: portraitPath });
   result.screenshots.push(portraitPath);
 
-  await page.evaluate(() => document.querySelector('[data-orientation="landscape"]').click());
+  await page.locator('button[data-orientation="landscape"]').click();
   await page.waitForFunction(() => document.querySelector('#pages').dataset.orientation === 'landscape' && document.querySelector('[data-orientation="landscape"]').getAttribute('aria-pressed') === 'true');
   await page.waitForTimeout(120);
   const landscape = await page.evaluate(() => {
-    const { sheet, anchor } = window.__horizontalPreviewAnchor;
+    const { sheet, anchor, top } = window.__horizontalPreviewAnchor;
     const pages = [...document.querySelectorAll('#pages > .page')];
     const overflows = [...document.querySelectorAll('#pages > .page .pc')].filter(el => {
       const style = getComputedStyle(el);
       return (style.overflowX !== 'visible' && el.scrollWidth > el.clientWidth + 3) || (style.overflowY !== 'visible' && el.scrollHeight > el.clientHeight + 3);
     }).map(el => ({ section: el.closest('.page')?.dataset.sec, id: el.closest('.page')?.id, scrollWidth: el.scrollWidth, clientWidth: el.clientWidth, scrollHeight: el.scrollHeight, clientHeight: el.clientHeight }));
     const rect = pages[0].getBoundingClientRect();
+    const wrongSize = pages.filter(p => !p.hidden && Math.abs(p.getBoundingClientRect().width / p.getBoundingClientRect().height - 297 / 210) >= 0.015).map(p => p.dataset.sec || p.id);
     const anchorRect = anchor.getBoundingClientRect();
     return { pageCount: pages.length, section12Index: pages.indexOf(sheet), section12Top: sheet.getBoundingClientRect().top,
-      preservedAnchorTop: anchorRect.top, orientation: document.querySelector('#pages').dataset.orientation,
-      ratio: rect.width / rect.height, overflows };
+      anchorShift: anchorRect.top - top, orientation: document.querySelector('#pages').dataset.orientation,
+      ratio: rect.width / rect.height, overflows, wrongSize };
   });
   const landscapePath = path.join(output, 'landscape-section-12.png');
   await page.screenshot({ path: landscapePath });
@@ -73,8 +74,10 @@ try {
   assert.equal(landscape.section12Index, target.index, 'Toggling moved the reader to a different section 12 page');
   assert.equal(landscape.orientation, 'landscape');
   assert.ok(Math.abs(landscape.ratio - 297 / 210) < 0.015, `Landscape A4 ratio was ${landscape.ratio}`);
+  check('landscape layout diagnostics', landscape);
   assert.deepEqual(landscape.overflows, [], `Landscape pages contain clipped content: ${JSON.stringify(landscape.overflows.slice(0, 12))}`);
-  assert.ok(Math.abs(landscape.preservedAnchorTop) < 16, `Reading position moved vertically to ${landscape.preservedAnchorTop}px`);
+  assert.deepEqual(landscape.wrongSize, [], 'Every visible sheet must use landscape A4 dimensions');
+  assert.ok(Math.abs(landscape.anchorShift) < 16, `Reading position moved vertically by ${landscape.anchorShift}px`);
   assert.equal(await page.locator('.vw-tabs [data-m="full"]').getAttribute('aria-current'), 'true', 'The document scope changed during orientation toggle');
   check('landscape dimensions, full scope, reading anchor and unclipped layout', { status: 'passed', ...landscape });
 
@@ -94,7 +97,7 @@ try {
   assert.ok(Math.abs(printRatio - 210 / 297) < 0.015, `Landscape toggle changed print page orientation: ${printRatio}`);
   check('zoom control and portrait print layout remain available', { status: 'passed', landscapeZoom, printRatio });
 
-  await page.evaluate(() => document.querySelector('[data-orientation="portrait"]').click());
+  await page.locator('button[data-orientation="portrait"]').click();
   await page.waitForFunction(() => document.querySelector('#pages').dataset.orientation === 'portrait');
   const returned = await page.evaluate(() => ({
     orientation: document.querySelector('#pages').dataset.orientation,
