@@ -1222,6 +1222,35 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 .vw-sheets > .page { zoom: var(--z, 1); flex: none; box-shadow: var(--vw-shadow); content-visibility: auto; contain-intrinsic-size: 210mm 297mm; }
 @media screen {
   .vw-sheets[data-orientation="landscape"] > .page { width: 297mm; height: 210mm; contain-intrinsic-size: 297mm 210mm; }
+  #pages[data-orientation="landscape"] > .page[data-sec="sec-12"],
+  #pages[data-orientation="landscape"] > .page[data-sec="sec-13"],
+  #pages[data-orientation="landscape"] > .page[data-short-route="expanded"] {
+    width: 297mm !important; height: 210mm !important; min-height: 210mm !important;
+    padding: 0 !important; overflow: hidden !important; display: block !important;
+  }
+  #pages[data-orientation="landscape"] > .page[data-sec="sec-12"] > .pc,
+  #pages[data-orientation="landscape"] > .page[data-sec="sec-13"] > .pc,
+  #pages[data-orientation="landscape"] > .page[data-short-route="expanded"] > .pc {
+    position: absolute !important; top: 18.2mm !important; left: 15mm !important;
+    right: 15mm !important; bottom: 15mm !important; height: auto !important;
+    margin: 0 !important; overflow: hidden !important; display: block !important;
+  }
+  #pages[data-orientation="landscape"] > .page[data-sec="sec-12"] > .strip,
+  #pages[data-orientation="landscape"] > .page[data-sec="sec-13"] > .strip,
+  #pages[data-orientation="landscape"] > .page[data-short-route="expanded"] > .strip {
+    position: absolute !important; top: 3mm !important; left: 15mm !important;
+    right: 17mm !important; margin: 0 !important;
+  }
+  #pages[data-orientation="landscape"] > .page[data-sec="sec-12"] > footer,
+  #pages[data-orientation="landscape"] > .page[data-sec="sec-13"] > footer,
+  #pages[data-orientation="landscape"] > .page[data-short-route="expanded"] > footer {
+    position: absolute !important; bottom: 6.5mm !important; left: 15mm !important;
+    right: 15mm !important; margin: 0 !important;
+  }
+  #pages[data-orientation="landscape"] > .page[data-sec="sec-i41"] > .pc { column-count: 2; column-gap: 6mm; }
+  #pages[data-orientation="landscape"] > .page[data-sec="sec-i41"] > .pc > .blk { break-inside: avoid; }
+  #pages[data-orientation="landscape"] > .page[data-sec="part-2"] .pmap.pt { width: 95%; margin-inline: auto; }
+  #pages[data-orientation="landscape"] .v14map img { display: block; width: auto; height: auto; max-width: 100%; max-height: 155mm; margin-inline: auto; object-fit: contain; }
 }
 /* عند تعذّر تشغيل الجافاسكربت (معاينة ملفات في الجوال): رسالة بدل صفحة فارغة */
 .vw-nojs { max-width: 640px; margin: 8px auto 0; background: var(--vw-bar); border: 1px solid var(--vw-warm-line); border-radius: 14px; padding: 18px 20px; }
@@ -1436,8 +1465,152 @@ button.vw-brand{background:none;border:0;padding:0;cursor:pointer;text-align:rig
   function load(o) {
     if (loaded === o) return;
     host.replaceChildren(tpl[o].content.cloneNode(true));
+    pages().forEach(function (page, sourceIndex) {
+      page.dataset.sourceIndex = sourceIndex;
+      Array.prototype.forEach.call(page.querySelectorAll(':scope > .pc > *'), function (block, blockIndex) {
+        block.dataset.readingKey = sourceIndex + '-' + blockIndex;
+      });
+    });
+    if (orientation === 'landscape') paginateLandscape();
     loaded = o;
+    if (orientation === 'landscape') requestAnimationFrame(function () {
+      if (loaded === o && orientation === 'landscape') settleLandscape();
+    });
     Array.prototype.forEach.call(host.querySelectorAll('a[href^="http"]'), function (a) { a.target = '_blank'; a.rel = 'noopener'; });
+  }
+  function paginateLandscape() {
+    var originals = pages();
+    originals.forEach(function (page, sourceIndex) {
+      page.dataset.sourceIndex = sourceIndex;
+      page.style.contentVisibility = 'visible';
+      var content = page.querySelector(':scope > .pc');
+      if (!content) return;
+      var current = page;
+      var continuation = null;
+      function nextPage() {
+        if (!continuation) {
+          continuation = page.cloneNode(false);
+          continuation.removeAttribute('id');
+          continuation.classList.remove('front', 'cover', 'isopen');
+          continuation.dataset.sourceIndex = sourceIndex;
+          continuation.style.contentVisibility = 'visible';
+          var strip = page.querySelector(':scope > .strip');
+          if (strip) continuation.appendChild(strip.cloneNode(true));
+          var nextContent = content.cloneNode(false);
+          continuation.appendChild(nextContent);
+          var footer = page.querySelector(':scope > footer');
+          if (footer) continuation.appendChild(footer.cloneNode(true));
+          current.after(continuation);
+        }
+        return continuation.querySelector(':scope > .pc');
+      }
+      var guard = 0;
+      while (current && guard++ < 250) {
+        var area = current.querySelector(':scope > .pc');
+        if (!area || area.scrollHeight <= area.clientHeight + 2 && area.scrollWidth <= area.clientWidth + 2) {
+          current = continuation;
+          continuation = null;
+          if (current === page) break;
+          if (!current) break;
+          continue;
+        }
+        var block = area.lastElementChild;
+        if (!block) break;
+        if (area.children.length > 1) {
+          nextPage().prepend(block);
+          continue;
+        }
+        var table = block.children.length === 1 && block.firstElementChild?.matches('table') ? block.firstElementChild : null;
+        var body = table?.querySelector('tbody');
+        if (body && body.children.length > 1) {
+          var dest = block.cloneNode(false);
+          dest.removeAttribute('id');
+          dest.removeAttribute('data-reading-key');
+          var copied = table.cloneNode(true);
+          var copiedBody = copied.querySelector('tbody');
+          copiedBody.replaceChildren();
+          dest.appendChild(copied);
+          nextPage().prepend(dest);
+          while (body.children.length > 1 && area.scrollHeight > area.clientHeight + 2) copiedBody.prepend(body.lastElementChild);
+          if (area.scrollHeight <= area.clientHeight + 2) continue;
+        }
+        if (block.children.length > 1) {
+          var tail = block.cloneNode(false);
+          tail.removeAttribute('id');
+          tail.removeAttribute('data-reading-key');
+          nextPage().prepend(tail);
+          while (block.children.length > 1 && area.scrollHeight > area.clientHeight + 2) tail.prepend(block.lastElementChild);
+          if (area.scrollHeight <= area.clientHeight + 2) continue;
+        }
+        var wrapper = block.firstElementChild;
+        if (wrapper && !table && wrapper.children.length > 1) {
+          var continuedBlock = block.cloneNode(false);
+          continuedBlock.removeAttribute('id');
+          continuedBlock.removeAttribute('data-reading-key');
+          var continuedWrapper = wrapper.cloneNode(false);
+          continuedBlock.appendChild(continuedWrapper);
+          nextPage().prepend(continuedBlock);
+          while (wrapper.children.length > 1 && area.scrollHeight > area.clientHeight + 2) continuedWrapper.prepend(wrapper.lastElementChild);
+          if (area.scrollHeight <= area.clientHeight + 2) continue;
+        }
+        if (table && body && body.children.length === 1) {
+          var row = body.firstElementChild;
+          var cells = Array.prototype.slice.call(row.children);
+          var sourceCell = cells.sort(function (a, b) { return b.textContent.length - a.textContent.length; })[0];
+          if (sourceCell && sourceCell.children.length > 1) {
+            var rowBlock = block.cloneNode(false);
+            rowBlock.removeAttribute('id');
+            rowBlock.removeAttribute('data-reading-key');
+            var rowTable = table.cloneNode(true);
+            var rowBody = rowTable.querySelector('tbody');
+            rowBody.replaceChildren();
+            var nextRow = row.cloneNode(true);
+            var nextCell = nextRow.children[Array.prototype.indexOf.call(row.children, sourceCell)];
+            nextCell.replaceChildren();
+            rowBody.appendChild(nextRow);
+            rowBlock.appendChild(rowTable);
+            nextPage().prepend(rowBlock);
+            while (sourceCell.children.length > 1 && area.scrollHeight > area.clientHeight + 2) nextCell.prepend(sourceCell.lastElementChild);
+            if (area.scrollHeight <= area.clientHeight + 2) continue;
+          }
+        }
+        console.warn('Landscape A4 block exceeds one page', sourceIndex, block.className);
+        break;
+      }
+      page.style.removeProperty('content-visibility');
+      var next = page.nextElementSibling;
+      while (next && next.dataset.sourceIndex === String(sourceIndex)) {
+        next.style.removeProperty('content-visibility');
+        next = next.nextElementSibling;
+      }
+    });
+  }
+  function settleLandscape() {
+    var all = pages();
+    all.forEach(function (p) { p.hidden = false; p.style.contentVisibility = 'visible'; });
+    var guard = 0;
+    for (var index = 0; index < pages().length && guard++ < 1000; index++) {
+      var page = pages()[index], area = page.querySelector(':scope > .pc');
+      if (!area || area.scrollHeight <= area.clientHeight + 2 && area.scrollWidth <= area.clientWidth + 2 || area.children.length < 2) continue;
+      var next = page.nextElementSibling;
+      if (!next || next.dataset.sourceIndex !== page.dataset.sourceIndex) {
+        next = page.cloneNode(false);
+        next.removeAttribute('id');
+        next.classList.remove('front', 'cover', 'isopen');
+        var strip = page.querySelector(':scope > .strip');
+        if (strip) next.appendChild(strip.cloneNode(true));
+        next.appendChild(area.cloneNode(false));
+        var footer = page.querySelector(':scope > footer');
+        if (footer) next.appendChild(footer.cloneNode(true));
+        page.after(next);
+      }
+      next.hidden = false;
+      next.style.contentVisibility = 'visible';
+      next.querySelector(':scope > .pc').prepend(area.lastElementChild);
+      index--;
+    }
+    pages().forEach(function (p) { p.style.removeProperty('content-visibility'); });
+    apply();
   }
   function fit() {
     var avail = stage.clientWidth - parseFloat(getComputedStyle(stage).paddingLeft) - parseFloat(getComputedStyle(stage).paddingRight);
@@ -1465,17 +1638,22 @@ button.vw-brand{background:none;border:0;padding:0;cursor:pointer;text-align:rig
       if (block && page.contains(block)) keep = block;
     }
     var oldTop = keep ? keep.getBoundingClientRect().top : null;
+    var sourceIndex = page ? page.dataset.sourceIndex : null;
+    var targetId = keep && keep.id;
+    var readingKey = hit && hit.closest('[data-reading-key]')?.dataset.readingKey;
     orientation = next;
     PAGE_W = orientation === 'landscape' ? 1123 : 794;
     host.dataset.orientation = orientation;
     try { localStorage.setItem('vw-orientation', orientation); } catch (e) {}
     updateOrientationButtons();
-    fit();
+    loaded = null;
+    load(order);
+    show(mode, null, true);
     requestAnimationFrame(function () {
-      if (keep && keep.isConnected && oldTop !== null) {
-        var newTop = keep.getBoundingClientRect().top;
-        window.scrollTo(window.pageXOffset, Math.max(0, window.pageYOffset + newTop - oldTop));
-      }
+      var target = readingKey && host.querySelector('[data-reading-key="' + readingKey + '"]');
+      if (!target && targetId) target = document.getElementById(targetId);
+      if (!target && sourceIndex != null) target = host.querySelector('[data-source-index="' + sourceIndex + '"]');
+      if (target && oldTop !== null) window.scrollTo(window.pageXOffset, Math.max(0, window.pageYOffset + target.getBoundingClientRect().top - oldTop));
       rememberReadingPoint();
     });
   }
