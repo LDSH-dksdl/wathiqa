@@ -102,6 +102,9 @@ try {
   assert.ok(Math.abs(printRatio - 210 / 297) < 0.015, `Landscape toggle changed print page orientation: ${printRatio}`);
   check('zoom control and portrait print layout remain available', { status: 'passed', landscapeZoom, printRatio });
 
+  // A larger viewport captures the entire sheet at the user's preserved zoom.
+  await page.setViewportSize({ width: 2200, height: 1800 });
+  await page.waitForTimeout(300);
   for (const [label, selector] of [
     ['cover', '#pages > .page.cover'],
     ['idea', '#pages > .page[data-sec="sec-i41"]'],
@@ -111,11 +114,17 @@ try {
   ]) {
     const sheet = page.locator(selector).first();
     assert.ok(await sheet.count(), `Missing comparison page: ${label}`);
+    await sheet.evaluate(el => el.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' }));
+    await page.waitForTimeout(120);
+    const bounds = await sheet.boundingBox();
+    assert.ok(bounds && bounds.x >= -2 && bounds.y >= -2 && bounds.x + bounds.width <= 2202 && bounds.y + bounds.height <= 1802, `Comparison sheet does not fit viewport: ${label} ${JSON.stringify(bounds)}`);
     const file = path.join(output, `landscape-${label}.png`);
     await sheet.screenshot({ path: file, timeout: 30000 });
     result.screenshots.push(file);
   }
-  check('cover, idea, contents, scientific page and table screenshots', { status: 'passed', count: 5 });
+  check('cover, idea, contents, scientific page and table screenshots', { status: 'passed', count: 5, captureViewport: [2200, 1800] });
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.waitForTimeout(300);
 
   await page.locator('#wq-kb-fab').click();
   await page.locator('#wq-kb-scope-select').selectOption('all');
@@ -152,6 +161,10 @@ try {
   assert.deepEqual(inplace.clipped, []);
   assert.deepEqual(inplace.wrongSize, []);
   check('in-place appendix order retains all 21 sections without clipping', { status: 'passed', ...inplace });
+  const inplacePath = path.join(output, 'landscape-inplace-appendices.png');
+  await page.locator('#pages > .page[data-sec="sec-12"]').first().scrollIntoViewIfNeeded();
+  await page.screenshot({path: inplacePath});
+  result.screenshots.push(inplacePath);
 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.waitForTimeout(300);
@@ -164,6 +177,9 @@ try {
   assert.equal(mobileLandscape.buttonsVisible, true);
   assert.ok(mobileLandscape.toolbarOverflow < 4);
   check('landscape toggle and toolbar remain usable on phone', { status: 'passed', ...mobileLandscape });
+  const mobilePath = path.join(output, 'landscape-phone.png');
+  await page.screenshot({path: mobilePath});
+  result.screenshots.push(mobilePath);
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.locator('.vw-reading-order [data-o="end"]').click();
   await page.waitForFunction(() => document.querySelector('.vw-reading-order [data-o="end"]').getAttribute('aria-pressed') === 'true');
