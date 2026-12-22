@@ -5,6 +5,7 @@
   const results = byId('wq-kb-results');
   function clearSelection() {
     selected = null;
+    window.wqCitationTarget = null;
     for (const card of results?.querySelectorAll('[data-wq-bridge-selected]') || []) {
       delete card.dataset.wqBridgeSelected;
       card.removeAttribute('aria-current');
@@ -14,7 +15,7 @@
   function updateCards() {
     if (!results) return;
     for (const card of results.querySelectorAll('.wq-kb-card')) {
-      const matches = !!selected && [...card.querySelectorAll('a[href]')]
+      const matches = !!selected && card.dataset.section === selected.section && [...card.querySelectorAll('a[href]')]
         .some(a => selected.urls.includes(a.getAttribute('href')));
       if (matches) {
         card.dataset.wqBridgeSelected = 'true';
@@ -60,9 +61,8 @@
     event.preventDefault();
     clearSelection();
     if (panel.hidden) fab.click();
-    selected = {id: link.closest('sup')?.id, urls: JSON.parse(link.dataset.wqCiteUrls || '[]')};
-    scope.value = 'current';
-    search.value = '';
+    selected = {id: link.closest('sup')?.id, section: link.dataset.wqCiteSection, urls: JSON.parse(link.dataset.wqCiteUrls || '[]')};
+    window.wqCitationTarget = {section: Number(selected.section), urls: selected.urls};
     section.value = link.dataset.wqCiteSection;
     section.dispatchEvent(new Event('change', {bubbles:true}));
     byId('wq-kb-tabs')?.querySelector('[data-kind="sources"]')?.click();
