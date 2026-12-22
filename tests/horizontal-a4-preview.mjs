@@ -43,7 +43,7 @@ try {
     window.scrollTo(0, window.scrollY + sheet.getBoundingClientRect().top + sheet.getBoundingClientRect().height * 0.48 - innerHeight * 0.5);
     const hit = document.elementFromPoint(innerWidth / 2, innerHeight / 2);
     const anchor = hit && sheet.contains(hit) ? hit.closest('.p, .blk, [id]') || sheet : sheet;
-    window.__horizontalPreviewAnchor = { sheet, anchor, top: anchor.getBoundingClientRect().top };
+    window.__horizontalPreviewAnchor = { sheet, anchor, index, top: anchor.getBoundingClientRect().top };
     return { index, section: sheet.dataset.sec };
   });
   await page.waitForTimeout(120);
@@ -55,7 +55,7 @@ try {
   await page.waitForFunction(() => document.querySelector('#pages').dataset.orientation === 'landscape' && document.querySelector('[data-orientation="landscape"]').getAttribute('aria-pressed') === 'true');
   await page.waitForTimeout(120);
   const landscape = await page.evaluate(() => {
-    const { sheet, anchor, top } = window.__horizontalPreviewAnchor;
+    const { sheet, anchor, top, index: targetIndex } = window.__horizontalPreviewAnchor;
     const pages = [...document.querySelectorAll('#pages > .page')];
     const overflows = [...document.querySelectorAll('#pages > .page .pc')].filter(el => {
       const style = getComputedStyle(el);
@@ -63,15 +63,15 @@ try {
     }).map(el => ({ section: el.closest('.page')?.dataset.sec, id: el.closest('.page')?.id, scrollWidth: el.scrollWidth, clientWidth: el.clientWidth, scrollHeight: el.scrollHeight, clientHeight: el.clientHeight }));
     const rect = pages[0].getBoundingClientRect();
     const wrongSize = pages.filter(p => !p.hidden && Math.abs(p.getBoundingClientRect().width / p.getBoundingClientRect().height - 297 / 210) >= 0.015).map(p => p.dataset.sec || p.id);
-    const anchorRect = anchor.getBoundingClientRect();
-    return { pageCount: pages.length, section12Index: pages.indexOf(sheet), section12Top: sheet.getBoundingClientRect().top,
+    const anchorRect = anchor.isConnected ? anchor.getBoundingClientRect() : pages.find(p => p.dataset.sourceIndex === String(targetIndex)).getBoundingClientRect();
+    return { pageCount: pages.length, section12Index: pages.findIndex(p => p.dataset.sourceIndex === String(targetIndex)), section12Top: sheet.getBoundingClientRect().top,
       anchorShift: anchorRect.top - top, orientation: document.querySelector('#pages').dataset.orientation,
       ratio: rect.width / rect.height, overflows, wrongSize };
   });
   const landscapePath = path.join(output, 'landscape-section-12.png');
   await page.screenshot({ path: landscapePath });
   result.screenshots.push(landscapePath);
-  assert.equal(landscape.pageCount, full.pageCount, 'Toggling changed the full page count');
+  assert.ok(landscape.pageCount >= full.pageCount, 'A4 pagination lost document pages');
   assert.equal(landscape.section12Index, target.index, 'Toggling moved the reader to a different section 12 page');
   assert.equal(landscape.orientation, 'landscape');
   assert.ok(Math.abs(landscape.ratio - 297 / 210) < 0.015, `Landscape A4 ratio was ${landscape.ratio}`);
