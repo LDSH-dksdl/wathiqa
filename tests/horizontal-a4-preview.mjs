@@ -102,6 +102,67 @@ try {
   assert.ok(Math.abs(printRatio - 210 / 297) < 0.015, `Landscape toggle changed print page orientation: ${printRatio}`);
   check('zoom control and portrait print layout remain available', { status: 'passed', landscapeZoom, printRatio });
 
+  for (const [label, selector] of [
+    ['cover', '#pages > .page.cover'],
+    ['idea', '#pages > .page[data-sec="sec-i41"]'],
+    ['contents', '#pages > .page[data-sec="sec-toc"]'],
+    ['scientific', '#pages > .page[data-sec="sec-1"]'],
+    ['table', '#pages > .page[data-sec="sec-12"]:has(table)']
+  ]) {
+    const sheet = page.locator(selector).first();
+    assert.ok(await sheet.count(), `Missing comparison page: ${label}`);
+    const file = path.join(output, `landscape-${label}.png`);
+    await sheet.screenshot({ path: file, timeout: 30000 });
+    result.screenshots.push(file);
+  }
+  check('cover, idea, contents, scientific page and table screenshots', { status: 'passed', count: 5 });
+
+  await page.locator('#wq-kb-fab').click();
+  await page.locator('#wq-kb-scope-select').selectOption('all');
+  const marker = page.locator('#pages > .page:not([hidden]) .sentence-source-mark[data-material-kind]').first();
+  assert.ok(await marker.count(), 'No linked source marker appears in the document');
+  await marker.click();
+  await page.waitForFunction(() => !!document.querySelector('#wq-kb-results .wq-kb-card.is-material-selected'));
+  assert.equal(await page.locator('#wq-kb-scope-select').inputValue(), 'all', 'Opening a source changed the full-document library scope');
+  const selectedCard = page.locator('#wq-kb-results .wq-kb-card.is-material-selected').first();
+  await selectedCard.locator('.wq-kb-citation-location').click();
+  await page.waitForFunction(() => !!document.querySelector('#pages .sentence-source-mark.is-material-selected'));
+  check('source marker, selected library card and reverse text link', { status: 'passed', scope: 'all' });
+  await page.locator('#wq-kb-close').click();
+
+  await page.locator('.vw-reading-order [data-o="ip"]').click();
+  await page.waitForFunction(() => document.querySelector('.vw-reading-order [data-o="ip"]').getAttribute('aria-pressed') === 'true');
+  await page.waitForTimeout(300);
+  const inplace = await page.evaluate(() => {
+    const pages = [...document.querySelectorAll('#pages > .page')];
+    pages.forEach(p => { p.style.contentVisibility = 'visible'; });
+    return { count: pages.length,
+      clipped: pages.filter(p => { const c = p.querySelector(':scope > .pc'); return c && !p.hidden && (c.scrollHeight > c.clientHeight + 3 || c.scrollWidth > c.clientWidth + 3); }).map(p => [p.dataset.sec, p.dataset.sourceIndex]),
+      wrongSize: pages.filter(p => !p.hidden && Math.abs(p.getBoundingClientRect().width / p.getBoundingClientRect().height - 297 / 210) > .015).map(p => p.dataset.sec),
+      orientation: document.querySelector('#pages').dataset.orientation,
+      sectionCount: new Set(pages.map(p => p.dataset.sec).filter(s => /^sec-(?:[1-9]|1\d|20|21)$/.test(s))).size };
+  });
+  assert.equal(inplace.orientation, 'landscape');
+  assert.equal(inplace.sectionCount, 21);
+  assert.deepEqual(inplace.clipped, []);
+  assert.deepEqual(inplace.wrongSize, []);
+  check('in-place appendix order retains all 21 sections without clipping', { status: 'passed', ...inplace });
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.waitForTimeout(300);
+  const mobileLandscape = await page.evaluate(() => ({
+    orientation: document.querySelector('#pages').dataset.orientation,
+    toolbarOverflow: document.querySelector('.vw-bar').scrollWidth - document.querySelector('.vw-bar').clientWidth,
+    buttonsVisible: [...document.querySelectorAll('.vw-orientation button')].every(b => b.getBoundingClientRect().width > 0)
+  }));
+  assert.equal(mobileLandscape.orientation, 'landscape');
+  assert.equal(mobileLandscape.buttonsVisible, true);
+  assert.ok(mobileLandscape.toolbarOverflow < 4);
+  check('landscape toggle and toolbar remain usable on phone', { status: 'passed', ...mobileLandscape });
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.locator('.vw-reading-order [data-o="end"]').click();
+  await page.waitForFunction(() => document.querySelector('.vw-reading-order [data-o="end"]').getAttribute('aria-pressed') === 'true');
+
   await page.locator('button[data-orientation="portrait"]').click();
   await page.waitForFunction(() => document.querySelector('#pages').dataset.orientation === 'portrait');
   const returned = await page.evaluate(() => ({
@@ -129,6 +190,15 @@ try {
   assert.equal(mobile.buttonsVisible, true);
   assert.ok(mobile.toolbarOverflow < 4, `A4 controls overflow the narrow toolbar by ${mobile.toolbarOverflow}px`);
   check('A4 controls remain usable at mobile width', { status: 'passed', ...mobile });
+
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.locator('.vw-toc').click();
+  await page.waitForFunction(() => location.hash === '#sec-toc');
+  assert.ok(await page.locator('#pages > .page[data-sec="sec-toc"]:not([hidden])').count(), 'Contents navigation lost the table of contents');
+  check('contents navigation remains available', { status: 'passed', hash: '#sec-toc' });
+  await page.locator('#ai-tbtn').click();
+  assert.equal(await page.locator('#ai-tbtn').getAttribute('aria-expanded'), 'true', 'Document assistant failed to open');
+  check('assistant controls remain available', { status: 'passed' });
 
   assert.deepEqual(errors, [], `Browser runtime errors: ${errors.join('; ')}`);
   check('browser runtime', { status: 'passed', errors });
