@@ -1472,6 +1472,9 @@ button.vw-brand{background:none;border:0;padding:0;cursor:pointer;text-align:rig
     });
     if (orientation === 'landscape') paginateLandscape();
     loaded = o;
+    if (orientation === 'landscape') requestAnimationFrame(function () {
+      if (loaded === o && orientation === 'landscape') settleLandscape();
+    });
     Array.prototype.forEach.call(host.querySelectorAll('a[href^="http"]'), function (a) { a.target = '_blank'; a.rel = 'noopener'; });
   }
   function paginateLandscape() {
@@ -1580,6 +1583,33 @@ button.vw-brand{background:none;border:0;padding:0;cursor:pointer;text-align:rig
         next = next.nextElementSibling;
       }
     });
+  }
+  function settleLandscape() {
+    var all = pages();
+    all.forEach(function (p) { p.hidden = false; p.style.contentVisibility = 'visible'; });
+    var guard = 0;
+    for (var index = 0; index < pages().length && guard++ < 1000; index++) {
+      var page = pages()[index], area = page.querySelector(':scope > .pc');
+      if (!area || area.scrollHeight <= area.clientHeight + 2 && area.scrollWidth <= area.clientWidth + 2 || area.children.length < 2) continue;
+      var next = page.nextElementSibling;
+      if (!next || next.dataset.sourceIndex !== page.dataset.sourceIndex) {
+        next = page.cloneNode(false);
+        next.removeAttribute('id');
+        next.classList.remove('front', 'cover', 'isopen');
+        var strip = page.querySelector(':scope > .strip');
+        if (strip) next.appendChild(strip.cloneNode(true));
+        next.appendChild(area.cloneNode(false));
+        var footer = page.querySelector(':scope > footer');
+        if (footer) next.appendChild(footer.cloneNode(true));
+        page.after(next);
+      }
+      next.hidden = false;
+      next.style.contentVisibility = 'visible';
+      next.querySelector(':scope > .pc').prepend(area.lastElementChild);
+      index--;
+    }
+    pages().forEach(function (p) { p.style.removeProperty('content-visibility'); });
+    apply();
   }
   function fit() {
     var avail = stage.clientWidth - parseFloat(getComputedStyle(stage).paddingLeft) - parseFloat(getComputedStyle(stage).paddingRight);
