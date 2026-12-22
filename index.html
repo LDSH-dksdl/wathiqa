@@ -1873,7 +1873,7 @@ function showGuide(){
  }
  if(page.key){
   const chosen=data.find(x=>x.id===section)||data[0],allExamples=data.map(x=>({section:x,items:recordsFor(x,page.key)})).filter(x=>x.items.length);
-  const example=recordsFor(chosen,page.key).length?{section:chosen,items:recordsFor(chosen,page.key)}:allExamples[0];
+  const preferred={sources:7,evidence:12,notes:12,comparisons:12,contributions:12,text:15},preferredSection=data.find(x=>x.id===preferred[page.key]&&recordsFor(x,page.key).length),example=recordsFor(chosen,page.key).length?{section:chosen,items:recordsFor(chosen,page.key)}:preferredSection?{section:preferredSection,items:recordsFor(preferredSection,page.key)}:allExamples[0];
   const exampleSection=page.key==='sources'?(data.find(x=>x.id===7)||example?.section||chosen):example?.section||chosen;
   const items=page.key==='sources'?recordsFor(exampleSection,page.key):example?.items||[];
   const preview=document.createElement('div');preview.className='wq-kb-guide-preview';
