@@ -1,0 +1,44 @@
+name: Horizontal A4 preview browser checks
+
+on:
+  push:
+    branches: [review/wq-landscape-a4-browser-20261222]
+    paths:
+      - 'index.html'
+      - 'tests/horizontal-a4-preview.mjs'
+      - '.github/workflows/horizontal-a4-preview.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: horizontal-a4-preview-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install Playwright and Chromium
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+      - name: Run document-wide A4 checks and save comparison screenshots
+        run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 > /tmp/horizontal-a4-http.log 2>&1 &
+          SERVER_PID=$!
+          trap 'kill "$SERVER_PID" 2>/dev/null || true' EXIT
+          node tests/horizontal-a4-preview.mjs
+      - name: Upload screenshots and browser results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: horizontal-a4-preview-evidence-${{ github.run_id }}
+          path: artifacts/horizontal-preview/
+          if-no-files-found: warn
+          retention-days: 7

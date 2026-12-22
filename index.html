@@ -1199,6 +1199,8 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 .vw-btn.gold { background: #f2c14e; border-color: #d9a53a; color: #0b3a44; text-decoration: none; }
 .vw-btn.warm { background: var(--vw-warm-bg); border-color: var(--vw-warm-line); color: var(--vw-warm); }
 .vw-btn.warm[aria-current="true"] { background: var(--vw-warm); border-color: var(--vw-warm); color: var(--vw-bar); }
+.vw-end { flex: none; display: flex; align-items: center; gap: 8px; }
+.vw-orientation .vw-btn { padding-inline: 8px; }
 .vw-zoom { flex: none; display: flex; align-items: center; gap: 4px; }
 .vw-zoom .vw-btn { padding: 4px 0; width: 32px; text-align: center; font-size: 16px; line-height: 1.3; font-weight: 700; }
 .vw-zoom .vw-pct { width: auto; min-width: 48px; padding-inline: 8px; font-size: 12px; font-variant-numeric: tabular-nums; }
@@ -1218,6 +1220,38 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 .vw-stage { overflow-x: auto; padding-block: 18px 36px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
 .vw-sheets { width: max-content; min-width: 100%; display: flex; flex-direction: column; align-items: center; gap: 16px; }
 .vw-sheets > .page { zoom: var(--z, 1); flex: none; box-shadow: var(--vw-shadow); content-visibility: auto; contain-intrinsic-size: 210mm 297mm; }
+@media screen {
+  .vw-sheets[data-orientation="landscape"] > .page { width: 297mm; height: 210mm; contain-intrinsic-size: 297mm 210mm; }
+  #pages[data-orientation="landscape"] > .page[data-sec="sec-12"],
+  #pages[data-orientation="landscape"] > .page[data-sec="sec-13"],
+  #pages[data-orientation="landscape"] > .page[data-short-route="expanded"] {
+    width: 297mm !important; height: 210mm !important; min-height: 210mm !important;
+    padding: 0 !important; overflow: hidden !important; display: block !important;
+  }
+  #pages[data-orientation="landscape"] > .page[data-sec="sec-12"] > .pc,
+  #pages[data-orientation="landscape"] > .page[data-sec="sec-13"] > .pc,
+  #pages[data-orientation="landscape"] > .page[data-short-route="expanded"] > .pc {
+    position: absolute !important; top: 18.2mm !important; left: 15mm !important;
+    right: 15mm !important; bottom: 15mm !important; height: auto !important;
+    margin: 0 !important; overflow: hidden !important; display: block !important;
+  }
+  #pages[data-orientation="landscape"] > .page[data-sec="sec-12"] > .strip,
+  #pages[data-orientation="landscape"] > .page[data-sec="sec-13"] > .strip,
+  #pages[data-orientation="landscape"] > .page[data-short-route="expanded"] > .strip {
+    position: absolute !important; top: 3mm !important; left: 15mm !important;
+    right: 17mm !important; margin: 0 !important;
+  }
+  #pages[data-orientation="landscape"] > .page[data-sec="sec-12"] > footer,
+  #pages[data-orientation="landscape"] > .page[data-sec="sec-13"] > footer,
+  #pages[data-orientation="landscape"] > .page[data-short-route="expanded"] > footer {
+    position: absolute !important; bottom: 6.5mm !important; left: 15mm !important;
+    right: 15mm !important; margin: 0 !important;
+  }
+  #pages[data-orientation="landscape"] > .page[data-sec="sec-i41"] > .pc { column-count: 2; column-gap: 6mm; }
+  #pages[data-orientation="landscape"] > .page[data-sec="sec-i41"] > .pc > .blk { break-inside: avoid; }
+  #pages[data-orientation="landscape"] > .page[data-sec="part-2"] .pmap.pt { width: 95%; margin-inline: auto; }
+  #pages[data-orientation="landscape"] .v14map img { display: block; width: auto; height: auto; max-width: 100%; max-height: 155mm; margin-inline: auto; object-fit: contain; }
+}
 /* عند تعذّر تشغيل الجافاسكربت (معاينة ملفات في الجوال): رسالة بدل صفحة فارغة */
 .vw-nojs { max-width: 640px; margin: 8px auto 0; background: var(--vw-bar); border: 1px solid var(--vw-warm-line); border-radius: 14px; padding: 18px 20px; }
 .vw-nojs h1 { margin: 0 0 2px; font: 800 21px/1.5 var(--vw-display); color: var(--vw-ink); }
@@ -1267,6 +1301,10 @@ button.vw-brand{background:none;border:0;padding:0;cursor:pointer;text-align:rig
     <div class="vw-row">
       <nav class="vw-tabs" aria-label="مسارات القراءة"><button type="button" class="vw-btn" data-m="full">الوثيقة</button><button type="button" class="vw-btn" data-m="short">المسار القصير</button><a class="vw-btn" href="./annex/" target="_blank" rel="noopener">الملحق التنفيذي</a><button type="button" class="vw-btn warm" data-m="decision">القرار</button><details class="gn-more"><summary>استكشاف ومراجع</summary><div class="gn-panel"><ul class="gn-cards"><li><a style="--c:#e6b84a" class="gn-card vw-btn gold" href="map.html" target="_blank" rel="noopener"><span class="gn-th"><img alt="" loading="lazy" width="900" height="333" src="assets/site/thumbs/map.jpg"></span><span class="gn-nm"><i aria-hidden="true"></i>التجارب العالمية</span></a></li><li><button style="--c:#e6b84a" class="gn-card vw-btn vid-list-btn" type="button"><span class="gn-th"><img alt="" loading="lazy" width="900" height="333" src="assets/site/thumbs/video.jpg"></span><span class="gn-nm"><i aria-hidden="true"></i>فيديوهات المشروع</span></button></li><li><a style="--c:#5fc1cf" class="gn-card vw-btn" href="references/"><span class="gn-th"><img alt="" loading="lazy" width="900" height="333" src="assets/site/thumbs/guide.jpg"></span><span class="gn-nm"><i aria-hidden="true"></i>مستكشف الوثيقة</span></a></li><li><a style="--c:#5fc1cf" class="gn-card vw-btn" href="development/build-record.html" target="_blank" rel="noopener"><span class="gn-th"><img alt="" loading="lazy" width="900" height="333" src="assets/site/thumbs/log.jpg"></span><span class="gn-nm"><i aria-hidden="true"></i>سجل بناء المشروع</span></a></li><li><a style="--c:#5fc1cf" class="gn-card vw-btn" href="books/"><span class="gn-th"><img alt="" loading="lazy" width="900" height="333" src="assets/site/thumbs/lib.jpg"></span><span class="gn-nm"><i aria-hidden="true"></i>مكتبة الكتب</span></a></li><li><a style="--c:#5fc1cf" class="gn-card vw-btn" href="https://drive.google.com/drive/folders/1XvnJDx63ffhZ_GuZZ0H2_8gZKetMJHpf?usp=drive_link" target="_blank" rel="noopener"><span class="gn-th"><img alt="" loading="lazy" width="900" height="333" src="assets/site/thumbs/files.jpg"></span><span class="gn-nm"><i aria-hidden="true"></i>ملفات المشروع</span></a></li><li><a style="--c:#e2794b" class="gn-card vw-btn" href="observatory/"><span class="gn-th"><img alt="" loading="lazy" width="900" height="333" src="assets/site/thumbs/obs.jpg"></span><span class="gn-nm"><i aria-hidden="true"></i>مرصد التطوير</span></a></li></ul></div></details></nav>
       <div class="vw-end">
+      <div class="vw-seg vw-orientation" role="group" aria-label="اتجاه الصفحة A4">
+        <button type="button" class="vw-btn" data-orientation="portrait" aria-pressed="true">عمودي</button>
+        <button type="button" class="vw-btn" data-orientation="landscape" aria-pressed="false">أفقي</button>
+      </div>
       <div class="vw-zoom" role="group" aria-label="حجم الصفحة">
         <button type="button" class="vw-btn" data-z="+" aria-label="تكبير">+</button>
         <button type="button" class="vw-btn vw-pct" data-z="0">100%</button>
@@ -1405,11 +1443,14 @@ button.vw-brand{background:none;border:0;padding:0;cursor:pointer;text-align:rig
   var tpl = { end: $('#tpl-end'), ip: $('#tpl-ip') };
   var meta = $('.vw-meta'), opts = $('.vw-opts'), readingOrder = $('.vw-reading-order'), pctBtn = $('.vw-pct');
   var order = 'end', mode = 'home', loaded = null, factor = 1, lastHash = null;
-  var PAGE_W = 794, FACTORS = [0.7, 0.85, 1, 1.25, 1.5, 2, 2.5, 3];
   var NAMES = { home: 'الصفحة الأولى', idea: 'الفكرة في صفحة واحدة', short: 'المسار القصير', decision: 'القرار', full: 'الوثيقة كاملة' };
   var NEXT = { idea: ['short', 'full', 'decision'], short: ['full', 'decision'], decision: ['full'] };
 
   try { var saved = localStorage.getItem('vw-order'); if (saved === 'ip' || saved === 'end') order = saved; } catch (e) {}
+  var orientation = 'portrait';
+  try { var savedOrientation = localStorage.getItem('vw-orientation'); if (savedOrientation === 'landscape') orientation = savedOrientation; } catch (e) {}
+  host.dataset.orientation = orientation;
+  var PAGE_W = orientation === 'landscape' ? 1123 : 794, FACTORS = [0.7, 0.85, 1, 1.25, 1.5, 2, 2.5, 3];
 
   function pages() { return Array.prototype.slice.call(host.children); }
   function inMode(pg, m) {
@@ -1424,8 +1465,152 @@ button.vw-brand{background:none;border:0;padding:0;cursor:pointer;text-align:rig
   function load(o) {
     if (loaded === o) return;
     host.replaceChildren(tpl[o].content.cloneNode(true));
+    pages().forEach(function (page, sourceIndex) {
+      page.dataset.sourceIndex = sourceIndex;
+      Array.prototype.forEach.call(page.querySelectorAll(':scope > .pc > *'), function (block, blockIndex) {
+        block.dataset.readingKey = sourceIndex + '-' + blockIndex;
+      });
+    });
+    if (orientation === 'landscape') paginateLandscape();
     loaded = o;
+    if (orientation === 'landscape') requestAnimationFrame(function () {
+      if (loaded === o && orientation === 'landscape') settleLandscape();
+    });
     Array.prototype.forEach.call(host.querySelectorAll('a[href^="http"]'), function (a) { a.target = '_blank'; a.rel = 'noopener'; });
+  }
+  function paginateLandscape() {
+    var originals = pages();
+    originals.forEach(function (page, sourceIndex) {
+      page.dataset.sourceIndex = sourceIndex;
+      page.style.contentVisibility = 'visible';
+      var content = page.querySelector(':scope > .pc');
+      if (!content) return;
+      var current = page;
+      var continuation = null;
+      function nextPage() {
+        if (!continuation) {
+          continuation = page.cloneNode(false);
+          continuation.removeAttribute('id');
+          continuation.classList.remove('front', 'cover', 'isopen');
+          continuation.dataset.sourceIndex = sourceIndex;
+          continuation.style.contentVisibility = 'visible';
+          var strip = page.querySelector(':scope > .strip');
+          if (strip) continuation.appendChild(strip.cloneNode(true));
+          var nextContent = content.cloneNode(false);
+          continuation.appendChild(nextContent);
+          var footer = page.querySelector(':scope > footer');
+          if (footer) continuation.appendChild(footer.cloneNode(true));
+          current.after(continuation);
+        }
+        return continuation.querySelector(':scope > .pc');
+      }
+      var guard = 0;
+      while (current && guard++ < 250) {
+        var area = current.querySelector(':scope > .pc');
+        if (!area || area.scrollHeight <= area.clientHeight + 2 && area.scrollWidth <= area.clientWidth + 2) {
+          current = continuation;
+          continuation = null;
+          if (current === page) break;
+          if (!current) break;
+          continue;
+        }
+        var block = area.lastElementChild;
+        if (!block) break;
+        if (area.children.length > 1) {
+          nextPage().prepend(block);
+          continue;
+        }
+        var table = block.children.length === 1 && block.firstElementChild?.matches('table') ? block.firstElementChild : null;
+        var body = table?.querySelector('tbody');
+        if (body && body.children.length > 1) {
+          var dest = block.cloneNode(false);
+          dest.removeAttribute('id');
+          dest.removeAttribute('data-reading-key');
+          var copied = table.cloneNode(true);
+          var copiedBody = copied.querySelector('tbody');
+          copiedBody.replaceChildren();
+          dest.appendChild(copied);
+          nextPage().prepend(dest);
+          while (body.children.length > 1 && area.scrollHeight > area.clientHeight + 2) copiedBody.prepend(body.lastElementChild);
+          if (area.scrollHeight <= area.clientHeight + 2) continue;
+        }
+        if (block.children.length > 1) {
+          var tail = block.cloneNode(false);
+          tail.removeAttribute('id');
+          tail.removeAttribute('data-reading-key');
+          nextPage().prepend(tail);
+          while (block.children.length > 1 && area.scrollHeight > area.clientHeight + 2) tail.prepend(block.lastElementChild);
+          if (area.scrollHeight <= area.clientHeight + 2) continue;
+        }
+        var wrapper = block.firstElementChild;
+        if (wrapper && !table && wrapper.children.length > 1) {
+          var continuedBlock = block.cloneNode(false);
+          continuedBlock.removeAttribute('id');
+          continuedBlock.removeAttribute('data-reading-key');
+          var continuedWrapper = wrapper.cloneNode(false);
+          continuedBlock.appendChild(continuedWrapper);
+          nextPage().prepend(continuedBlock);
+          while (wrapper.children.length > 1 && area.scrollHeight > area.clientHeight + 2) continuedWrapper.prepend(wrapper.lastElementChild);
+          if (area.scrollHeight <= area.clientHeight + 2) continue;
+        }
+        if (table && body && body.children.length === 1) {
+          var row = body.firstElementChild;
+          var cells = Array.prototype.slice.call(row.children);
+          var sourceCell = cells.sort(function (a, b) { return b.textContent.length - a.textContent.length; })[0];
+          if (sourceCell && sourceCell.children.length > 1) {
+            var rowBlock = block.cloneNode(false);
+            rowBlock.removeAttribute('id');
+            rowBlock.removeAttribute('data-reading-key');
+            var rowTable = table.cloneNode(true);
+            var rowBody = rowTable.querySelector('tbody');
+            rowBody.replaceChildren();
+            var nextRow = row.cloneNode(true);
+            var nextCell = nextRow.children[Array.prototype.indexOf.call(row.children, sourceCell)];
+            nextCell.replaceChildren();
+            rowBody.appendChild(nextRow);
+            rowBlock.appendChild(rowTable);
+            nextPage().prepend(rowBlock);
+            while (sourceCell.children.length > 1 && area.scrollHeight > area.clientHeight + 2) nextCell.prepend(sourceCell.lastElementChild);
+            if (area.scrollHeight <= area.clientHeight + 2) continue;
+          }
+        }
+        console.warn('Landscape A4 block exceeds one page', sourceIndex, block.className);
+        break;
+      }
+      page.style.removeProperty('content-visibility');
+      var next = page.nextElementSibling;
+      while (next && next.dataset.sourceIndex === String(sourceIndex)) {
+        next.style.removeProperty('content-visibility');
+        next = next.nextElementSibling;
+      }
+    });
+  }
+  function settleLandscape() {
+    var all = pages();
+    all.forEach(function (p) { p.hidden = false; p.style.contentVisibility = 'visible'; });
+    var guard = 0;
+    for (var index = 0; index < pages().length && guard++ < 1000; index++) {
+      var page = pages()[index], area = page.querySelector(':scope > .pc');
+      if (!area || area.scrollHeight <= area.clientHeight + 2 && area.scrollWidth <= area.clientWidth + 2 || area.children.length < 2) continue;
+      var next = page.nextElementSibling;
+      if (!next || next.dataset.sourceIndex !== page.dataset.sourceIndex) {
+        next = page.cloneNode(false);
+        next.removeAttribute('id');
+        next.classList.remove('front', 'cover', 'isopen');
+        var strip = page.querySelector(':scope > .strip');
+        if (strip) next.appendChild(strip.cloneNode(true));
+        next.appendChild(area.cloneNode(false));
+        var footer = page.querySelector(':scope > footer');
+        if (footer) next.appendChild(footer.cloneNode(true));
+        page.after(next);
+      }
+      next.hidden = false;
+      next.style.contentVisibility = 'visible';
+      next.querySelector(':scope > .pc').prepend(area.lastElementChild);
+      index--;
+    }
+    pages().forEach(function (p) { p.style.removeProperty('content-visibility'); });
+    apply();
   }
   function fit() {
     var avail = stage.clientWidth - parseFloat(getComputedStyle(stage).paddingLeft) - parseFloat(getComputedStyle(stage).paddingRight);
@@ -1436,13 +1621,49 @@ button.vw-brand{background:none;border:0;padding:0;cursor:pointer;text-align:rig
     pctBtn.title = 'العودة إلى ملاءمة العرض';
     document.documentElement.style.setProperty('--vw-bar-h', bar.offsetHeight + 'px');
   }
+  function updateOrientationButtons() {
+    Array.prototype.forEach.call(document.querySelectorAll('.vw-orientation [data-orientation]'), function (b) {
+      b.setAttribute('aria-pressed', b.dataset.orientation === orientation ? 'true' : 'false');
+    });
+  }
+  function setOrientation(next) {
+    if (next !== 'portrait' && next !== 'landscape' || next === orientation) return;
+    var hit = document.elementFromPoint(window.innerWidth / 2, window.innerHeight / 2);
+    var page = hit && hit.closest ? hit.closest('#pages > .page') : null;
+    if (!page || page.hidden) page = anchorPage();
+    if (hit && page && !page.contains(hit)) hit = null;
+    var keep = hit && page ? hit : page;
+    if (keep && page && keep !== page) {
+      var block = keep.closest('.p, .blk, [id]');
+      if (block && page.contains(block)) keep = block;
+    }
+    var oldTop = keep ? keep.getBoundingClientRect().top : null;
+    var sourceIndex = page ? page.dataset.sourceIndex : null;
+    var targetId = keep && keep.id;
+    var readingKey = hit && hit.closest('[data-reading-key]')?.dataset.readingKey;
+    orientation = next;
+    PAGE_W = orientation === 'landscape' ? 1123 : 794;
+    host.dataset.orientation = orientation;
+    try { localStorage.setItem('vw-orientation', orientation); } catch (e) {}
+    updateOrientationButtons();
+    loaded = null;
+    load(order);
+    show(mode, null, true);
+    requestAnimationFrame(function () {
+      var target = readingKey && host.querySelector('[data-reading-key="' + readingKey + '"]');
+      if (!target && targetId) target = document.getElementById(targetId);
+      if (!target && sourceIndex != null) target = host.querySelector('[data-source-index="' + sourceIndex + '"]');
+      if (target && oldTop !== null) window.scrollTo(window.pageXOffset, Math.max(0, window.pageYOffset + target.getBoundingClientRect().top - oldTop));
+      rememberReadingPoint();
+    });
+  }
   function apply() {
     pages().forEach(function (pg) { pg.hidden = !inMode(pg, mode); });
     Array.prototype.forEach.call(document.querySelectorAll('.vw-tabs .vw-btn'), function (b) {
       var on = b.dataset.m === mode; b.setAttribute('aria-current', on ? 'true' : 'false');
       if (on && b.scrollIntoView) { try { b.scrollIntoView({ inline: 'nearest', block: 'nearest' }); } catch (e) {} }
     });
-    Array.prototype.forEach.call(document.querySelectorAll('.vw-seg .vw-btn'), function (b) { b.setAttribute('aria-pressed', b.dataset.o === order ? 'true' : 'false'); });
+    Array.prototype.forEach.call(readingOrder.querySelectorAll('[data-o]'), function (b) { b.setAttribute('aria-pressed', b.dataset.o === order ? 'true' : 'false'); });
     var n = pages().filter(function (p) { return !p.hidden; }).length;
     var txt;
     if (mode === 'home') txt = 'اختر طريقك من الصفحة الأولى، أو من الأزرار في الأعلى.' + (window.matchMedia('(max-width: 640px)').matches ? ' للتجربة الأوسع افتح الوثيقة على الحاسوب، فتجد الأقسام في القائمة اليسرى، ومرّر فيها لترى الباقي.' : '');
@@ -1533,6 +1754,7 @@ button.vw-brand{background:none;border:0;padding:0;cursor:pointer;text-align:rig
     if (!b) return;
     if (b.dataset.m) { if (b.dataset.m === 'full') load(order); goMode(b.dataset.m); }
     else if (b.dataset.o) setOrder(b.dataset.o);
+    else if (b.dataset.orientation) setOrientation(b.dataset.orientation);
     else if (b.dataset.toc) route('sec-toc');
     else if (b.dataset.z) {
       var i = FACTORS.indexOf(factor); if (i < 0) i = 2;
@@ -1556,6 +1778,7 @@ button.vw-brand{background:none;border:0;padding:0;cursor:pointer;text-align:rig
     route(h);
   }
   var fittedWidth = window.innerWidth;
+  updateOrientationButtons();
   var readingPoint;
   function rememberReadingPoint() {
     if (mode !== 'full') { readingPoint = null; return; }
