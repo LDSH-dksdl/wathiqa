@@ -18,7 +18,7 @@
     '.wq-link-menu{display:flex;flex-wrap:wrap;gap:5px;padding:7px;border:1px solid #b6ceca;border-radius:8px;margin:6px 0;background:white}'+
     '.wq-link-menu p{flex-basis:100%;margin:0;font-size:12px}.wq-link-menu button{border:1px solid #b6ceca;border-radius:6px;padding:5px 7px;font:inherit;cursor:pointer}'+
     '.wq-link-menu button[aria-pressed=true]{outline:2px solid #c8a951}.wq-link-location{margin-inline-end:5px}.wq-link-card-selected{outline:2px solid var(--wq-link-tone);outline-offset:1px}'+
-    '.wq-link-flash{outline:2px solid var(--wq-link-tone,#c5a145)!important;outline-offset:3px;background-color:color-mix(in srgb,var(--wq-link-tone,#c5a145) 15%,#fff)!important}';
+    '.wq-link-flash{outline:2px solid var(--wq-link-tone,#c5a145)!important;outline-offset:3px;background-color:color-mix(in srgb,var(--wq-link-tone,#c5a145) 15%,#fff)!important}.wq-link-flash:has(>.wq-link-general){background-color:#0b4f5c!important}';
   document.head.append(style);
   const groups=new Map(), locations=new Map(), rows=new Map(), markerGroup=new WeakMap();
   let selected=null, menu=null, frame=0, flashTimer=0, flashed=null, stamp='';
@@ -59,14 +59,14 @@
     pages.querySelectorAll('[data-wq-link-original]').forEach(x=>{x.hidden=false;x.style.removeProperty('display');x.removeAttribute('data-wq-link-original')});
     for(const p of visible)p.dataset.wqRoundtrip='1';
     for(const s of lib.data){
-      const ps=secPages(s.id);if(!ps.length)continue;
-      const sectionOpen=ps.map(p=>p.querySelector('.sec-open .op')).find(Boolean)||ps[0].querySelector('.op,.pc')||ps[0];
+      const ps=secPages(s.id);
+      const sectionOpen=ps.map(p=>p.querySelector('.sec-open .op')).find(Boolean)||ps[0]?.querySelector('.op,.pc')||ps[0];
       const byId=new Map(), byNumber=new Map(), byURL=new Map();
       for(const p of ps){
         for(const e of p.querySelectorAll('[id]')){const a=byId.get(e.id)||[];a.push(bodyTarget(e));byId.set(e.id,a)}
         for(const e of p.querySelectorAll('[data-cite-ids]'))for(const n of ids(e.dataset.citeIds)){const a=byNumber.get(n)||[];a.push(bodyTarget(e));byNumber.set(n,a)}
-        for(const e of p.querySelectorAll('[data-wq-cite-urls]'))for(const url of json(e.dataset.wqCiteUrls)){const a=byURL.get(url)||[];a.push(bodyTarget(e));byURL.set(url,a)}
       }
+      for(const e of pages.querySelectorAll('[data-wq-cite-section="'+s.id+'"][data-wq-cite-urls]'))if(e.closest('.page')?.getClientRects().length)for(const url of json(e.dataset.wqCiteUrls)){const a=byURL.get(url)||[];a.push(bodyTarget(e));byURL.set(url,a)}
       for(const kind of kinds)lib.recordsFor(s,kind).forEach((item,index)=>{
         const row={sec:s.id,kind,index,item};const k=key(s.id,kind,index);rows.set(k,row);
         for(const id of item.locationIds||[]){
@@ -103,9 +103,9 @@
     }
     paint();
   }
-  function clear(){selected=null;menu?.remove();menu=null;for(const c of results.querySelectorAll('.wq-link-card-selected')){c.classList.remove('wq-link-card-selected');c.removeAttribute('aria-current')}}
+  function clear(){window.wqLibraryPin=null;selected=null;menu?.remove();menu=null;for(const c of results.querySelectorAll('.wq-link-card-selected')){c.classList.remove('wq-link-card-selected');c.removeAttribute('aria-current')}}
   function openGroup(g,kind,focusKey=null){
-    selected={g,kind,focusKey};lib.openAt(g.sec,kind);renderMenu();paint();
+    selected={g,kind,focusKey};lib.openAt(g.sec,kind);window.wqLibraryPin=g.sec;renderMenu();paint();
     requestAnimationFrame(()=>{const first=results.querySelector('.wq-link-card-selected');if(first){const body=document.querySelector('#wq-kb-panel .wq-kb-body');if(body)body.scrollTop+=first.getBoundingClientRect().top-body.getBoundingClientRect().top-10}})
   }
   function renderMenu(){

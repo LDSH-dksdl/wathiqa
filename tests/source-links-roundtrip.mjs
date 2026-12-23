@@ -22,11 +22,11 @@ async function inspectCard(page,kind,general,viewport){
  if(!await btn.count()){check(viewport+' '+kind+' '+(general?'general':'precise')+' availability',general===false,{note:'no established precise link for this category'});return}
  const k=await btn.getAttribute('data-wq-link-key');await btn.click();
  await page.waitForSelector('.wq-link-flash',{timeout:5000});
- const flash=page.locator('.wq-link-flash');const marker=flash.locator('.wq-link-mark').first();
- const view=await flash.evaluate(e=>{let r=e.getBoundingClientRect();return {visible:r.top<innerHeight&&r.bottom>0,section:e.closest('.page')?.dataset.sec,scope:e.querySelector('.wq-link-mark')?.dataset.wqLinkScope}});
- check(viewport+' '+kind+' '+(general?'general':'precise')+' jump',view.visible&&view.section==='sec-'+k.split(':')[0]&&view.scope===(general?'section':'precise')&&await page.locator('#wq-kb-panel').isHidden(),view);
- await page.screenshot({path:out+'/'+viewport+'-'+kind+'-'+(general?'general':'precise')+'-jump.png'});
- await marker.click();
+ const flash=page.locator('.wq-link-flash');const marker=await flash.locator('.wq-link-mark').first().elementHandle();
+ const view=await flash.evaluate(e=>{let r=e.getBoundingClientRect();return {visible:r.top<innerHeight&&r.bottom>0,section:e.closest('.page')?.dataset.sec,scope:e.querySelector('.wq-link-mark')?.dataset.wqLinkScope,markerSection:e.querySelector('.wq-link-mark')?.dataset.wqLinkSection}});
+ check(viewport+' '+kind+' '+(general?'general':'precise')+' jump',view.visible&&view.markerSection===k.split(':')[0]&&view.scope===(general?'section':'precise')&&await page.locator('#wq-kb-panel').isHidden(),view);
+ await page.screenshot({path:out+'/'+viewport+'-'+kind+'-'+(general?'general':'precise')+'-jump.png',timeout:8000});
+ await marker.click({timeout:5000});
  const selected=page.locator('.wq-link-card-selected');
  await selected.first().waitFor({timeout:5000});
  const match=await selected.evaluateAll(cs=>cs.map(c=>[c.dataset.section,c.dataset.kind==='source'?'sources':c.dataset.kind,c.dataset.recordIndex].join(':')));
@@ -37,7 +37,7 @@ async function inspectCard(page,kind,general,viewport){
 try{
 for(const [viewport,width,height] of [['desktop',1440,1000],['phone',390,844]]){
  const context=await browser.newContext({viewport:{width,height},deviceScaleFactor:1});
- const page=await context.newPage();const errors=[];page.on('pageerror',e=>errors.push(String(e)));
+ const page=await context.newPage();page.setDefaultTimeout(6000);page.setDefaultNavigationTimeout(30000);const errors=[];page.on('pageerror',e=>errors.push(String(e)));
  await ready(page,'baseline-source-links.html');const before=await layout(page);
  await ready(page,'index.html');await page.waitForSelector('.wq-link-mark',{timeout:15000});
  const after=await layout(page);
