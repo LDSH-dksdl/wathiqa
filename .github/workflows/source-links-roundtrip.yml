@@ -1,0 +1,37 @@
+name: Source library round-trip review
+on:
+  push:
+    branches: [review/source-links-roundtrip-20261223]
+    paths: [index.html, wathiqa-citation-bridge.js, tests/source-links-roundtrip.mjs, .github/workflows/source-links-roundtrip.yml]
+permissions:
+  contents: read
+concurrency:
+  group: source-links-roundtrip-review
+  cancel-in-progress: true
+jobs:
+  chromium:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save playwright && npx playwright install --with-deps chromium
+      - name: Materialize exact baseline
+        run: |
+          git show 96e8308f1facf43f73101feed9785d2f325b0a5a:index.html > baseline-source-links.html
+          git show 96e8308f1facf43f73101feed9785d2f325b0a5a:wathiqa-citation-bridge.js > baseline-source-links-bridge.js
+          sed -i 's/wathiqa-citation-bridge.js?v=169/baseline-source-links-bridge.js?v=169/' baseline-source-links.html
+      - name: Test full repository in Chromium
+        run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 > /tmp/source-links-server.log 2>&1 &
+          node tests/source-links-roundtrip.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: source-links-roundtrip-evidence
+          path: source-links-evidence/
+          retention-days: 7
