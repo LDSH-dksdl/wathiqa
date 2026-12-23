@@ -4,11 +4,11 @@
   'use strict';
   const lib=window.wqLibrary, pages=document.getElementById('pages'), results=document.getElementById('wq-kb-results');
   if(!lib||!pages||!results)return;
-  const kinds=['sources','evidence','limits','notes','comparisons','contributions','text'];
-  const labels=['مراجع وروابط','مواد للاستدلال','شواهد مخالفة وحدود','ملاحظات توثيقية','مقارنات ونظريات','إضافات مقترحة','نص مقترح'];
+  const kinds=['sources','evidence','limits','notes','comparisons','contributions','text',"alternatives","applications","validation"];
+  const labels=['مراجع وروابط','مواد للاستدلال','شواهد مخالفة وحدود','ملاحظات توثيقية','مقارنات ونظريات','إضافات مقترحة','نص مقترح',"البدائل والحلول","التطبيقات والنماذج العملية","الاختبارات والتحقق والنتائج"];
   // Original citation-marker palette, not the unrelated card-border palette.
-  const tones=['#07545a','#277985','#3f7e73','#82642f','#ead9a5','#84aaa2','#bfdcd7'];
-  const inks=['#ffffff','#ffffff','#ffffff','#ffffff','#163f43','#123f42','#0c4549'];
+  const tones=['#07545a','#277985','#3f7e73','#82642f','#ead9a5','#84aaa2','#bfdcd7',"#694878","#315f96","#9b4c35"];
+  const inks=['#ffffff','#ffffff','#ffffff','#ffffff','#163f43','#123f42','#0c4549','#ffffff','#ffffff','#ffffff'];
   const kindOf=k=>k==='source'?'sources':k, tone=k=>tones[kinds.indexOf(k)]||tones[0], ink=k=>inks[kinds.indexOf(k)]||inks[0];
   const icon='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5A3.5 3.5 0 0 1 7.5 2H20v17H7.5A3.5 3.5 0 0 0 4 22z"></path><path d="M4 5.5v13A3.5 3.5 0 0 1 7.5 15H20M8 6h8M8 9h8"></path></svg>';
   const style=document.createElement('style');style.textContent=
