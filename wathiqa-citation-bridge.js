@@ -17,7 +17,7 @@
     '.wq-link-general{position:absolute!important;inset-inline-start:8px;top:6px;bottom:auto;margin:0!important;z-index:3}'+
     '.wq-link-menu{display:flex;flex-wrap:wrap;gap:5px;padding:7px;border:1px solid #b6ceca;border-radius:8px;margin:6px 0;background:white}'+
     '.wq-link-menu p{flex-basis:100%;margin:0;font-size:12px}.wq-link-menu button{border:1px solid #b6ceca;border-radius:6px;padding:5px 7px;font:inherit;cursor:pointer}'+
-    '.wq-link-menu button[aria-pressed=true]{outline:2px solid #c8a951}.wq-link-location{margin-inline-end:5px}.wq-link-card-selected{outline:2px solid var(--wq-link-tone);outline-offset:1px}'+
+    '.wq-link-menu button[aria-pressed=true]{outline:2px solid #c8a951}.wq-link-location{margin-inline-end:5px}.wq-link-card-selected{outline:2px solid var(--wq-link-tone);outline-offset:1px;border-color:var(--wq-link-tone)!important;border-inline-start-color:var(--wq-link-tone)!important;background:color-mix(in srgb,var(--wq-link-tone) 10%,#fff)!important}'+
     '.wq-link-flash{outline:2px solid var(--wq-link-tone,#c5a145)!important;outline-offset:3px;background-color:color-mix(in srgb,var(--wq-link-tone,#c5a145) 15%,#fff)!important}.wq-link-flash:has(>.wq-link-general){background-color:#0b4f5c!important}';
   document.head.append(style);
   const groups=new Map(), locations=new Map(), rows=new Map(), markerGroup=new WeakMap();
@@ -124,10 +124,10 @@
     for(const k of kinds.filter(k=>g.byKind.has(k))){const b=document.createElement('button');b.type='button';b.textContent=labels[kinds.indexOf(k)]+' ('+g.byKind.get(k).length+')';b.style.background=tone(k);b.style.color=ink(k);b.setAttribute('aria-pressed',String(k===kind));b.addEventListener('click',()=>openGroup(g,k));menu.append(b)}
     const reset=document.createElement('button');reset.type='button';reset.textContent='عرض مواد القسم دون تحديد';reset.addEventListener('click',()=>{clear();lib.openAt(g.sec,kind)});menu.append(reset);results.before(menu)
   }
-  function illuminate(target,kind){
-    if(flashed){flashed.classList.remove('wq-link-flash');flashed.style.removeProperty('--wq-link-tone')}
-    clearTimeout(flashTimer);flashed=target;target.style.setProperty('--wq-link-tone',tone(kind));target.classList.add('wq-link-flash');
-    flashTimer=setTimeout(()=>{target.classList.remove('wq-link-flash');target.style.removeProperty('--wq-link-tone');flashed=null},1800);
+  function clearFlash(){clearTimeout(flashTimer);if(flashed){flashed.classList.remove('wq-link-flash');flashed.style.removeProperty('--wq-link-tone');delete flashed.dataset.wqFlashKey;flashed=null}}
+  function illuminate(target,kind,k){
+    clearFlash();flashed=target;target.style.setProperty('--wq-link-tone',tone(kind));target.dataset.wqFlashKey=k;target.classList.add('wq-link-flash');
+    flashTimer=setTimeout(clearFlash,1800);
   }
   async function go(k,ordinal){
     const row=rows.get(k);let destinations=locations.get(k);
@@ -137,14 +137,18 @@
     }
     const dest=destinations?.[ordinal]||destinations?.[0];if(!dest)return;
     const g=groups.get(dest.target), kind=row?.kind||kindOf(k.split(':')[1]);
-    lib.close();clear();
+    lib.close();clear();clearFlash();
     if(g?.marker){g.marker.style.background=tone(kind);g.marker.style.color=ink(kind);g.marker.style.borderColor=tone(kind);g.marker.dataset.wqPreferredKind=kind;g.marker.dataset.wqPreferredKey=k}
-    requestAnimationFrame(()=>{dest.target.scrollIntoView({block:'center',behavior:'instant'});illuminate(dest.target,kind);g?.marker?.focus({preventScroll:true})})
+    requestAnimationFrame(()=>{dest.target.scrollIntoView({block:'center',behavior:'instant'});illuminate(dest.target,kind,k);g?.marker?.focus({preventScroll:true})})
   }
   function paint(){
     for(const c of results.querySelectorAll('.wq-kb-card')){
       const k=key(c.dataset.section,kindOf(c.dataset.kind),c.dataset.recordIndex);
       const li=locations.get(k)||[];
+      if(c.dataset.kind==='source'&&li.some(d=>d.reason!=='section')){
+        const label=c.querySelector('.wq-kb-kind');
+        if(label)label.textContent=label.textContent.replace('ارتباط بالقسم فقط؛ لا إحالة دقيقة مثبتة','موضع إحالة موجود؛ ليس حكمًا على الإسناد');
+      }
       const isSelected=!!selected&&selected.g.sec===Number(c.dataset.section)&&(selected.focusKey===k||(!selected.focusKey&&selected.g.byKind.get(kindOf(c.dataset.kind))?.includes(k)));
       c.classList.toggle('wq-link-card-selected',isSelected);if(isSelected){c.setAttribute('aria-current','true');c.style.setProperty('--wq-link-tone',tone(kindOf(c.dataset.kind)))}else c.removeAttribute('aria-current');
       const sig=li.map(x=>x.reason).join('|')||'unseen';
