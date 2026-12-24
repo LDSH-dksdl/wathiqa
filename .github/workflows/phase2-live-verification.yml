@@ -1,0 +1,99 @@
+name: Verify live published phase two exact pages
+on:
+  push:
+    branches: [review/phase2-transfer-20261224]
+    paths: ['.github/workflows/phase2-live-verification.yml']
+permissions:
+  contents: read
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: e76bcf4f9ed87207e389fbae8c99a92a077121db
+          persist-credentials: false
+      - name: Confirm live page bytes exactly match the integrated revision
+        run: |
+          set -euo pipefail
+          base=https://ldsh-dksdl.github.io/wathiqa
+          ok=false
+          for i in {1..45}; do
+            if curl --fail --silent --show-error --location --max-time 20 -H 'Cache-Control: no-cache' "$base/index.html?phase2=e76bcf4f9ed87207e389fbae8c99a92a077121db" -o "$RUNNER_TEMP/live-index.html" && curl --fail --silent --show-error --location --max-time 20 -H 'Cache-Control: no-cache' "$base/map.html?phase2=e76bcf4f9ed87207e389fbae8c99a92a077121db" -o "$RUNNER_TEMP/live-map.html" && cmp -s index.html "$RUNNER_TEMP/live-index.html" && cmp -s map.html "$RUNNER_TEMP/live-map.html"; then
+              ok=true
+              break
+            fi
+            sleep 10
+          done
+          test "$ok" = true
+          echo '89c34f43fbaa04dc007a921e4315571a6900ae39df3a4aae19045f3eacb7c9b3  index.html' | sha256sum -c
+          echo 'c62964f52490add69ac8fac30a1efeb45cfa1215d71ced75873eb77b1d7bafa9  map.html' | sha256sum -c
+          sha256sum "$RUNNER_TEMP/live-index.html" "$RUNNER_TEMP/live-map.html"
+          curl --fail --silent --show-error --location --max-time 30 -H 'Cache-Control: no-cache' "$base/?phase2=e76bcf4f9ed87207e389fbae8c99a92a077121db" -o "$RUNNER_TEMP/live-root.html"
+          cmp index.html "$RUNNER_TEMP/live-root.html"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Exercise actual published map and reader
+        run: |
+          set -euo pipefail
+          npm install --no-save playwright --fetch-retries=1 --fetch-timeout=90000
+          if ! command -v google-chrome; then npx playwright install --with-deps chrome; fi
+          sed 's@http://127.0.0.1:8765/@https://ldsh-dksdl.github.io/wathiqa/@g' tests/bayan-map-browser.mjs > tests/live-phase2-map.mjs
+          node tests/live-phase2-map.mjs
+          cat > live-reader.mjs <<'JS'
+          import assert from 'node:assert/strict';
+          import {chromium} from 'playwright';
+          const browser=await chromium.launch({channel:'chrome',headless:true,args:['--no-sandbox']});
+          const base='https://ldsh-dksdl.github.io/wathiqa/';
+          const results=[];
+          try {
+            for(const viewport of [{width:1440,height:1000},{width:390,height:844}]){
+              const page=await browser.newPage({viewport,reducedMotion:'reduce'}), errors=[];
+              page.on('pageerror',e=>errors.push(String(e)));
+              await page.route('**/*',r=>new URL(r.request().url()).origin===new URL(base).origin?r.continue():r.abort());
+              await page.goto(base+'index.html#full',{waitUntil:'domcontentloaded'});
+              const skip=page.locator('#document-tour-auto .document-tour-auto-skip').first();
+              if(await skip.isVisible())await skip.click();
+              await page.waitForFunction(()=>document.querySelectorAll('#pages > .page').length>100);
+              const sections=await page.locator('#pages > .page').evaluateAll(ps=>new Set(ps.map(p=>p.dataset.sec).filter(s=>/^sec-(?:[1-9]|1\d|20|21)$/.test(s))).size);
+              assert.equal(sections,21);
+              await page.goto(base+'index.html#sec-toc',{waitUntil:'domcontentloaded'});
+              if(await skip.isVisible())await skip.click();
+              const toc=page.locator('#pages > .page[data-sec="sec-toc"]');
+              await toc.first().waitFor({state:'visible'});
+              await toc.locator('a[href="#sec-16"]').first().click();
+              await page.waitForFunction(()=>location.hash==='#sec-16');
+              await page.locator('#pages > .page[data-sec="sec-16"] a[href="#sec-toc"]').first().click();
+              await page.waitForFunction(()=>location.hash==='#sec-toc');
+              await page.locator('#wq-kb-fab').click();
+              await page.locator('#wq-kb-scope-select').selectOption('all');
+              assert.equal(await page.locator('#wq-kb-tabs [data-kind]').count(),7);
+              await page.locator('#wq-kb-tabs [data-kind="sources"]').click();
+              const link=page.locator('.wq-link-location[data-wq-link-reason]:not([data-wq-link-reason="section"]):not([data-wq-link-reason="unseen"])').first();
+              const key=await link.getAttribute('data-wq-link-key'); assert(key);
+              await link.click();
+              const flash=page.locator('.wq-link-flash[data-wq-flash-key="'+key+'"]');
+              await flash.waitFor({state:'visible'});
+              await flash.locator('.wq-link-mark').first().click();
+              await page.locator('.wq-link-card-selected').first().waitFor({state:'visible'});
+              await page.locator('#wq-kb-close').click();
+              await page.locator('#tp-ask:visible, #ai-fab:visible').first().click();
+              await page.locator('#ai.on').waitFor({state:'visible'});
+              await page.locator('#wq-q').fill('الموجود والممكن');
+              await page.locator('#wq-form button[type=submit]').click();
+              await page.waitForFunction(()=>document.querySelector('#wq-results')?.textContent.trim().length>0,null,{timeout:30000});
+              await page.locator('#ai-close').click();
+              await page.locator('#ai.on').waitFor({state:'hidden'});
+              assert.deepEqual(errors,[]);
+              results.push({viewport,sections,sourceCategories:7,sourceRoundtrip:true,indexRoundtrip:true,assistantSearch:true,errors});
+              await page.close();
+            }
+            console.log(JSON.stringify({pass:true,results},null,2));
+          } finally {await browser.close();}
+          JS
+          node live-reader.mjs
