@@ -1,0 +1,31 @@
+name: Assemble approved phase two page blob
+on:
+  push:
+    branches: [review/phase2-transfer-20261224]
+    paths: ['.github/workflows/phase2-transfer.yml']
+permissions:
+  contents: write
+jobs:
+  assemble:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Assemble only approved public content and verify exact digest
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/index.html"
+          : > "$out"
+          for blob in 5dcbb7677e81f597ff00e8e6c209366c9500069f 1db8533d6d4dee2f408b79f5b152992af5cf3e99 6d430058c6bdea8a22935026ff668191a6d65b82 a3d42a8a520b3d7cc19ff4b29e14a007bb726fd9 a35477f217af1feac62ebb89a4da5633addccc79 0b3b95739a3280b6f83e1c981c2b67018a29c844; do
+            gh api "repos/$GITHUB_REPOSITORY/git/blobs/$blob" --jq .content | base64 -d > "$RUNNER_TEMP/part"
+            test "$(git hash-object "$RUNNER_TEMP/part")" = "$blob"
+            cat "$RUNNER_TEMP/part" >> "$out"
+          done
+          echo "89c34f43fbaa04dc007a921e4315571a6900ae39df3a4aae19045f3eacb7c9b3  $out" | sha256sum -c
+          test "$(git hash-object "$out")" = b011b372506af26cf33b41b1e0c1daf47a9949fe
+          python3 -c 'import json,base64,sys; print(json.dumps({"encoding":"base64","content":base64.b64encode(open(sys.argv[1],"rb").read()).decode()}))' "$out" > "$RUNNER_TEMP/blob.json"
+          sha="$(gh api --method POST "repos/$GITHUB_REPOSITORY/git/blobs" --input "$RUNNER_TEMP/blob.json" --jq .sha)"
+          test "$sha" = b011b372506af26cf33b41b1e0c1daf47a9949fe
+          echo "Verified assembled public blob: $sha"
