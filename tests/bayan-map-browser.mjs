@@ -13,7 +13,7 @@ const results=[];
 try {
  for(const viewport of [{width:1440,height:900},{width:390,height:844}]){
   const page=await browser.newPage({viewport,reducedMotion:'reduce'});
-  const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  const errors=[],media=[];page.on('pageerror',e=>errors.push(e.message));page.on('request',r=>{if(/bayan-v4\/media\//.test(r.url()))media.push(r.url())});
   await page.goto('http://127.0.0.1:8765/map.html',{waitUntil:'domcontentloaded'});
   if(await page.locator('#wskip').isVisible())await page.locator('#wskip').click();
   assert.equal(await page.locator('#bayan-try').count(),0);
@@ -28,17 +28,15 @@ try {
    if(i===14){await next.click();assert.equal(await page.locator('#samia-step').inputValue(),'1');continue;}
    if(i===15){await next.click();assert(await page.locator('#rungs [data-n="6"]').count());continue;}
    if(i===16){await next.click();assert(await page.locator('#modal').isVisible());assert(!(await panel.isVisible()));
-    assert((await page.locator('#mtitle').innerText()).includes('هولندا'));
+    assert((await page.locator('#mtitle').innerText()).includes('عدّاد'));
     await page.locator('#modal .mclose').click();await panel.waitFor({state:'visible'});continue;}
    await next.click();
   }
   assert(!(await panel.isVisible()));assert(titles.includes('يمين الخريطة')&&titles.includes('يسار الخريطة'));
   await page.locator('#bayan-video').click();await next.click();await panel.locator('.bo-prev').click();
   await panel.locator('.bo-film').click();assert(await page.locator('#bayan-film').isVisible());
-  const film=page.locator('#bayan-film video');
-  await film.evaluate(async v=>{await v.play();});
-  await page.waitForFunction(()=>document.querySelector('#bayan-film video').currentTime>0.5);
-  await film.evaluate(v=>v.pause());
+  assert((await page.locator('#bayan-film').innerText()).includes('اقرأ الشرح المحدّث'));
+  assert.equal(await page.locator('#bayan-film video, #bayan-film audio').count(),0);
   await page.locator('#bayan-film .bf-close').click();await panel.locator('.bo-close').click();
   await page.locator('#gq').click();assert(await page.locator('#gdef').isVisible());await page.locator('#gq').click();
   await page.locator('#samia-step').selectOption('1');
@@ -46,17 +44,15 @@ try {
    await page.evaluate(id=>window.bayanOpenExp(id,document.getElementById('bayan-video')),id);
    assert(await page.locator('#modal').isVisible(),id);
    await page.locator('#modal').getByRole('button',{name:'التجربة مفصّلة'}).click();
-   assert(await page.locator('#modal audio').count());
-   if(id==='e16'){
-    const audio=page.locator('#modal audio');
-    await audio.evaluate(async a=>{await a.play();});
-    await page.waitForFunction(()=>document.querySelector('#modal audio').currentTime>0.3);
-   }
-   await page.locator('#modal').getByRole('button',{name:'موجز التجربة'}).click();
+   assert((await page.locator('#mbox').innerText()).includes('نص الشرح المحدّث'));
+   assert.equal(await page.locator('#modal audio, #modal video').count(),0);
+   await page.locator('#modal').getByRole('button',{name:'موجز الخريطة',exact:true}).click();
+   assert((await page.locator('#mbox').innerText()).includes('موجز نصي محدّث'));
+   assert.equal(await page.locator('#modal audio, #modal video').count(),0);
    await page.locator('#modal .mclose').click();
   }
   assert(titles.includes('نجرّب مثالًا عمليًا'));assert(titles.includes('تدفّق المعلومات'));assert(titles.includes('مثال عدّاد الكهرباء'));
-  assert.deepEqual(errors,[]);
+  assert.deepEqual(errors,[]);assert.deepEqual(media,[]);
   results.push({viewport,walkthrough:titles,experimentCards:18,errors});
   await page.close();
  }
