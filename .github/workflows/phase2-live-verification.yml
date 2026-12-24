@@ -84,9 +84,13 @@ jobs:
               await page.locator('#wq-kb-close').click();
               await page.locator('#tp-ask:visible, #ai-fab:visible').first().click();
               await page.locator('#ai.on').waitFor({state:'visible'});
+              await page.waitForFunction(()=>window.WQ && typeof window.WQ.fold==='function');
+              if(!(await page.locator('#wq-q').isVisible()))await page.locator('#wq-search-toggle').click();
+              await page.locator('#wq-q').waitFor({state:'visible'});
               await page.locator('#wq-q').fill('الموجود والممكن');
               await page.locator('#wq-form button[type=submit]').click();
-              await page.waitForFunction(()=>document.querySelector('#wq-results')?.textContent.trim().length>0,null,{timeout:30000});
+              await page.locator('#wq-results article').first().waitFor({state:'visible',timeout:30000});
+              assert((await page.locator('#wq-results article').first().innerText()).trim().length>0);
               await page.locator('#ai-close').click();
               await page.locator('#ai.on').waitFor({state:'hidden'});
               assert.deepEqual(errors,[]);
