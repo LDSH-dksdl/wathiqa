@@ -13,19 +13,24 @@ permissions:
   contents: read
 jobs:
   verify:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Install FFmpeg for read-only inspection
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes ffmpeg
       - name: Syntax and existing media verification (read-only)
         run: |
           node --check annex/tour/tour.js
           node --check development/tour/tour.js
           node --check .github/single-narrated-tours-check.mjs
-          command -v ffprobe && command -v ffmpeg
+          command -v ffprobe
+          command -v ffmpeg
           python - <<'PY'
           import json, subprocess, re
           for name, count in [('annex',1),('development',2)]:
