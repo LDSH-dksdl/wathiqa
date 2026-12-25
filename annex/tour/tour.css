@@ -2,7 +2,7 @@
 .wq-tour-open::backdrop{background:#101d25}
 .wq-tour-open *{box-sizing:border-box}
 .wq-tour-open [hidden]{display:none!important}
-.wq-tour-open header{position:sticky;top:0;z-index:1;min-height:56px;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 24px;border-bottom:1px solid #38515a;background:#101d25}
+.wq-tour-open header{position:sticky;top:0;z-index:1;min-height:56px;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 24px;border-bottom:1px solid #38515a;background:#101d25;color:inherit;border-radius:0}
 .wq-tour-open header strong{font-size:18px}
 .wq-tour-open button{font:inherit;cursor:pointer}
 .wq-tour-open header button{flex-shrink:0;background:transparent;color:inherit;border:1px solid #61767c;border-radius:8px;padding:4px 14px;min-height:44px}
@@ -11,7 +11,7 @@
 .wq-tour-open .screen{background:#081217;border:1px solid #38515a;border-radius:14px;overflow:hidden;width:100%;min-height:0}
 .wq-tour-open video{display:block;width:100%;height:auto;aspect-ratio:auto var(--tour-ratio);object-fit:contain;background:#081217}
 .wq-tour-open .caption{background:#182c35;border:1px solid #38515a;border-radius:12px;padding:8px 16px}
-.wq-tour-open .caption h2{font-size:17px;margin:0}
+.wq-tour-open .caption h2{font-size:17px;margin:0;color:#eff8f7}
 .wq-tour-open .caption p{margin:2px 0}
 .wq-tour-open .caption a{color:#e5ca87;text-decoration:underline}
 .wq-tour-open button:focus-visible,.wq-tour-open a:focus-visible,.wq-tour-reopen:focus-visible,.wq-tour-entry-launch:focus-visible{outline:3px solid #e6b84a;outline-offset:2px}
