@@ -32,6 +32,12 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .status{min-height:1.8em;color:var(--teal)}
 footer{color:var(--muted);font-size:.92rem}
 @media(max-width:680px){header,main,footer{padding:12px}.grid{grid-template-columns:1fr}.card{padding:13px}nav{gap:4px 12px}}
+main .review-extra{margin:12px 0;padding:0 12px;border:1px solid var(--line);border-radius:9px}
+.review-extra>summary{color:var(--teal);font-weight:650;cursor:pointer;padding-block:10px;min-height:44px}
+.review-extra>summary:focus-visible{outline:3px solid #d48739;outline-offset:2px}
+.review-extra[open]{padding-bottom:10px}.review-extra p{margin:.5em 0}
+#summary p,#movement,#otherInfo,.review-extra{overflow-wrap:anywhere;white-space:normal}
+#summary p{white-space:pre-line}.grid>*{min-width:0}select{max-width:100%}
 </style>
 <script src="explore-data.js"></script>
 <script src="explore-lens-text.js"></script>
@@ -53,12 +59,21 @@ footer{color:var(--muted);font-size:.92rem}
 <section class="card" aria-labelledby="outcome-title">
 <h2 id="outcome-title">1. ابدأ بنتيجة في حياة الناس</h2>
 <p class="note">اكتب النتيجة التي تريد اختبارها، مستعينًا بالقسمين 7 و8. لا تبدأ بعدد الإجراءات أو ما تنجزه الوحدة.</p>
+<div class="field"><label for="origin">من أين تبدأ؟</label>
+<select id="origin">
+<option value="">اختر مدخلًا إن شئت</option>
+<option value="need">حاجة أو حق يتعذّر الوصول إليه</option>
+<option value="offer">قدرة متاحة لم تجد استعمالها بعد</option>
+<option value="study">بحث أو اعتراض غيّر فهم المسألة</option>
+<option value="shift">تغيّر متوقّع في الوقت أو الموارد</option>
+<option value="rule">قاعدة قد يكون سببها قد زال</option>
+</select><small id="originTip" class="note" role="status"></small></div>
 <div class="field"><label for="outcome">ما النتيجة الإنسانية المقصودة؟</label><textarea id="outcome" placeholder="مثال افتراضي: يصل الشخص إلى الدعم المستحق المتاح دون تكرار قصته بلا ضرورة."></textarea></div>
-<div class="field"><label for="barrier-kind">ما نوع العائق الذي يحتاج إلى تحقق؟</label><select id="barrier-kind"><option value="">اختر وصفًا أوليًا</option><option>نقص مورد</option><option>نقص قدرة</option><option>نقص طلب أو وصول</option><option>قيد تقني أو قانوني</option><option>تعطل علاقة بين جهتين</option><option>لم يثبت العائق بعد</option></select></div>
-<div class="field"><label for="barrier">ما الدليل أو المصدر الذي يثبت العائق؟ وما الذي ما زال افتراضًا؟</label><textarea id="barrier" placeholder="افصل المشاهدة عن الفرضية، وسمّ المصدر أو اكتب: لم يتحقق بعد."></textarea></div>
+<div class="field"><label for="barrier-kind">أي عائق أو شرط يستدعي الفحص؟</label><select id="barrier-kind"><option value="">اختر وصفًا أوليًا</option><option>نقص مورد</option><option>نقص قدرة</option><option>نقص طلب أو وصول</option><option>قيد تقني أو قانوني</option><option>تعطل علاقة بين جهتين</option><option>لم يثبت العائق بعد</option><option>فرصة لا تتوقف على وجود عائق</option></select></div>
+<div class="field"><label for="barrier">ما الدليل على العائق أو الفرصة؟ وما الذي ما زال افتراضًا؟</label><textarea id="barrier" placeholder="افصل المشاهدة عن الفرضية، وسمّ المصدر أو اكتب: لم يتحقق بعد."></textarea></div>
 </section>
 <section class="card" aria-labelledby="move-title">
-<h2 id="move-title">2. اربط العائق بحركة موثقة</h2>
+<h2 id="move-title">2. افحص شرط الحركة وما تضيفه</h2>
 <p class="note">اختر حركة من سجل الحركات الـ178. النصوص التالية معروضة من بيانات الملحق؛ لا تمثل قرارًا بالتنفيذ.</p>
 <div class="grid">
 <div class="field"><label for="move-search">ابحث برمز الحركة أو عنوانها</label><input id="move-search" type="search" placeholder="مثل خ17 أو مراجعة الشروط" autocomplete="off"></div>
@@ -67,8 +82,27 @@ footer{color:var(--muted);font-size:.92rem}
 <div id="movement" class="reading" aria-live="polite"><p class="blank">اختر حركة لعرض روابطها وبياناتها المسجلة.</p></div>
 <div class="row"><a id="move-source" class="button secondary" href="annex/">افتح فهرس الحركات للبحث عن الحركة</a><a class="button secondary" href="development/">افتح سجل البناء</a></div>
 <div id="relations" class="note"></div>
+<p id="workTools" class="row"></p>
+<details id="join" class="review-extra">
+<summary>هل تضيف حركة ثانية شيئًا؟</summary>
+<p class="note">جرّب حذف إحدى الحركتين. إذا بقي الخيار نفسه بالكلفة والحقوق نفسيهما، فقد يكفي العمل الأبسط. هذه مقارنة تقترحها أنت، ولا تُسجّل إحالة في الوثيقة.</p>
+<div class="grid">
+<div class="field"><label for="other">الحركة الثانية</label><select id="other"><option value="">اكتفِ بحركة واحدة</option></select></div>
+<div class="field"><label for="relation">ما الذي تفحصه بينهما؟</label>
+<select id="relation"><option value="">اختر سؤالًا للمقارنة</option>
+<option value="complement">تكامل ناتجين</option><option value="depend">اعتماد متبادل</option>
+<option value="reuse">إعادة استعمال معرفة</option><option value="share">تزاحم على مورد واحد</option>
+<option value="conflict">تكرار أو تعارض</option><option value="new">فرصة جديدة من الجمع</option></select></div>
+</div>
+<div id="otherInfo" aria-live="polite"></div><p id="relationTip" class="note"></p>
+</details>
 </section>
 <section class="card" aria-labelledby="authority-title">
+<div id="priorOffers" hidden>
+<p class="callout" role="status">حُفظت المدخلات السابقة للمراجعة فقط. تحقّق من الصلاحية والمورد وجواب المستلم قبل إدخال ما يصحّ منها للاختيار الحالي.</p>
+<details class="review-extra"><summary>راجع المدخلات السابقة في هذه الجلسة</summary>
+<div id="offerHistory" style="white-space:pre-wrap;overflow-wrap:anywhere"></div></details>
+</div>
 <h2 id="authority-title">3. افحص كفاية الحل وحدوده</h2>
 <p>هل يكفي تعديل داخل اختصاص جهة واحدة؟ إذا لم يكفِ، اكتب ما تحتاجه كل جهة وما تقبله، ومن يقرر ويموّل وينفذ ويراجع. هذه الخانات لا تتحقق من الصلاحيات تلقائيًا.</p>
 <div class="grid">
@@ -79,6 +113,31 @@ footer{color:var(--muted);font-size:.92rem}
 <div class="field"><label for="implementer">من ينفّذ ضمن عمله وصلاحيته؟</label><input id="implementer" type="text"></div>
 <div class="field"><label for="reviewer">من يراجع الاعتراض أو الأثر باستقلال مناسب؟</label><input id="reviewer" type="text"></div>
 </div>
+<details id="offerCheck" class="review-extra">
+<summary>قبل الالتزام · ماذا يقبل المستلم ومن يتحمّل الكلفة؟</summary>
+<div class="field"><label for="handoff">ما الذي يسلّمه طرف إلى آخر؟ وما آخر وقت يظل فيه الاختيار ممكنًا؟</label>
+<textarea id="handoff" placeholder="حدّد ما سيغيّره المستلم عند القبول، وما يبقى له إذا رفض. لا تذكر أسماء أو أسرارًا."></textarea></div>
+<div class="grid">
+<div class="field"><label for="resource">ما طبيعة المورد الحاسم؟</label>
+<select id="resource"><option value="">لم يُحسم</option>
+<option value="knowledge">معرفة يمكن تكرار استعمالها</option><option value="free">وقت مستقل بعد حماية السابق</option>
+<option value="busy">وقت واحد لالتزامات متزاحمة</option><option value="stock">مخزون ينقص بالاستعمال</option>
+<option value="mixed">مورد مختلط أو سعة مجهولة</option></select></div>
+<div class="field"><label for="receipt">ماذا قال المستلم عن الناتج وعبئه؟</label>
+<select id="receipt"><option value="">لم يصل جواب</option>
+<option value="interest">اهتمام دون التزام</option><option value="yes">قبول مشروط بمهلة وجودة وكلفة</option>
+<option value="no">رفض الناتج أو العبء</option><option value="stale">سُحب السند أو تغيّر الإصدار</option></select></div></div>
+<div class="reading" id="offerAdvice" role="status"></div>
+<div class="field"><label for="alternative">ما أقوى بديل قائم؟ ما كلفة الجمع مقارنةً به وعلى من تقع؟</label>
+<textarea id="alternative" placeholder="احسب وقت التنسيق والصيانة والتأخير والتراجع وما يُزاح من خدمة. اذكر الحق المحمي الذي لا يجوز مقايضته."></textarea></div>
+<details><summary>ما الذي يحتاج إلى تنسيق بين المناطق؟</summary>
+<p>مثال افتراضي. تستطيع وحدة محلية تعديل موعدها ضمن اختصاصها. تتولى جامعة شريكة فحص سبب تكرار الغياب إن كان الجواب سيغيّر الموعد، وتراجع جمعية مع الغائبين ما تعذّر عليهم. لا يتوقف تعديل محلي صالح على اكتمال البحث.</p>
+<p>إذا احتاجت منطقتان المترجم نفسه في ساعة واحدة، يُعرض تعارض الموعدين مع كلفة البديل وحق كل مستفيد على صاحب الصلاحية. يمكن نقل طريقة السؤال إلى مناطق أخرى بعد إخفاء الهوية، أما أوقات المترجم وقبول الناس فيُتحقّق منهما من جديد.</p></details>
+<details><summary>لماذا قد تسقط الخطّة الأرخص؟</summary>
+<p>مثال افتراضي. تحتاج كلّ جهة من ثلاث جهات إلى مراجعة بكلفة ٤ وحدات، والسقف ١٤. إذا استقلّت المواعيد كفت ١٢ وحدة. إن كان المراجع واحدًا وله موعدان فقط فلا يمكن الوفاء بالوعود الثلاثة بهذا الطريق.</p>
+<p>تحتاج الأولى الموعد الأول والأخيرة الثاني، وتقبل الوسطى أيًّا منهما. كلفة البدائل المحلية بالترتيب ٨ و٥ و٧. إذا قبلت الوسطى بديلها بقيت المراجعتان للأولى والأخيرة، وبلغت الكلفة ١٣. يبقى هامش وحدة لغير المحسوب. إذا رفضت، فأقل بديل متاح في هذا الفرض ١٥، فوق السقف. يبقى فحص كل عمل ممكنًا على حدة.</p></details>
+<p class="row"><a href="annex/index.html#tool=م09&amp;row=5" target="_blank" rel="noopener noreferrer">إتاحة المورد في م09</a><a href="annex/index.html#tool=م06&amp;row=10" target="_blank" rel="noopener noreferrer">شروط الخروج في م06</a></p>
+</details>
 <div class="field"><label for="stop">ما شرط التوقف أو الرفع للمخوّل؟</label><textarea id="stop" placeholder="مثال: غياب السند أو المورد، ظهور ضرر، أو عدم تحقق الوصول الآمن."></textarea></div>
 <div id="guardrail" class="callout" role="status">أبقِ حالة الصلاحية والموارد «غير محسومة» حتى يتحقق منها صاحب الاختصاص.</div>
 </section>
@@ -91,6 +150,17 @@ footer{color:var(--muted);font-size:.92rem}
 <div class="field"><label for="human-measure">مؤشر النتيجة الإنسانية</label><input id="human-measure" type="text" placeholder="ما الذي تغير للناس، ولمن؟"></div>
 <div class="field"><label for="side-effects">أثر على الآخرين أو كلفة انتقلت إليهم</label><input id="side-effects" type="text" placeholder="ما الذي يجب مراقبته حتى لا يسمى نقل العبء نجاحًا؟"></div>
 </div>
+<details class="review-extra" id="learning">
+<summary>ماذا يقدر فريق آخر أن يفعل بعد غياب الأول؟</summary>
+<div class="field"><label for="succession">أي شاهد لديك في هذه الحالة؟</label>
+<select id="succession"><option value="">لا شاهد بعد</option>
+<option value="copy">نسخة مأذون بها</option><option value="use">استعمال صحيح في مهمة ثانية</option>
+<option value="adapt">اكتشاف خطأ وتصحيح الطريقة</option><option value="renew">توليد حالة وتعليمها لطرف ثالث</option></select></div>
+<p class="note" id="nextTest" role="status"></p>
+<div class="field"><label for="returnLesson">ما الذي أعاده المستلم إلى أصحاب الغاية والباحث؟</label>
+<textarea id="returnLesson" placeholder="سبب القبول أو الاعتراض، السؤال الذي تغيّر، والظرف الذي يسقط معه الاعتماد على الدرس."></textarea></div>
+<p class="row"><a href="annex/index.html#tool=م12&amp;row=7" target="_blank" rel="noopener noreferrer">شروط نقل الدرس في م12</a><a href="annex/index.html#tool=م13&amp;row=2" target="_blank" rel="noopener noreferrer">سؤال القرار في م13</a></p>
+</details>
 <div class="field"><label for="decision">الحالة بعد المراجعة</label><select id="decision"><option>لم تُختبر بعد</option><option>تُستكمل المراجعة قبل أي تفعيل</option><option>تُراجع الفرضية أو التدخل</option><option>يوقف أو يرفع لصاحب الصلاحية</option></select></div>
 <div id="summary" class="reading" aria-live="polite"><p class="blank">يظهر هنا ملخص ما كتبته في هذه الجلسة فقط.</p></div>
 <div class="row"><button id="clear" class="secondary" type="button">امسح هذه الجلسة</button><span id="status" class="status" role="status"></span></div>
@@ -121,7 +191,7 @@ function fill(filter){var old=select.value, term=String(filter||"").normalize("N
 function render(){
 current=select.value;
 var box=$("movement"), rel=$("relations"), link=$("move-source");
-if(!current||!data.moves[current]){box.innerHTML='<p class="blank">اختر حركة لعرض روابطها وبياناتها المسجلة.</p>';rel.textContent="";link.href="annex/";update();return;}
+if(!current||!data.moves[current]){box.innerHTML='<p class="blank">اختر حركة لعرض روابطها وبياناتها المسجلة.</p>';rel.textContent="";link.href="annex/";link.textContent="افتح فهرس الحركات للبحث عن الحركة";update();return;}
 var m=data.moves[current], t=notes[current]||{}, names=actorsBy[current]||[];
 box.replaceChildren();
 function row(title,value){var p=document.createElement("p");var b=document.createElement("strong");b.textContent=title+" — ";p.append(b,document.createTextNode(value||"غير مسجل"));box.append(p);}
@@ -131,26 +201,198 @@ row("الإجراء المسجل في العدسة",t.action||"غير مسجل")
 row("الشرط أو الاعتماد المسجل",t.condition||"غير مسجل");
 row("الدليل المقترح في العدسة",t.evidence||"غير مسجل");
 row("الأطراف المسماة في فهرس الأطراف (ليست تفويضًا)",names.join("، "));
-link.href="annex/#refSearch";
+link.href="annex/index.html#move="+encodeURIComponent(current);
+link.textContent="افتح بطاقة "+current+" في الملحق";
+link.target="_blank";link.rel="noopener noreferrer";
 
 var deps=(m.dep||[]).join("، ")||"لا إحالة مسجلة";
 var outs=(incoming[current]||[]).join("، ")||"لا إحالة واردة مسجلة";
-rel.textContent="تحتاج الحركة إلى: "+deps+" · حركات أخرى تحتاج إليها: "+outs+" · انتقل إلى بطاقة الملحق للتحقق من القياس والجهات والحدود المعتمدة.";
+rel.textContent="الإحالات المسجلة من الحركة: "+deps+" · الإحالات الواردة: "+outs+" · انتقل إلى بطاقة الملحق للتحقق من القياس والجهات والحدود المعتمدة.";
 update();
+}
+const originPrompts={
+ need:"مَن حُرم من الفعل، ومتى يفوت عليه الخيار؟",
+ offer:"من قد ينتفع بهذه القدرة؟ ابدأ بسؤال المستلم قبل شراء تجهيز أو فتح باب طلبات.",
+ study:"ما الجواب الذي يغيّر قرار الجهة؟ وهل الخلل في السؤال نفسه؟",
+ shift:"ما الذي يمكن تأجيله حتى نعرف أكثر، وما آخر وقت يسمح بالرجوع؟",
+ rule:"ما الخطر الذي كانت القاعدة تمنعه؟ من يملك مراجعتها إذا زال السبب؟"
+};
+const relationPrompts={
+ complement:"ما الذي يكتمل للمستلم بجمع الناتجين ولا يتحقق بواحد منهما؟",
+ depend:"ما الشرط الذي ينتظره كل طرف من الآخر؟ ما الذي يمكنه فعله أولًا دون وعد دائري؟",
+ reuse:"هل يصلح الدليل نفسه للسياق والقياس والإصدار والمهلة عند كل مستلم؟",
+ share:"طابق اسم المورد الفعلي وموعده عند الطرفين. أي خدمة ستُزاح إن جمعنا الوعدين؟",
+ conflict:"هل يطلب الطرفان الشاهد ذاته مرتين، أم أن حماية كل حق تحتاج إجراءً مستقلًا؟",
+ new:"ما الاستعمال الذي لم يطلبه أحد بعد؟ مَن يختبر فائدته ومَن يملك رفضه دون خسارة خدمته؟"
+};
+const steps={
+ copy:"النسخة تدلّ على إمكان الرجوع إلى المادة فقط. اطلب من المستلم استعمالها في مهمة مختلفة.",
+ use:"اطلب من المستلم إعادة استعمالها مع تغيير شرط واحد. هل يبيّن المستلم متى يجب رفضها؟",
+ adapt:"اطلب حالة لم يقدّمها واضع الدرس. ما الذي غيّره المستلم بعد اعتراض صاحب الحاجة؟",
+ renew:"هذا شاهد محدود في هذه السلسلة. ما الذي استطاع الطرف الثالث فعله وحده، ومتى يفشل النقل إلى سياق آخر؟"
+};
+const resourceAdvice={
+ knowledge:"طابق الغرض والإصدار والإذن. احسب وقت التكييف والتحقق لكل مستلم ولو تكررت نسخة المعرفة.",
+ free:"راجِع الحجز عند المالك بعد حماية الواجب السابق. قارن كلفة العمل المحلي قبل إضافة تنسيق.",
+ busy:"لا تجمع الوعدين على الموعد نفسه. حدّد البديل المقبول ومن يتحمّل فرق كلفته. ارفع التعارض المتبقي وحده.",
+ stock:"أخرج المخزون النافد من هذا الفحص المشترك. لا تعود العيّنة المستهلكة بتغيّر الموعد. يلزم حصر الرصيد عند مالكه.",
+ mixed:"علّق الوعد المشترك. افصل حق استعمال المعرفة عن وقت الشخص أو الآلة وعن الكمية التي تنفد."
+};
+const receiptAdvice={
+ interest:"لا تحسب الاهتمام طلبًا ممولًا أو مقعدًا أو حجزًا. اسأل عن معيار القبول ووقت الجواب.",
+ yes:"تحقّق من سريان كل شرط وولاية صاحبه قبل الالتزام. لا يشمل قبول طرف بقية الأطراف.",
+ no:"اسحب من المقارنة ما يعتمد على القبول المرفوض. احتفظ بالعمل المستقل وأعد سبب الرفض إلى صاحبه.",
+ stale:"علّق القرارات التي اعتمدت هذا السند. اطلب نسخة صالحة وقبولًا جديدًا وفحصًا لما تأثر وحده."
+};
+function known(id){return !!id&&Object.prototype.hasOwnProperty.call(data.moves,id);}
+function labelOf(id){const e=$(id);return e.value?e.options[e.selectedIndex].text:"";}
+function resourceReview(){
+ const r=$("resource").value,a=$("receipt").value;
+ const next=[];
+ if($("scope").value==="يتجاوز الصلاحيات أو الموارد القائمة"){
+   next.push("توقّف عند حدّ الاختصاص. حدّد القيد الذي يلزم رفعه ومن يملك حسمه.");
+ }else if(a==="yes"&&r==="knowledge"){
+   next.push("هل يمكن لجهة ثانية اختبار المعيار نفسه من دون مشاركة بيانات الأفراد؟ اترك لكل جهة قرار قبول النتيجة.");
+ }else if(a==="yes"&&r==="free"){
+   next.push("قارن أثر استعمال الوقت الآن بتكلفة إبقائه متاحًا لحاجة قد تفوت. متى تستطيع تحرير الحجز بلا ضرر؟");
+ }else if(a==="yes"&&r==="busy"){
+   next.push("قبول الناتج لا يحجز الموعد. اعرض بديلًا على من يملك مرونة الوقت قبل تأخير صاحب المهلة الأقصر.");
+ }
+ return [...next,resourceAdvice[r]||"لا تعدّ السعة المجهولة متاحة. ابدأ من مالك المورد.",
+ receiptAdvice[a]||"لا تفترض قبولًا قبل ورود جواب المستلم."];
+}
+function routeTools(id){
+ const target=$("workTools");
+ target.replaceChildren();
+ if(!id)return;
+ if(id==="د7"){target.textContent="مرجع للقراءة فقط. لا تُسند هذه الحركة إلى منفّذ.";return;}
+ const work=data.works[data.moves[id].work];
+ if(!work||!work.tools.length)return;
+ target.append("أدوات العمل المرتبط، بحسب الحاجة");
+ for(const key of work.tools){
+   const a=document.createElement("a");
+   a.textContent=key+" · "+data.tools[key];a.href="annex/index.html#tool="+encodeURIComponent(key);
+   a.target="_blank";a.rel="noopener noreferrer";target.append(a);
+ }
+}
+function retireOffer(previousPair){
+ const fields={
+   authority:"الصلاحية وسندها",scope:"نطاق الصلاحية",decider:"صاحب القرار",
+   payer:"التمويل",implementer:"التنفيذ",reviewer:"المراجعة",handoff:"التسليم والمهلة",
+   resource:"المورد",receipt:"جواب المستلم",alternative:"البديل وعبئه",
+   stop:"التوقف أو الرفع",decision:"حالة المراجعة"
+ };
+ const lines=[];
+ for(const [id,title] of Object.entries(fields)){
+   const field=$(id), choice=field.tagName==="SELECT";
+   if(choice?field.selectedIndex>0:field.value.trim()){
+     lines.push(title+" — "+(choice?labelOf(id):field.value));
+   }
+   if(choice)field.selectedIndex=0;
+   else field.value="";
+ }
+ if(!lines.length)return;
+ const entry=document.createElement("p");
+ const source=JSON.parse(previousPair).filter(Boolean).join(" ثم ")||"قبل اختيار حركة";
+ entry.textContent=source+" · للمراجعة فقط\n"+lines.join("\n");
+ $("offerHistory").prepend(entry);
+ $("priorOffers").hidden=false;
+}
+function reviewInputs(){
+ const extra=[], other=$("other"), rel=$("relation");
+ const hint=originPrompts[$("origin").value]||"";
+ $("originTip").textContent=hint;
+ if(hint)extra.push(["سؤال البداية",hint]);
+ const canJoin=!!current&&current!=="د7";
+ if($("join").dataset.first!==current){
+   $("join").dataset.first=current;
+   for(const option of other.options)option.disabled=!!current&&option.value===current;
+   routeTools(current);
+ }
+ other.disabled=!canJoin;
+ if(!canJoin||other.value===current)other.value="";
+ const k=other.value;
+ rel.disabled=!k;
+ const pair=JSON.stringify([current,k]);
+ if(rel.dataset.pair!==pair){
+   if(rel.dataset.pair)retireOffer(rel.dataset.pair);
+   rel.value="";
+   rel.dataset.pair=pair;
+ }
+ const otherBox=$("otherInfo");
+ if(otherBox.dataset.key!==k){
+   otherBox.dataset.key=k;otherBox.replaceChildren();
+   if(k){
+     const x=document.createElement("p"),a=document.createElement("a");
+     x.textContent=notes[k]?.condition||"الشرط غير متاح";
+     a.textContent="اقرأ شرط "+k+" في الملحق";a.href="annex/index.html#move="+encodeURIComponent(k);
+     a.target="_blank";a.rel="noopener noreferrer";otherBox.append(x,a);
+   }
+ }
+ const prompt=relationPrompts[rel.value]||"";
+ $("relationTip").textContent=canJoin?prompt:"اختر أولًا حركةً قابلة للمقارنة.";
+ if(k)extra.push(["الحركة الثانية",k+" · "+data.moves[k].title],["وجه المقارنة",labelOf("relation")],["سؤال الربط",prompt]);
+ guard();
+ const advice=resourceReview();
+ $("offerAdvice").textContent=advice.join(" ");
+ const transfer=steps[$("succession").value]||"اسأل عما يستطيع مستلم آخر فعله دون الرجوع إلى منشئ العمل.";
+ $("nextTest").textContent=transfer;
+ extra.push(["الصلاحية والحدود",[$("authority").value,$("scope").value].filter(Boolean).join(" · ")],
+ ["صاحب القرار",$("decider").value],["التمويل",$("payer").value],["التنفيذ",$("implementer").value],["المراجعة",$("reviewer").value],
+ ["التسليم والمهلة",$("handoff").value],["المورد",labelOf("resource")],["جواب المستلم",labelOf("receipt")],
+ ["البديل وعبئه",$("alternative").value]);
+ if(["resource","receipt","handoff","alternative"].some(id=>$(id).value.trim()))extra.push(["قبل الوعد",advice.join(" ")]);
+ extra.push(["شاهد انتقال القدرة",labelOf("succession")],["ما عاد إلى أصحاب الغاية",$("returnLesson").value]);
+ if($("succession").value||$("returnLesson").value.trim())extra.push(["الفحص التالي",transfer]);
+ return extra;
 }
 function update(){
 var box=$("summary");box.replaceChildren();
-var rows=[["النتيجة", $("outcome").value],["العائق", $("barrier-kind").value+" — "+$("barrier").value],["الحركة المختارة",current?current+" · "+data.moves[current].title:"لم تُختر حركة"],["الصلاحية والحدود", $("authority").value+" · "+$("scope").value],["من يقرر/يمول/ينفذ/يراجع",[$("decider").value,$("payer").value,$("implementer").value,$("reviewer").value].join(" / ")],["التوقف أو الرفع", $("stop").value],["علامة الإجراء", $("process-measure").value],["تكرر العائق", $("barrier-measure").value],["النتيجة الإنسانية", $("human-measure").value],["الأثر على الآخرين", $("side-effects").value],["حالة المراجعة", $("decision").value]];
+var rows=[
+ ["النتيجة",$("outcome").value],["مدخل الفحص",labelOf("origin")],
+ ["العائق أو الفرصة",[$("barrier-kind").value,$("barrier").value].filter(Boolean).join(" — ")],
+ ["الحركة المختارة",current?current+" · "+data.moves[current].title:"لم تُختر حركة"],
+ ...reviewInputs(),["التوقف أو الرفع",$("stop").value],["علامة الإجراء",$("process-measure").value],
+ ["تكرر العائق",$("barrier-measure").value],["النتيجة الإنسانية",$("human-measure").value],
+ ["الأثر على الآخرين",$("side-effects").value],["حالة المراجعة",$("decision").value]
+];
 var populated=rows.filter(function(r){return r[1]&&r[1].trim();});
 if(!populated.length){var p=document.createElement("p");p.className="blank";p.textContent="يظهر هنا ملخص ما كتبته في هذه الجلسة فقط.";box.append(p);return;}
 populated.forEach(function(r){var p=document.createElement("p");var b=document.createElement("strong");b.textContent=r[0]+" — ";p.append(b,document.createTextNode(r[1]));box.append(p);});
 }
-function guard(){var scope=$("scope").value, box=$("guardrail");box.classList.remove("stop");if(scope==="يتجاوز الصلاحيات أو الموارد القائمة"){box.classList.add("stop");box.textContent="توقف: وثّق القيد وارفعه إلى صاحب الصلاحية. هذا النموذج لا يجيز التفعيل ولا إنشاء مورد أو صلاحية جديدة.";}else if(scope==="نعم، يحتاج اتفاقًا بين جهات"){box.textContent="يلزم توثيق ما تقدمه كل جهة وما تقبله، ومن يقرر ويموّل وينفّذ ويراجع؛ لا يُفترض الاتفاق قبل ثبوته.";}else if(scope==="لا، تعديل داخل صلاحية واحدة بعد التحقق"){box.textContent="تحقق من السند والموارد القائمة ومن أثر التعديل على النتيجة والآخرين قبل أي تنفيذ.";}else{box.textContent="أبقِ حالة الصلاحية والموارد «غير محسومة» حتى يتحقق منها صاحب الاختصاص.";}update();}
+function guard(){var scope=$("scope").value, box=$("guardrail");box.classList.remove("stop");if(scope==="يتجاوز الصلاحيات أو الموارد القائمة"){box.classList.add("stop");box.textContent="توقف: وثّق القيد وارفعه إلى صاحب الصلاحية. هذا النموذج لا يجيز التفعيل ولا إنشاء مورد أو صلاحية جديدة.";}else if(scope==="نعم، يحتاج اتفاقًا بين جهات"){box.textContent="يلزم توثيق ما تقدمه كل جهة وما تقبله، ومن يقرر ويموّل وينفّذ ويراجع؛ لا يُفترض الاتفاق قبل ثبوته.";}else if(scope==="لا، تعديل داخل صلاحية واحدة بعد التحقق"){box.textContent="تحقق من السند والموارد القائمة ومن أثر التعديل على النتيجة والآخرين قبل أي تنفيذ.";}else{box.textContent="أبقِ حالة الصلاحية والموارد «غير محسومة» حتى يتحقق منها صاحب الاختصاص.";}}
 search.addEventListener("input",function(){fill(search.value);render();});
 select.addEventListener("change",render);
-document.querySelectorAll("input,textarea,select").forEach(function(el){el.addEventListener("input",update);el.addEventListener("change",function(){guard();});});
-$("clear").addEventListener("click",function(){document.querySelectorAll("input,textarea").forEach(function(el){el.value="";});document.querySelectorAll("select").forEach(function(el){el.selectedIndex=0;});search.value="";fill("");render();guard();$("status").textContent="مُسحت حقول هذه الجلسة فقط؛ لم يُرسل شيء.";});
-fill("");render();guard();
+document.querySelectorAll("input,textarea,select").forEach(function(el){el.addEventListener("input",update);el.addEventListener("change",update);});
+$("clear").addEventListener("click",function(){
+$("offerHistory").replaceChildren();
+$("priorOffers").hidden=true;
+delete $("relation").dataset.pair;
+document.querySelectorAll("main details").forEach(function(n){n.open=false;});
+if(location.hash){try{history.replaceState(null,"",location.pathname+location.search);}catch(e){}}
+document.querySelectorAll("input,textarea").forEach(function(el){el.value="";});document.querySelectorAll("select").forEach(function(el){el.selectedIndex=0;});search.value="";fill("");render();$("status").textContent="مُسحت حقول هذه الجلسة فقط؛ لم يُرسل شيء.";});
+fill("");
+for(const item of Array.from(select.options)){
+ if(item.value&&item.value!=="د7")$("other").add(new Option(item.text,item.value));
+}
+function readSelection(jump){
+ const params=new URLSearchParams(location.hash.slice(1));
+ if(jump&&!params.has("move"))return;
+ const initial=params.get("move"), second=params.get("with");
+ if(jump){search.value="";fill("");}
+ select.value=known(initial)?initial:"";
+ const compare=select.value&&initial!=="د7"&&known(second)&&second!==initial&&second!=="د7";
+ $("other").value=compare?second:"";
+ $("join").open=!!compare;
+ render();
+ if(jump){
+   $("status").textContent=select.value?"تغيّرت الحركة. راجع ملاءمة ما أدخلته قبل الاستعمال.":"رمز الحركة غير معروف. راجع اختيارك.";
+   select.focus();
+ }
+}
+window.addEventListener("hashchange",function(){readSelection(true);});
+readSelection(false);
+
 })();
 </script>
 </body></html>
