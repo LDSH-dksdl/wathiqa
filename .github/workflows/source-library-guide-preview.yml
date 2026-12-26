@@ -81,7 +81,7 @@ jobs:
             echo "# Source library guide — validation evidence"
             echo
             if [[ "${PR_NUMBER}" == "push" ]]; then echo "- Trigger: push on ${GITHUB_REF_NAME}"; else echo "- Pull request: #${PR_NUMBER}"; fi
-echo "- Tested branch head: ${GITHUB_SHA}"
+            echo "- Tested branch head: ${GITHUB_SHA}"
             if [[ "${PR_NUMBER}" != "push" ]]; then echo "- PR base at run start: ${BASE_SHA}"; fi
             echo "- Main baseline at run start: ${MAIN_SHA}"
             echo "- Recovered guide checkpoint: b7bfd2995f4ebc4e3b20a1e41b5a27f449a845b5"
