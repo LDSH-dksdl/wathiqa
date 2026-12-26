@@ -296,6 +296,9 @@ original = path.read_text(encoding="utf-8")
 updated = transform(original)
 reapplied = transform(updated)
 if reapplied != updated:
+    import difflib
+    diff = list(difflib.unified_diff(updated.splitlines(), reapplied.splitlines(), fromfile="first-application", tofile="second-application", lineterm=""))
+    print("\\n".join(diff[:100]))
     raise SystemExit("Guide generator is not idempotent; refusing to write.")
 path.write_text(updated, encoding="utf-8")
 print("Updated index.html with a twelve-slide guide; current library engine preserved; second application is byte-identical.")
