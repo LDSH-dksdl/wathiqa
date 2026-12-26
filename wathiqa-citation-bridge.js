@@ -131,11 +131,20 @@
   }
   async function go(k,ordinal){
     const row=rows.get(k);let destinations=locations.get(k);
-    if(!destinations?.length||!destinations[0].target.isConnected){
+    const visible=t=>t?.isConnected&&t.closest('.page')?.getClientRects().length&&t.getClientRects().length&&getComputedStyle(t).visibility!=='hidden';
+    // The marker that opened the card identifies the reader's actual route.
+    // A catalog location can point to the parallel, currently hidden full page.
+    const origin=selected?.g;
+    const fromMarker=origin?.byKind.get(row?.kind)?.includes(k)&&visible(origin.target)
+      ?{target:origin.target,reason:'opened-marker'}:null;
+    let dest=fromMarker||destinations?.[ordinal]&&visible(destinations[ordinal].target)&&destinations[ordinal]
+      ||destinations?.find(d=>visible(d.target));
+    if(!dest){
       document.querySelector('.vw-btn[data-m="full"]')?.click();
-      await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));stamp='';rebuild();destinations=locations.get(k)
+      await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));stamp='';rebuild();destinations=locations.get(k);
+      dest=destinations?.find(d=>visible(d.target));
     }
-    const dest=destinations?.[ordinal]||destinations?.[0];if(!dest)return;
+    if(!dest)return;
     const g=groups.get(dest.target), kind=row?.kind||kindOf(k.split(':')[1]);
     lib.close();clear();clearFlash();
     if(g?.marker){g.marker.style.background=tone(kind);g.marker.style.color=ink(kind);g.marker.style.borderColor=tone(kind);g.marker.dataset.wqPreferredKind=kind;g.marker.dataset.wqPreferredKey=k}

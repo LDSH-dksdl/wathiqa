@@ -1,0 +1,26 @@
+name: Focused short-route citation return
+on:
+  push:
+    branches: [review/short-source-return-20261226]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            index.html
+            wathiqa-citation-bridge.js
+            assets/site
+            assistant
+            tests/short-source-return.mjs
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm install --no-save --ignore-scripts playwright@1.56.1
+      - run: python3 -m http.server 8765 --bind 127.0.0.1 > /tmp/roundtrip-server.log 2>&1 &
+      - run: node tests/short-source-return.mjs
