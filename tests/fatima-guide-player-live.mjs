@@ -27,7 +27,17 @@ async function runDevice(viewport){
     assert.ok(response&&response.ok(),'guide.html HTTP response not OK');
     const video=page.locator('#v');
     assert.equal(await video.count(),1);
-    assert.equal(await page.locator('video').count(),1);
+    assert.equal(await page.locator('video').count(),2);
+    assert.equal(await page.locator('video:visible').count(),1);
+    const experimentsDetails=page.locator('details.wq-tour-entry');
+    assert.equal(await experimentsDetails.count(),1);
+    assert.equal(await experimentsDetails.evaluate(el=>el.open),false);
+    assert.ok((await experimentsDetails.locator('summary').innerText()).includes('التجارب العملية'));
+    assert.ok((await experimentsDetails.locator('video source').getAttribute('src')).endsWith('experiments-guide-narrated-preview.mp4'));
+    await experimentsDetails.locator('summary').click();
+    assert.equal(await page.locator('video:visible').count(),2);
+    await experimentsDetails.locator('summary').click();
+    assert.equal(await page.locator('video:visible').count(),1);
     assert.equal(await page.locator('#list .ch').count(),11);
     assert.equal(await page.locator('#list .ch:visible').count(),11);
     assert.ok(await page.locator('#big').isVisible());
@@ -77,7 +87,7 @@ async function runDevice(viewport){
     await auto.click();
     assert.notEqual(await auto.getAttribute('aria-pressed'),initial);
     assert.deepEqual(errors,[]);
-    result.checks={onePlayer:true,elevenChapters:true,allDesktopChapterMediaLoaded:viewport.name==='desktop',representativePhoneChaptersLoaded:viewport.name==='phone',originalLinksMatch:true,boundaryNavigation:true,autoPlayToggle:true,responsiveLayout:true,noPageErrors:true};
+    result.checks={oneVisibleChapterPlayer:true,separateExperimentsPlayerCollapsedByDefault:true,experimentsPlayerDisclosureWorks:true,elevenChapters:true,allDesktopChapterMediaLoaded:viewport.name==='desktop',representativePhoneChaptersLoaded:viewport.name==='phone',originalLinksMatch:true,boundaryNavigation:true,autoPlayToggle:true,responsiveLayout:true,noPageErrors:true};
     result.status='PASS';
   }catch(e){
     result.status='FAIL';
@@ -93,6 +103,6 @@ await browser.close();
 const passed=results.filter(x=>x.status==='PASS').length;
 const failed=results.length-passed;
 await writeFile(join(out,'guide-player-live.json'),JSON.stringify(results,null,2));
-await writeFile(join(out,'REPORT.md'),'# Live 11-chapter guide player check\n\n- Device cases: '+results.length+'; passed '+passed+'; failed '+failed+'.\n- Desktop: all 11 chapter MP4s loaded metadata from the deployed site; phone: chapters 1, 4, 8 and 11 loaded.\n- Checked one player, media responses, original-source links, 16:9 ratio, boundaries, continuous-play toggle, responsive layout and short playback for representative chapters.\n- This is a reader/player technical check, not human listening or pronunciation approval.\n');
+await writeFile(join(out,'REPORT.md'),'# Live 11-chapter guide player check\n\n- Device cases: '+results.length+'; passed '+passed+'; failed '+failed+'.\n- The page has two distinct video elements: the active chapter player and a separate experiments-guide player inside a collapsed details section. Only the chapter player is visible by default; expanding the details reveals the second player, then collapsing it restores the single visible chapter player.\n- Desktop: all 11 chapter MP4s loaded metadata from the deployed site; phone: chapters 1, 4, 8 and 11 loaded.\n- Checked media responses, original-source links, 16:9 ratio, boundaries, continuous-play toggle, responsive layout and short playback for representative chapters.\n- This is a reader/player technical check, not human listening or pronunciation approval.\n');
 console.log(JSON.stringify({passed,failed,results},null,2));
 if(failed)process.exitCode=1;
