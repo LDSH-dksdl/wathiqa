@@ -50,9 +50,9 @@
   }
   function rebuild(){
     const visible=Array.from(pages.querySelectorAll('.page[data-sec]'));
-    // Rebuild only when the reader replaces/reorders its pages, not when
-    // markers themselves are inserted or the library is rendered.
-    const current=visible.map(p=>p.dataset.sec);
+    // Route switches toggle hidden on existing pages; include that state in the stamp.
+    // Rebuild on page replacement/reordering or route visibility changes, not marker insertion.
+    const current=visible.map(p=>p.dataset.sec+':'+(p.hidden?'hidden':'shown'));
     if(stamp===current.join('|')&&visible.every(p=>p.dataset.wqRoundtrip==='1'))return;
     stamp=current.join('|');groups.clear();locations.clear();rows.clear();
     pages.querySelectorAll('[data-wq-link-generated]').forEach(x=>x.remove());
@@ -172,7 +172,7 @@
     }
   }
   const scheduled=()=>{cancelAnimationFrame(frame);frame=requestAnimationFrame(rebuild)};
-  new MutationObserver(scheduled).observe(pages,{childList:true});
+  new MutationObserver(scheduled).observe(pages,{childList:true,attributes:true,attributeFilter:['hidden']});
   new MutationObserver(paint).observe(results,{childList:true});
   document.getElementById('wq-kb-close')?.addEventListener('click',clear);
   document.getElementById('wq-kb-section')?.addEventListener('change',clear);
