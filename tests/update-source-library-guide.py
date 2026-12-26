@@ -177,7 +177,7 @@ function addGuideSearch(parent){
  wrap.appendChild(chips);const empty=document.createElement('div');empty.className='wq-kb-guide-empty-demo';empty.textContent='عند غياب المطابقة: لا توجد نتائج تطابق عبارة البحث في هذا النطاق.';wrap.appendChild(empty);parent.appendChild(wrap);
 }
 function addGuideCategory(parent,page){
- const preferred={sources:[7],evidence:[12],limits:[15],notes:[12],comparisons:[12],contributions:[12],text:[15]};
+ const preferred={sources:[12,3,6],evidence:[12],limits:[15],notes:[2,3,4],comparisons:[12],contributions:[12],text:[15]};
  const example=guideExample(page.key,preferred[page.key]||[]);
  const preview=document.createElement('div');preview.className='wq-kb-guide-preview';
  const label=document.createElement('span');label.textContent=example?'مثال فعلي من القسم '+example.section.id+' · '+example.section.title:'لا توجد مادة متاحة لهذا التصنيف في البيانات الحالية';
