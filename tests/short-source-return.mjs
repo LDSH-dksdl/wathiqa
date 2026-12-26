@@ -12,7 +12,7 @@ try {
  await page.locator('#pages [data-wq-link-generated]').first().waitFor();
  async function run(sec,title,route){
   const markers=page.locator('#pages [data-wq-link-generated][data-wq-link-section="'+sec+'"]:visible');
-  const count=await markers.count();let card;
+  const count=await markers.count();let card; console.log('MARKERS',sec,count,await page.evaluate(sec=>[...document.querySelectorAll('#pages [data-wq-link-generated][data-wq-link-section="'+sec+'"]')].map(e=>[e.closest('.page')?.id,e.getClientRects().length,e.parentElement?.id]).slice(0,12),sec));
   for(let i=0;i<count;i++){
    await markers.nth(i).click();
    card=page.locator('#wq-kb-results .wq-kb-card[data-kind="source"]').filter({hasText:title}).first();
