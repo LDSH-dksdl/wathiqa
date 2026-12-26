@@ -89,6 +89,14 @@ try {
       await textOf(page,'.wq-kb-guide-title')==='مساحات العمل العملية' &&
       await practical.count()===3,
       {cards:await practical.allTextContents()});
+    const practicalLayout = await page.locator('.wq-kb-guide-practical-grid').evaluate(el=>({
+      columns:getComputedStyle(el).gridTemplateColumns.split(' ').length,
+      width:el.clientWidth,scrollWidth:el.scrollWidth
+    }));
+    check(device+' practical cards use the correct responsive columns',
+      practicalLayout.columns===(device==='phone'?1:3) &&
+      practicalLayout.scrollWidth<=practicalLayout.width+1,
+      practicalLayout);
     await capture(page,device+'-11-practical');
 
     await next(page);
@@ -102,19 +110,17 @@ try {
     const dimensions = await page.locator('#wq-kb-guide').evaluate(el=>{
       const scroller=el.querySelector('.wq-kb-guide-scroll');
       const flow=el.querySelector('.wq-kb-guide-flow');
-      const grid=el.querySelector('.wq-kb-guide-practical-grid');
       return {
         guideWidth:el.clientWidth,guideScrollWidth:el.scrollWidth,
         scrollerWidth:scroller.clientWidth,scrollerScrollWidth:scroller.scrollWidth,
-        flowDirection:flow?getComputedStyle(flow).flexDirection:null,
-        practicalColumns:grid?getComputedStyle(grid).gridTemplateColumns.split(' ').length:null
+        flowDirection:flow?getComputedStyle(flow).flexDirection:null
       };
     });
     const responsive = dimensions.guideScrollWidth<=dimensions.guideWidth+1 &&
       dimensions.scrollerScrollWidth<=dimensions.scrollerWidth+1 &&
-      (device!=='phone'||(dimensions.flowDirection==='column'&&dimensions.practicalColumns===1)) &&
-      (device!=='desktop'||(dimensions.flowDirection==='row'&&dimensions.practicalColumns===3));
-    check(device+' responsive layout without horizontal overflow',responsive,dimensions);
+      (device!=='phone'||dimensions.flowDirection==='column') &&
+      (device!=='desktop'||dimensions.flowDirection==='row');
+    check(device+' navigation layout without horizontal overflow',responsive,dimensions);
 
     await page.locator('#wq-kb-guide .wq-kb-guide-back').click();
     check(device+' guide returns to open library',
