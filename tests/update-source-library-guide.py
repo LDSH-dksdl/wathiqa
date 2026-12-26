@@ -275,9 +275,9 @@ def transform(html):
         raise SystemExit("Cannot locate showGuide for helper insertion.")
     if existing:
         old_helpers = html.index("function guideCounts(){")
-        html = html[:old_helpers].rstrip() + "\\n" + helpers.lstrip("\\n") + html[at:]
+        html = html[:old_helpers].rstrip() + "\n" + helpers.lstrip("\n") + html[at:]
     else:
-        html = html[:at].rstrip() + "\\n" + helpers.lstrip("\\n") + html[at:]
+        html = html[:at].rstrip() + "\n" + helpers.lstrip("\n") + html[at:]
     show_start = html.find("function showGuide(){")
     hide_start = html.find("\nfunction hideGuide(){", show_start)
     if show_start < 0 or hide_start < 0:
