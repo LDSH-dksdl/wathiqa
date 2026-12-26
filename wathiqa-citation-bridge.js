@@ -137,8 +137,10 @@
     const origin=selected?.g;
     const fromMarker=origin?.byKind.get(row?.kind)?.includes(k)&&visible(origin.target)
       ?{target:origin.target,reason:'opened-marker'}:null;
-    let dest=fromMarker||destinations?.[ordinal]&&visible(destinations[ordinal].target)&&destinations[ordinal]
-      ||destinations?.find(d=>visible(d.target));
+    // Honor an explicitly chosen visible numbered destination. The opening
+    // marker substitutes only when that requested destination is hidden.
+    const requested=destinations?.[ordinal];
+    let dest=visible(requested?.target)?requested:fromMarker||destinations?.find(d=>visible(d.target));
     if(!dest){
       document.querySelector('.vw-btn[data-m="full"]')?.click();
       await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));stamp='';rebuild();destinations=locations.get(k);
