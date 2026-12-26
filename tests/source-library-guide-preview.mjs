@@ -45,6 +45,10 @@ try {
     check(device+' guide opens on first slide',
       await textOf(page,'.wq-kb-guide-page')==='1 / 12',
       {title:await textOf(page,'.wq-kb-guide-title')});
+    const counterDirection=await page.locator('.wq-kb-guide-page').evaluate(el=>getComputedStyle(el).direction);
+    check(device+' page counter displays left-to-right',
+      counterDirection==='ltr',
+      {direction:counterDirection,text:await textOf(page,'.wq-kb-guide-page')});
     check(device+' desktop and phone explanation present',
       await page.locator('.wq-kb-guide-devices .wq-kb-guide-device').count()===2,
       {labels:await page.locator('.wq-kb-guide-device-title').allTextContents()});
