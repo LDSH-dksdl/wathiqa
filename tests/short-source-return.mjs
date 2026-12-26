@@ -43,7 +43,7 @@ try {
   results.push({route,sec,anchor,title,key});console.log('PASS',JSON.stringify(results.at(-1)));
  }
  for(const [s,t,a] of cases)await run(s,t,a,'short');
- await page.locator('.vw-btn[data-m="full"]:visible').first().click();
+ await page.goto('http://127.0.0.1:8765/index.html#full'); await page.reload(); await page.locator('#pages [data-wq-link-generated]').first().waitFor();
  for(const [s,t,a] of cases.slice(0,2))await run(s,t,a,'full');
  assert.equal(results.length,9);assert.deepEqual(errors,[]);
 }finally{await browser.close()}
