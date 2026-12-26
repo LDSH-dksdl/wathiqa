@@ -94,7 +94,8 @@ css = r'''
 .wq-kb-guide-chip[data-kind="validation"]{--card-color:#9b4c35;background:#9b4c35;color:#fff}
 .wq-kb-guide-practical-card[data-kind="validation"]{--card-color:#9b4c35}
 .wq-kb-guide-sample-citation{direction:auto;unicode-bidi:plaintext;text-align:start;overflow-wrap:anywhere}
-.wq-kb-guide-practical-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:10px 0}\n.wq-kb-guide-practical-card:last-child{grid-column:1/-1}
+.wq-kb-guide-practical-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:10px 0}
+.wq-kb-guide-practical-card:last-child{grid-column:1/-1}
 .wq-kb-guide-practical-card{min-width:0;padding:9px;border:1px solid #d5e2de;border-inline-start:4px solid var(--card-color);border-radius:10px;background:#fff;color:#314b49}
 .wq-kb-guide-practical-card .wq-kb-guide-preview-tab{margin-bottom:7px}
 .wq-kb-guide-practical-card strong{display:block;color:#174b4d;font-size:11px;line-height:1.55}
