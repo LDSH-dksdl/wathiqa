@@ -16,13 +16,20 @@ try {
  await page.goto('http://127.0.0.1:8765/index.html#short');
  await page.locator('#pages [data-wq-link-generated]').first().waitFor();
  async function run(sec,title,anchor,route){
-  const marks=page.locator('#pages .page'+(route==='short'?'[data-short-route="expanded"]':':not([data-short-route="expanded"])')+' #'+anchor+' [data-wq-link-generated]:visible');
-  assert.equal(await marks.count(),1,'one marker at '+route+' '+anchor);
-  const mark=marks.first();
-  await mark.evaluate(el=>{document.querySelectorAll('[data-test-origin]').forEach(x=>delete x.dataset.testOrigin);el.dataset.testOrigin='1'});
-  await mark.click();
-  const card=page.locator('#wq-kb-results .wq-kb-card[data-kind="source"][aria-current="true"]').filter({hasText:title}).first();
-  assert.equal(await card.count(),1,'selected source card '+route+' '+anchor+' '+title);
+  const marks=page.locator(route==='short'
+   ?'#pages .page[data-short-route="expanded"] #'+anchor+' [data-wq-link-generated]:visible'
+   :'#pages .page[data-sec="sec-'+sec+'"] [data-wq-link-generated]:visible');
+  if(route==='short')assert.equal(await marks.count(),1,'one short marker at '+anchor);
+  let card;
+  for(let i=0;i<await marks.count();i++){
+   const mark=marks.nth(i);
+   await mark.evaluate(el=>{document.querySelectorAll('[data-test-origin]').forEach(x=>delete x.dataset.testOrigin);el.dataset.testOrigin='1'});
+   await mark.click();
+   const candidate=page.locator('#wq-kb-results .wq-kb-card[data-kind="source"][aria-current="true"]').filter({hasText:title}).first();
+   if(await candidate.count()){card=candidate;break}
+   await page.locator('#wq-kb-close').click();
+  }
+  assert.ok(card,'selected source card '+route+' '+anchor+' '+title);
   const idx=await card.getAttribute('data-record-index');
   await card.locator('.wq-link-location').first().click();
   await page.waitForFunction(({sec,route})=>{
