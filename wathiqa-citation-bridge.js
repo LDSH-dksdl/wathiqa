@@ -172,7 +172,7 @@
     }
   }
   const scheduled=()=>{cancelAnimationFrame(frame);frame=requestAnimationFrame(rebuild)};
-  new MutationObserver(scheduled).observe(pages,{childList:true,attributes:true,attributeFilter:['hidden']});
+  new MutationObserver(scheduled).observe(pages,{childList:true,subtree:true,attributes:true,attributeFilter:['hidden']});
   new MutationObserver(paint).observe(results,{childList:true});
   document.getElementById('wq-kb-close')?.addEventListener('click',clear);
   document.getElementById('wq-kb-section')?.addEventListener('change',clear);
