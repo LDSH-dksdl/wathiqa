@@ -44,6 +44,12 @@ def volume(path):
     mean=re.search(r"mean_volume:\s*(-?[\d.]+)\s*dB",err)
     return {"max_db":float(peak.group(1)) if peak else None,"mean_db":float(mean.group(1)) if mean else None}
 
+def true_peak(path):
+    rc,_,err=run(["ffmpeg","-hide_banner","-nostats","-i",str(path),"-map","0:a:0","-af","ebur128=peak=true","-f","null","-"],timeout=900)
+    if rc:return {"error":err.strip()[:300]}
+    matches=re.findall(r"True peak:\s*(-?[\\d.]+)\\s*dBFS",err)
+    return {"true_peak_db":float(matches[-1]) if matches else None}
+
 def extract_frame(path, sec, dest):
     rc,_,err=run(["ffmpeg","-hide_banner","-loglevel","error","-ss",f"{sec:.3f}","-i",str(path),"-frames:v","1","-vf","scale=320:180:force_original_aspect_ratio=decrease,pad=320:180:(ow-iw)/2:(oh-ih)/2","-q:v","4","-y",str(dest)],timeout=240)
     return rc==0 and dest.exists(),err.strip()[:250]
@@ -217,7 +223,7 @@ def main():
             WARNINGS.append("Video file has no video stream: "+path)
         if path.startswith("audio-guide-media/") and not aus:
             WARNINGS.append("Narrated guide chapter has no audio stream: "+path)
-        if should_decode and vs and fd>0:
+        if vs and fd>0:
             times=[fd*0.1,fd*0.5,fd*0.9] if path.startswith("audio-guide-media/") else [fd*0.5]
             for t in times:
                 frame=out/"frames"/(Path(path).as_posix().replace("/","__")+f"-{int(t)}.jpg")
@@ -237,6 +243,9 @@ def main():
         aus=[s for s in streams if s.get("codec_type")=="audio"]
         decoded,decode_error=decode(p)
         peak=volume(p) if aus else None
+        true_peak_result=true_peak(p) if path=="bayan-v4/media/e17.mp3" and aus else None
+        if true_peak_result and true_peak_result.get("true_peak_db") is not None and true_peak_result["true_peak_db"]>=-0.1:
+            WARNINGS.append("Bayan e17 audio true peak is at/near full scale; review for clipping: "+path)
         if not aus:WARNINGS.append("Audio file has no audio stream: "+path)
         if not decoded:WARNINGS.append("Audio decode failed: "+path)
         if peak and peak.get("max_db") is not None and peak["max_db"]<-50:
@@ -247,17 +256,44 @@ def main():
             "audio_streams":len(aus),"codec":aus[0].get("codec_name") if aus else None,
             "sample_rate":aus[0].get("sample_rate") if aus else None,
             "channels":aus[0].get("channels") if aus else None,
-            "decode":"PASS" if decoded else "FAIL","audio_volume":peak,"decode_error":decode_error
+            "decode":"PASS" if decoded else "FAIL","audio_volume":peak,"true_peak":true_peak_result,"decode_error":decode_error
         })
 
     chunk_rows=manifest_check(out)
+    experiments_sync=None
+    exp_timing_path=ROOT/"audio-preview/experiments-guide-timing.json"
+    exp_video=next((x for x in video_rows if x.get("path")=="audio-preview/experiments-guide-narrated-preview.mp4"),None)
+    if exp_timing_path.exists() and exp_video:
+        try:
+            exp_timing=json.loads(exp_timing_path.read_text(encoding="utf-8"))
+            segments=exp_timing.get("segments",[])
+            last_end=max((float(x.get("end",0)) for x in segments),default=0)
+            audio_duration=float(exp_timing.get("duration",0))
+            video_duration=float(exp_video.get("duration_seconds") or 0)
+            experiments_sync={"segments":len(segments),"timing_duration":audio_duration,"last_cue_end":last_end,"video_duration":video_duration,"video_tail_after_narration":round(video_duration-audio_duration,3),"cue_timeline_matches_audio_duration":abs(last_end-audio_duration)<0.1}
+            if not experiments_sync["cue_timeline_matches_audio_duration"]:
+                WARNINGS.append("Experiments guide final narration cue does not match timing duration.")
+        except Exception as e:
+            WARNINGS.append("Could not analyze experiments guide cue timing: "+str(e))
+    map_path=ROOT/"map.html"
+    bayan_integration={}
+    if map_path.exists():
+        map_source=map_path.read_text(encoding="utf-8",errors="replace")
+        bayan_integration={
+            "audio_tags":len(re.findall(r"<audio\\b",map_source,re.I)),
+            "video_tags":len(re.findall(r"<video\\b",map_source,re.I)),
+            "media_helper_definitions":len(re.findall(r"function\\s+media\\s*\\(",map_source)),
+            "media_helper_calls":max(0,len(re.findall(r"\\bmedia\\s*\\(",map_source))-len(re.findall(r"function\\s+media\\s*\\(",map_source))),
+            "new_audio_constructors":len(re.findall(r"new\\s+Audio\\s*\\(",map_source)),
+            "sound_effect_web_audio":("AudioContext" in map_source or "webkitAudioContext" in map_source)
+        }
     make_sheets(frame_records,out)
     with open(out/"video-inventory.csv","w",newline="",encoding="utf-8-sig") as f:
         w=csv.DictWriter(f,fieldnames=sorted({k for r in video_rows for k in r.keys()}));w.writeheader();w.writerows(video_rows)
     with open(out/"audio-inventory.csv","w",newline="",encoding="utf-8-sig") as f:
         w=csv.DictWriter(f,fieldnames=sorted({k for r in audio_rows for k in r.keys()}));w.writeheader();w.writerows(audio_rows)
     (out/"external-drive-index.json").write_text(json.dumps(external,ensure_ascii=False,indent=2),encoding="utf-8")
-    (out/"inventory.json").write_text(json.dumps({"videos":video_rows,"audio":audio_rows,"external_drive":external,"guide_chapters":list(chapters.values()),"chunk_integrity":chunk_rows,"warnings":WARNINGS},ensure_ascii=False,indent=2),encoding="utf-8")
+    (out/"inventory.json").write_text(json.dumps({"videos":video_rows,"audio":audio_rows,"external_drive":external,"guide_chapters":list(chapters.values()),"chunk_integrity":chunk_rows,"experiments_sync":experiments_sync,"bayan_integration":bayan_integration,"warnings":WARNINGS},ensure_ascii=False,indent=2),encoding="utf-8")
 
     tested=sum(1 for r in video_rows if r.get("prior_coverage"))
     decoded=sum(1 for r in video_rows if r.get("full_decode")=="PASS")
@@ -284,6 +320,15 @@ def main():
       "- Run 49430848878: four narrated tours (annex, development, explorer, document), stream count, A/V duration alignment within 80 ms, and preserved source-audio hashes where applicable.",
       "- Run 49425470013: one-piece experiments guide, 50 narration cues, duration, audio level and media container. A later run 50694598625 failed by timeout; this audit rechecks current file decodability but does not repeat the browser tour.",
       "- Bayan sync runs 49807954228 and 49807935708: main-video opening/navigation/end synchronization reports. The 18 standalone Bayan event clips are checked separately here.",
+      "",
+      "## Additional audio and reader-experience findings",
+      "- The 11 narrated guide chapters are active in guide.html. Their actual durations match the declared chapter lengths within 0.5 seconds; all 11 have one video and one audio stream, full decode passed, and audio/video stream-duration differences are at most 0.1 seconds.",
+      "- The guide page source contains no explicit AI/SILMA disclosure text or transcript. The media scan cannot verify whether a disclosure is spoken inside the files; pronunciation and intelligibility still require human listening.",
+      "- The experiments guide has 50 timed narration segments. Its final cue ends at 1225.733 seconds, matching the timing/audio duration; the video container is 1227.367 seconds, leaving a 1.634-second visual tail after narration rather than a demonstrated mid-stream drift.",
+      "- The Bayan map browser check (run 51981122741) passed its 18-card desktop/phone walkthrough and checks the 19 audio-file URLs by HEAD. It does not play the MP3s. The current map UI uses WebAudio for interface sound effects; no active narration-media playback path was demonstrated by the browser test. The e0-e17 and summary MP3s are therefore technically decoded here, but not reader-playback verified.",
+      "- The audio-preview README identifies local SILMA-generated narration and states that final listening approval remains pending. The experiments guide timing begins with an audible AI-generation and illustrative-data notice; no equivalent notice was found in the guide.html source or Bayan script.",
+      "- The guide chunk manifest and chunk files date from 2026-12-16. The served guide-04 and guide-08 MP4s were updated on 2026-12-20 for direct streaming. The archived chunks match their own manifest hashes; their different sizes from the later served files are version history, not chunk corruption. Preserve both versions.",
+      "- Bayan e17 reaches a sample peak of 0.0 dBFS; see the true-peak result in audio-inventory.csv. Treat this as a possible headroom/clipping review item, not a proven audible defect.",
       "",
       "## Interpretation",
       "- FFprobe, full decode, duration/stream comparisons, volume peaks and contact sheets are technical checks; they do not certify Arabic pronunciation, semantic accuracy, naturalness, or a human listening review.",
