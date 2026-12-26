@@ -66,16 +66,30 @@ css = r'''
 .wq-kb-guide-empty-demo{padding:8px 10px;border:1px dashed #b6ceca;border-radius:8px;background:#f7faf9;color:#58716d;font-size:10px;line-height:1.6}
 .wq-kb-guide-preview-tab{display:inline-flex;align-items:center;gap:5px;border-radius:999px;padding:5px 9px;font-size:10px;font-weight:700;white-space:nowrap}
 .wq-kb-guide-preview-tab .count{display:inline-grid;place-items:center;min-width:17px;height:17px;border-radius:999px;background:#ffffff55;color:inherit;font-size:9px}
-.wq-kb-guide-preview-tab[data-kind="sources"],.wq-kb-guide-chip[data-kind="sources"]{--card-color:#07545a;background:#07545a;color:#fff}
-.wq-kb-guide-preview-tab[data-kind="evidence"],.wq-kb-guide-chip[data-kind="evidence"]{--card-color:#277985;background:#277985;color:#fff}
-.wq-kb-guide-preview-tab[data-kind="limits"],.wq-kb-guide-chip[data-kind="limits"]{--card-color:#3f7e73;background:#3f7e73;color:#fff}
-.wq-kb-guide-preview-tab[data-kind="notes"],.wq-kb-guide-chip[data-kind="notes"]{--card-color:#82642f;background:#82642f;color:#fff}
-.wq-kb-guide-preview-tab[data-kind="comparisons"],.wq-kb-guide-chip[data-kind="comparisons"]{--card-color:#ead9a5;background:#ead9a5;color:#163f43}
-.wq-kb-guide-preview-tab[data-kind="contributions"],.wq-kb-guide-chip[data-kind="contributions"]{--card-color:#84aaa2;background:#84aaa2;color:#123f42}
-.wq-kb-guide-preview-tab[data-kind="text"],.wq-kb-guide-chip[data-kind="text"]{--card-color:#bfdcd7;background:#bfdcd7;color:#0c4549}
-.wq-kb-guide-preview-tab[data-kind="alternatives"],.wq-kb-guide-chip[data-kind="alternatives"],.wq-kb-guide-practical-card[data-kind="alternatives"]{--card-color:#694878;background:#694878;color:#fff}
-.wq-kb-guide-preview-tab[data-kind="applications"],.wq-kb-guide-chip[data-kind="applications"],.wq-kb-guide-practical-card[data-kind="applications"]{--card-color:#315f96;background:#315f96;color:#fff}
-.wq-kb-guide-preview-tab[data-kind="validation"],.wq-kb-guide-chip[data-kind="validation"],.wq-kb-guide-practical-card[data-kind="validation"]{--card-color:#9b4c35;background:#9b4c35;color:#fff}
+
+.wq-kb-guide-preview-tab[data-kind="sources"]{--card-color:#07545a;background:#07545a!important;border-color:#07545a!important;color:#fff!important}
+.wq-kb-guide-chip[data-kind="sources"]{--card-color:#07545a;background:#07545a;color:#fff}
+.wq-kb-guide-preview-tab[data-kind="evidence"]{--card-color:#277985;background:#277985!important;border-color:#277985!important;color:#fff!important}
+.wq-kb-guide-chip[data-kind="evidence"]{--card-color:#277985;background:#277985;color:#fff}
+.wq-kb-guide-preview-tab[data-kind="limits"]{--card-color:#3f7e73;background:#3f7e73!important;border-color:#3f7e73!important;color:#fff!important}
+.wq-kb-guide-chip[data-kind="limits"]{--card-color:#3f7e73;background:#3f7e73;color:#fff}
+.wq-kb-guide-preview-tab[data-kind="notes"]{--card-color:#82642f;background:#82642f!important;border-color:#82642f!important;color:#fff!important}
+.wq-kb-guide-chip[data-kind="notes"]{--card-color:#82642f;background:#82642f;color:#fff}
+.wq-kb-guide-preview-tab[data-kind="comparisons"]{--card-color:#ead9a5;background:#ead9a5!important;border-color:#ead9a5!important;color:#163f43!important}
+.wq-kb-guide-chip[data-kind="comparisons"]{--card-color:#ead9a5;background:#ead9a5;color:#163f43}
+.wq-kb-guide-preview-tab[data-kind="contributions"]{--card-color:#84aaa2;background:#84aaa2!important;border-color:#84aaa2!important;color:#123f42!important}
+.wq-kb-guide-chip[data-kind="contributions"]{--card-color:#84aaa2;background:#84aaa2;color:#123f42}
+.wq-kb-guide-preview-tab[data-kind="text"]{--card-color:#bfdcd7;background:#bfdcd7!important;border-color:#bfdcd7!important;color:#0c4549!important}
+.wq-kb-guide-chip[data-kind="text"]{--card-color:#bfdcd7;background:#bfdcd7;color:#0c4549}
+.wq-kb-guide-preview-tab[data-kind="alternatives"]{--card-color:#694878;background:#694878!important;border-color:#694878!important;color:#fff!important}
+.wq-kb-guide-chip[data-kind="alternatives"]{--card-color:#694878;background:#694878;color:#fff}
+.wq-kb-guide-practical-card[data-kind="alternatives"]{--card-color:#694878}
+.wq-kb-guide-preview-tab[data-kind="applications"]{--card-color:#315f96;background:#315f96!important;border-color:#315f96!important;color:#fff!important}
+.wq-kb-guide-chip[data-kind="applications"]{--card-color:#315f96;background:#315f96;color:#fff}
+.wq-kb-guide-practical-card[data-kind="applications"]{--card-color:#315f96}
+.wq-kb-guide-preview-tab[data-kind="validation"]{--card-color:#9b4c35;background:#9b4c35!important;border-color:#9b4c35!important;color:#fff!important}
+.wq-kb-guide-chip[data-kind="validation"]{--card-color:#9b4c35;background:#9b4c35;color:#fff}
+.wq-kb-guide-practical-card[data-kind="validation"]{--card-color:#9b4c35}
 .wq-kb-guide-sample-citation{direction:auto;unicode-bidi:plaintext;text-align:start;overflow-wrap:anywhere}
 .wq-kb-guide-practical-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:10px 0}
 .wq-kb-guide-practical-card{min-width:0;padding:9px;border:1px solid #d5e2de;border-inline-start:4px solid var(--card-color);border-radius:10px;background:#fff;color:#314b49}
