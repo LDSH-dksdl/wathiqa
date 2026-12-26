@@ -1,0 +1,67 @@
+name: Fatima read-only media coverage audit
+
+on:
+  push:
+    branches:
+      - review/fatima-media-audit-20261226
+    paths:
+      - .github/workflows/fatima-media-audit.yml
+      - tests/fatima-media-audit.py
+      - tests/fatima-live-a11.mjs
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fatima-media-audit
+  cancel-in-progress: false
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout the audit candidate
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Install FFmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+
+      - name: Install Python image support
+        run: python -m pip install --upgrade pip pillow
+
+      - name: Run read-only media integrity and visual-sample audit
+        id: media
+        run: python tests/fatima-media-audit.py --output media-audit
+
+      - name: Install Playwright
+        if: always()
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+
+      - name: Check A11 on the deployed public pages
+        if: always()
+        continue-on-error: true
+        run: node tests/fatima-live-a11.mjs media-audit/live
+
+      - name: Create evidence checksums
+        if: always()
+        run: |
+          if [ -d media-audit ]; then
+            (cd media-audit && find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS)
+          fi
+
+      - name: Upload the audit evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fatima-media-audit-20261226
+          path: media-audit/
+          if-no-files-found: warn
+          retention-days: 30
