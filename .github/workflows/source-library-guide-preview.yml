@@ -63,6 +63,8 @@ jobs:
           PR_NUMBER: ${{ github.event.pull_request.number || 'push' }}
         run: |
           set -euo pipefail
+          git fetch origin main --quiet
+          MAIN_SHA=$(git rev-parse origin/main)
           mkdir -p source-library-guide-evidence/preview/assets
           cp index.html source-library-guide-evidence/preview/
           cp wathiqa-citation-bridge.js source-library-guide-evidence/preview/
@@ -78,10 +80,11 @@ jobs:
           {
             echo "# Source library guide — validation evidence"
             echo
-            echo "- Pull request: #${PR_NUMBER}"
-            echo "- PR base at run start: ${BASE_SHA}"
+            if [[ "${PR_NUMBER}" == "push" ]]; then echo "- Trigger: push on ${GITHUB_REF_NAME}"; else echo "- Pull request: #${PR_NUMBER}"; fi
+            echo "- Tested branch head: ${GITHUB_SHA}"
+            if [[ "${PR_NUMBER}" != "push" ]]; then echo "- PR base at run start: ${BASE_SHA}"; fi
+            echo "- Main baseline at run start: ${MAIN_SHA}"
             echo "- Recovered guide checkpoint: b7bfd2995f4ebc4e3b20a1e41b5a27f449a845b5"
-            echo "- Current main baseline at task start: 1ad6ed33e5383448b6a9b7da1df41f053a933e48"
             echo "- Tested index Git blob: $(git hash-object index.html)"
             echo "- Tested index SHA-256: $(sha256sum index.html | cut -d' ' -f1)"
             echo
