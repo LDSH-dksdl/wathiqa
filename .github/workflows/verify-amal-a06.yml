@@ -1,0 +1,75 @@
+name: Verify first book card and page mapping
+on:
+  push:
+    branches: ['verify/amal-a06-192']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 6eb82445ddb84dc5b810938e518328d545cbad02
+          persist-credentials: false
+      - run: |
+          sha256sum wathiqa.pdf
+          echo '30943fa64adc247d5ca5a87bdfa6f844624aa8985938c2ed3cae22af6e83f0b3  wathiqa.pdf' | sha256sum -c
+          pdfinfo wathiqa.pdf | grep -E '^Pages:[[:space:]]+132$'
+          python - <<'PY'
+          import json,re
+          from pathlib import Path
+          s=Path('books/index.html').read_text()
+          j=json.loads(re.search(r'<script>const books=(.*?);const b=',s).group(1))
+          assert j==json.loads(Path('books/editions.json').read_text())
+          assert j['document']['pages']==118
+          print('metadata identical')
+          PY
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save playwright && npx playwright install chromium
+      - run: |
+          python -m http.server 8765 > /tmp/amal-http.log 2>&1 &
+          mkdir -p /tmp/amal-evidence
+          cat > amal-test.cjs <<'JS'
+          const {chromium}=require('playwright');
+          const assert=require('node:assert/strict');
+          (async()=>{
+            const browser=await chromium.launch({headless:true});
+            const base='http://127.0.0.1:8765';
+            const counts=[83,84,85,86,87,88,89,90,91,92,94,97,98,99];
+            for(const width of [1366,390]){
+              const page=await browser.newPage({viewport:{width,height:900}});
+              await page.goto(base+'/books/');
+              await page.locator('.book').first().waitFor();
+              const card=page.locator('.book').first();
+              assert.match(await card.innerText(),/132 صفحة منها 14 تتمة/);
+              const bounds=await card.evaluate(e=>({width:e.clientWidth,scroll:e.scrollWidth}));
+              assert.ok(bounds.scroll<=bounds.width+1,JSON.stringify(bounds));
+              await page.screenshot({path:'/tmp/amal-evidence/card-'+width+'.png',fullPage:true});
+              await page.route('**/*.pdf*',r=>r.fulfill({contentType:'text/html',body:'PDF route test'}));
+              for(const [book,n,max,expected] of [
+                ...Array.from({length:118},(_,i)=>['document',i+1,118,i+1+counts.filter(k=>k<i+1).length]),
+                ['annex',272,272,272],['development',229,229,229]
+              ]){
+                await page.goto(base+'/books/');
+                await page.selectOption('#book',book);
+                assert.equal(await page.locator('#page').getAttribute('max'),String(max));
+                await page.fill('#page',String(n));
+                await Promise.all([page.waitForURL(u=>u.hash==='#page='+expected),page.locator('#jump button').click()]);
+                assert.equal(new URL(page.url()).pathname,book==='document'?'/wathiqa.pdf':book==='annex'?'/books/executive-annex.pdf':'/books/project-build-record.pdf');
+              }
+              console.log(JSON.stringify({width,bounds,routeChecks:120}));
+              await page.close();
+            }
+            await browser.close();
+          })().catch(e=>{console.error(e);process.exit(1)});
+          JS
+          node amal-test.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: amal-a06-card-evidence
+          path: /tmp/amal-evidence
