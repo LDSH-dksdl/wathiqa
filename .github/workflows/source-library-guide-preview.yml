@@ -56,7 +56,7 @@ jobs:
           PR_NUMBER: ${{ github.event.pull_request.number }}
         run: |
           set -euo pipefail
-          mkdir -p source-library-guide-evidence/preview
+          mkdir -p source-library-guide-evidence/preview/assets
           cp index.html source-library-guide-evidence/preview/
           cp wathiqa-citation-bridge.js source-library-guide-evidence/preview/
           cp -a assistant source-library-guide-evidence/preview/
