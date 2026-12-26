@@ -16,12 +16,12 @@ try {
   for(let i=0;i<count;i++){
    await markers.nth(i).click();
    card=page.locator('#wq-kb-results .wq-kb-card[data-kind="source"]').filter({hasText:title}).first();
-   if(await card.count())break;
+   if(await card.count()&&await card.getAttribute('aria-current')==='true')break;
    await page.locator('#wq-kb-close').click();card=null;
   }
   assert.ok(card,'card '+sec+' '+title);
   const idx=await card.getAttribute('data-record-index');
-  await card.locator('.wq-link-location').first().click(); 
+  await card.locator('.wq-link-location').first().click(); await page.waitForTimeout(500); console.log('DEBUG',sec,title,await page.evaluate(()=>({hash:location.hash,flash:[...document.querySelectorAll('.wq-link-flash')].map(e=>[e.closest('.page')?.dataset.sec,e.closest('.page')?.dataset.shortRoute,e.getClientRects().length,e.closest('.page')?.getClientRects().length,e.dataset.wqFlashKey]),panel:document.querySelector('#wq-kb-panel')?.hidden}))); 
   await page.waitForFunction(({sec,route})=>{
    const f=document.querySelector('#pages .wq-link-flash');const p=f?.closest('.page');
    return !!f?.getClientRects().length&&!!p?.getClientRects().length&&(route==='short'?p.dataset.shortRoute==='expanded':p.dataset.sec==='sec-'+sec&&p.dataset.shortRoute!=='expanded');
