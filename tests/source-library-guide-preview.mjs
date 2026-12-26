@@ -80,7 +80,15 @@ try {
         await textOf(page,'.wq-kb-guide-title')===title &&
         await tab.count()===1 && style===color && sample.length>15,
         {title:await textOf(page,'.wq-kb-guide-title'),color:style,sample:sample.slice(0,180)});
-      if (key==='sources') await capture(page,device+'-04-sources');
+      if (key==='sources') {
+        const sourceTitle=await textOf(page,'.wq-kb-guide-sample strong');
+        check(device+' source example has a readable label',!/^https?:\\/\\//i.test(sourceTitle),{sourceTitle});
+        await capture(page,device+'-04-sources');
+      }
+      if (key==='notes') {
+        check(device+' note example is explanatory, not an implementation snippet',
+          !/JSON\\.parse|HTML\\.match/.test(sample),{sample:sample.slice(0,180)});
+      }
     }
 
     await next(page);
