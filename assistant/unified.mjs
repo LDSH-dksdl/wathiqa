@@ -26,10 +26,31 @@ function fold(hide){$('wq-local').hidden=hide;$('wq-search-toggle').setAttribute
 let publicData;
 async function retrieve(){publicData=await loadPublic();}
 const bookLinks={'book-document':'../wathiqa.pdf','book-annex':'../books/executive-annex.pdf','book-development':'../books/project-build-record.pdf'};
-const referenceHref=id=>scope==='observatory'&&/^obs-(move|tool)-/.test(id)?new URL('../observatory/',base).href:Object.hasOwn(bookLinks,id)?new URL(bookLinks[id],base).href:publicData?.records.some(r=>r.id===id)?linkFor(publicData.records.find(r=>r.id===id),publicData.ids,publicData.links):null;
-window.WQ={live,release,toolScope,endpoint,referenceHref,questions:questions[scope]||questions.document,where,fold,retrieve,createConversationStore};
+const BUILD_PUBLIC_IDS=new Set(['build-reading','build-integration','build-release','build-separation']);
+function buildHref(id){return BUILD_PUBLIC_IDS.has(id)?'development/index.html#'+id:null;}
+const READER_PAGE_NUMBERS = {"end":{"decision":65,"road":55,"next":56},"ip":{"decision":116,"road":96,"next":97}};
+function readerOrder(){
+ const active=document.querySelector('[data-o][aria-pressed="true"]')?.dataset.o;
+ if(active==='ip'||active==='end')return active;
+ try{return localStorage.getItem('vw-order')==='ip'?'ip':'end'}
+ catch(_){return location.hash==='#full-inplace'?'ip':'end'}
+}
+function readerPageHref(id){
+ const match=/^reader-page-(end|ip)-(decision|road|next)$/.exec(String(id));
+ if(!match)return null;
+ const page=READER_PAGE_NUMBERS?.[match[1]]?.[match[2]];
+ if(!Number.isInteger(page))return null;
+ return new URL('../index.html#wq-reader-'+match[1]+'-'+match[2],base).href;
+}
+const referenceHref=id=>{
+ const build=buildHref(id);if(build)return new URL('../'+build,base).href;
+ const page=readerPageHref(id);if(page)return page;
+ return scope==='observatory'&&/^obs-(move|tool)-/.test(id)?new URL('../observatory/',base).href:Object.hasOwn(bookLinks,id)?new URL(bookLinks[id],base).href:publicData?.records.some(r=>r.id===id)?linkFor(publicData.records.find(r=>r.id===id),publicData.ids,publicData.links):null;
+};
+window.WQ={live,release,toolScope,endpoint,referenceHref,buildHref,readerOrder,readerPageNumbers:READER_PAGE_NUMBERS,questions:questions[scope]||questions.document,where,fold,retrieve,createConversationStore};
 function el(tag,txt){let e=document.createElement(tag);e.textContent=txt;return e;}
 function linkFor(r,ids,links){
+ const build=buildHref(r.id);if(build)return new URL('../'+build,base).href;
  if(Object.hasOwn(links||{},r.id)){const u=new URL(links[r.id],new URL('../',base));if(u.origin===base.origin&&u.pathname.startsWith(new URL('../',base).pathname))return u.href;}const key=r.id.split(':')[0];const local=(page,params)=>new URL('../'+page+'/#'+new URLSearchParams(params),base).href;
  for(const [kind,page,param] of [['move','annex','move'],['work','annex','work'],['tool','annex','tool'],['path','annex','path'],['actor','annex','actor'],['trace','development','trace']]){if(!key.startsWith(kind+'-'))continue;const code=key.slice(kind.length+1);if((ids[kind==='trace'?'move':kind]||[]).includes(code))return local(page,{[param]:code});}
  const sample=key.match(/^sample-(school|family)-(.+)$/);if(sample&&(ids.move||[]).includes(sample[2]))return local('annex',{move:sample[2],actor:sample[1]==='school'?'S':'F'});
@@ -63,5 +84,5 @@ const publicPrivacy=el('p','المحادثات الخاصة والمحفوظة �
 publicPrivacy.className='wq-public-privacy';
 $('wq-local').append(publicPrivacy);
 
-const script=document.createElement('script');script.src=new URL('shared-engine.js?v=assistant-pages-53-20261214',base).href;document.body.append(script);
+const script=document.createElement('script');script.src=new URL('shared-engine.js?v=reader-6d93ef2-20261226',base).href;document.body.append(script);
 

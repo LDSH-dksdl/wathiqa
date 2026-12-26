@@ -21,7 +21,13 @@ const mutual=details('المجموعة المتبادلة · '+(loopOf(k).length
 const mention=details('الذكر النصي خارج حقل الاحتياج');for(const [title,ls,own] of [['في نص الحركة',G.mOut.get(k),true],['في نصوص حركات أخرى',G.mIn.get(k),false]]){mention.append(E('h4',title+' · '+ls.length));for(const x of ls){const p=E('p');p.append(link(x.id),E('span',' — '+x.label+' في '+name(own?k:x.id)),E('br'),marked(D[own?k:x.id][x.field]||'',own?x.id:k));mention.append(p);}}mention.append(E('p','الذكر النصي آلي وقد يخطئ؛ لا يُنشئ إحالة.'));out.append(mention);
 if(D[j]&&j!==k){const c=compare(k,j),n=E('article');n.id='wq-lens-path';n.append(E('h3','أقصر سلسلة إحالات بين الحركتين'),E('p',c.ab||c.ba?'إحالة مباشرة موجودة.':c.kind==='forward'?'سلسلة موجهة من '+name(k)+' إلى '+name(j):c.kind==='reverse'?'سلسلة موجهة من '+name(j)+' إلى '+name(k):c.kind==='mixed'?'سلسلة تتبدل فيها الاتجاهات (مع تجاهل الاتجاه في البحث).':'لا سلسلة مسجلة بينهما.'));
 if(c.path){n.append(E('p',(c.path.length-1)+' إحالة'));const line=E('div');line.className='chips';line.setAttribute('aria-label','رسم سلسلة الإحالات');line.append(link(c.path[0]));for(let i=0;i<c.steps.length;i++){const t=c.steps[i],ar=E('span',t.forward?' ← تحيل إلى ← ':' → يحيل إليها → ');ar.setAttribute('aria-label',name(t.from)+' تحيل إلى '+name(t.to));line.append(ar,link(c.path[i+1]));}n.append(line);const ol=E('ol');for(const t of c.steps)ol.append(E('li',name(t.from)+' تحيل إلى '+name(t.to)));n.append(ol);}
-const cond=details('شروط البدء الأصلية');for(const id of [k,j])cond.append(E('h4',name(id)),E('p',D[id].condition));n.append(cond);out.append(n);}
+const cond=details('شروط البدء الأصلية');for(const id of [k,j])cond.append(E('h4',name(id)),E('p',D[id].condition));n.append(cond);
+if(k!=='د7'&&j!=='د7'){
+ const handoff=E('a','افحص الحركتين في المسار التطبيقي');
+ handoff.href='case-route-12-13.html#'+new URLSearchParams({move:k,with:j});
+ n.append(E('p','اختبر ما يضيفه الجمع حتى إن غابت الإحالة. ما الذي يضيع بفصل العملين؟ وهل يتزاحمان على وقت شخص واحد؟'),handoff);
+}
+out.append(n);}
 }
 const matrixBox=$('wq-lens-matrix'),table=E('table'),caption=E('caption','الصف: القدرة المحيلة؛ العمود: القدرة المحال إليها');table.append(caption);const head=E('thead'),hr=E('tr');hr.append(E('th',''));for(const c of CAPS){const h=E('th',c);h.scope='col';hr.append(h);}head.append(hr);table.append(head);const tbody=E('tbody');matrix.forEach((row,i)=>{const tr=E('tr'),h=E('th',CAPS[i]);h.scope='row';tr.append(h);for(const n of row)tr.append(E('td',String(n)));tbody.append(tr);});table.append(tbody);matrixBox.append(table);
 const hubsBox=$('wq-lens-hubs');hubsBox.append(E('p',hubs.length+' مجموعة متبادلة تضم '+hubs.reduce((s,x)=>s+x.grp.length,0)+' حركة.'));for(const h of hubs.slice(0,3)){const n=E('article');n.append(E('h4',h.up+' حركة خارج المجموعة تصل إليها الإحالات'),chips(h.grp));hubsBox.append(n);}

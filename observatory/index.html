@@ -424,7 +424,13 @@ function renderHome(){
   const fruit=(heading,question,result,value,bound,href,link)=>add(box('tile'),h(3,heading),h(4,'السؤال التطويري'),p(question),h(4,'ما أضافه التطوير'),p(result),h(4,'القيمة للمسؤول'),p(value),h(4,'السند والحدود'),p(bound,'note'),aLink(link,href));
   add(fg,fruit('مراجعة نشر الفرص مع مسؤولية المعلومة','هل تكفي مراجعة قالب نشر الفرصة وحده؟','أظهر الفحص المكتبي أن صيغة النشر تحيل إلى مسؤولية صحة المعلومة، وهذه تحيل إلى جهة المراجعة عند الاختلاف.','عند اقتراح تغيير القالب، يراجع المسؤول أيضًا ملكية المعلومة ومسار تصحيحها؛ ولا يفترض أن اكتمال القالب يثبت صحة المعلومة.','الملحق التنفيذي ص10–11، الحركات الثلاث مترابطة بالإحالات المسجلة. لا تعديل معرفي معتمد هنا ولا إثبات لنجاح الخدمة.','../explore.html#move='+encodeURIComponent('د2'),'افتح حركة صيغة النشر ثم عدسة الاكتشاف'));
   add(fg,fruit('حفظ شرط البدء عند تغيير خيارات الإنسان','هل غياب إحالة الاحتياج يعني غياب الشرط النصي؟','كشف الفحص أن حركة ما أخسره وما يبقى إن غيرت تذكر صيغة نشر الفرص في شرط البدء، دون إدراجها في حقل الاحتياج.','عند مراجعة شروط الانتقال، يرجع المسؤول إلى الشرط الأصلي بدل افتراض أن شبكة الإحالات تكفي لتحديد الشروط.','الملحق التنفيذي ص65 وص10؛ ملاحظة مكتبية من النص الأصلي وحقل الاحتياج، لا تضيف إحالة ولا تثبت أثرًا ميدانيًا.','../explore.html#move='+encodeURIComponent('غ15'),'افتح حركة ما أخسره وما يبقى ثم عدسة الاكتشاف'));
-  add(fruits,fg);add(content,fruits);
+  const uses=E('details');uses.id='use-cases';
+  add(uses,E('summary','من المعرفة إلى فرصة جديدة · حالتان افتراضيتان'));
+  const pair=box('grid2');
+  add(pair,fruit('كيف يغيّر اعتراض متعلّم قرار المعهد؟','ترغب ستّ من عشر ورش في التعاون، وأربعٌ منها تستقبل متدرّبين. هل نضمن وجود ثلاث ورش راغبة لا تستقبل متدرّبين الآن؟','بحسب التداخل، يتراوح عددها بين اثنتين وستّ. إذا كانت الأربع من الستّ بقيت اثنتان، وإن كانت كلّها من خارج الستّ بقيت الستّ. يقبل المعلّم تعليل المتعلّم ويراجع السؤال. يسأل الباحث عن التداخل إذا لزم فحص ثلاث ورش، وعن السعة الفعلية إن كان المطلوب ثلاثة مقاعد.','حدّد أولًا ما ستفعله بالجواب. يطلب المعهد من كل ورشة قبول المهمة ووقت الإشراف، ويعود سبب الرفض إلى المعلم لبناء سؤال جديد.','ت1 وتخ02 للفهم، وم13 لفحص الدليل. لا توجد مقاعد مثبتة في هذه المسألة.','../annex/index.html#tool=م13&row=2','افتح سؤال القرار في م13'));
+  add(pair,fruit('هل يتحول فائض الوقت إلى فرصة إنتاج؟','قد تتفق منشأتان على معيار فحص واحد. هل تكفي موافقة المعمل على المعيار لتسليم منتجين في الموعد؟','يمكن تكرار استعمال المعيار بإذن. لكل فحص زمن آلة وإشراف، ولكل عيّنة مستهلكة رصيد. افصل ما يُنسخ عمّا يُحجز وعمّا ينفد.','اطلب من المشتري معيار القبول وموعده، ومن صاحب المعمل الوقت المتاح بعد حجوزاته. إذا رُفض أحد الطلبين فافحص ما يبقى مجديًا للآخر.','ف23 وف24 مدخلان للمقارنة، ولا نفترض رابطة ملزمة بينهما أو بيعًا مضمونًا.','../case-route-12-13.html#move=ف23&with=ف24','قارن طلب المشتري وإتاحة الأداة'));
+  add(uses,pair,h(3,'متى يفيد نشر الموعد؟'),p('لو صُحّح موعد الشراء، فمن يتولّى تحديثه؟ افتح شرط البدء في ف21 واسأل عن الوقت الذي يبقى للمنتج بعد وصول التصحيح.'),mchip('ف21',()=>navTo('move','ف21'),'use-f21'));
+  add(fruits,fg,uses);add(content,fruits);
   const secondary=box();add(secondary,add(box('section-h'),h(2,'مداخل المرجعية'),p('للاستكشاف العام، استخدم المستكشف والملحق وسجل البناء. تبقى الروابط العميقة والقدرات الخاصة محفوظة داخل المختبر.','muted')));
   const sg=box('grid2');
   add(sg,add(box('tile'),h(3,'مستكشف الوثيقة'),p('ابحث في الحركات والعلاقات والمراجع، ثم افتح التفاصيل والسياق المرتبط بها.','muted'),aLink('افتح مستكشف الحركات والعلاقات','../explore.html')));
@@ -524,6 +530,104 @@ function viewMap(){
 }
 
 // ---------- MOVE ----------
+const conditionReading={
+ "خ9": [
+  [
+   "ش13",
+   "من يشرح الرفض كتابة ومن ينظر في الاعتراض بمعزل عنه؟"
+  ]
+ ],
+ "ف3": [
+  [
+   "ف2",
+   "هل المهمة تدريب حقيقي مع وقت إشراف وحماية، أم إنتاج بلا تعلم؟"
+  ]
+ ],
+ "ف7": [
+  [
+   "س4",
+   "هل ميّز وصف الوظيفة بين مسار محتمل وتوظيف مضمون؟"
+  ]
+ ],
+ "ف9": [
+  [
+   "غ8",
+   "هل يقبل المستقبل الوثيقة بعد المغادرة، وبأي معيار وإصدار؟"
+  ]
+ ],
+ "ف21": [
+  [
+   "د3",
+   "من يصحح تاريخ الإعلان في كل نسخة، ومتى يوقف الاعتماد على القديمة؟"
+  ]
+ ],
+ "ف32": [
+  [
+   "د3",
+   "من يسحب بيانات التواصل عند رجوع صاحبها عن الإذن؟"
+  ]
+ ],
+ "غ15": [
+  [
+   "د2",
+   "هل يبين كل مالك ما سيبقى بعد الانتقال وما يظل مجهولاً؟"
+  ]
+ ],
+ "غ25": [
+  [
+   "غ24",
+   "من يتحقق من سند شرط الخروج قبل عرضه كالتزام؟"
+  ]
+ ],
+ "غ30": [
+  [
+   "ش25",
+   "هل يمكن نقل سبب الإخفاق بلا كشف صاحبه أو تعميم ظروفه؟"
+  ]
+ ],
+ "ش18": [
+  [
+   "خ16",
+   "هل يحتاج اللقاء مقراً أصلاً، وهل أذن به مالكه دون إزاحة خدمة؟"
+  ]
+ ],
+ "ش19": [
+  [
+   "خ11",
+   "هل يتغير الوصول باختيار موعد آخر من العاملين أنفسهم؟"
+  ],
+  [
+   "خ15",
+   "هل يمكن إبداء الرأي دون اشتراط حضور أو اتصال رقمي؟"
+  ],
+  [
+   "خ16",
+   "هل يبقى عائق المسافة أو الإتاحة بعد تغيير الموعد؟"
+  ]
+ ],
+ "ش26": [
+  [
+   "ش25",
+   "ما الذي يصل للوحدات بعد التصحيح، دون انتظار النشرة لدفع ضرر عاجل؟"
+  ]
+ ],
+ "ش30": [
+  [
+   "ش29",
+   "هل يكشف ربط الرد بمصدر آخر هوية من اعترض؟"
+  ]
+ ]
+};
+function showConditionQuestions(panel,id){
+ const hints=conditionReading[id];
+ if(!hints)return;
+ const more=E('details');more.className='check-condition';
+ add(more,E('summary','ما الذي يغيّره شرط البدء؟'),p('أسئلة قراءة مقترحة. وردت الرموز في الشرط، ولا نضيف بها إحالات إلى شبكة الاحتياج.','muted'));
+ for(const [code,question] of hints){
+   add(more,p(question),mchip(code,()=>navTo('move',code),'condition-'+safeId(code)));
+ }
+ add(panel,more);
+}
 function viewMove(id){
   const o=D.moves[id];if(!o)return unavailable();const G=graph();
   const pn=box('panel '+capCls(id));const head=box('movehead');const t=box('');t.style.minWidth='0';
@@ -533,6 +637,7 @@ function viewMove(id){
   add(an,add(box('anat'),add(h(3,''),E('i'),E('span','الحركة')),p(o.action)),add(box('anat'),add(h(3,''),E('i'),E('span','شرط البدء')),linkify(o.condition,id)),add(box('anat'),add(h(3,''),E('i'),E('span','دليل الإنجاز')),linkify(o.evidence,id)));
   if(o.role)add(an,add(box('anat wide'),add(h(3,''),E('i'),E('span','الأطراف كما وردت في الملحق')),p(o.role)));
   add(pn,an);
+  showConditionQuestions(pn,id);
   if(o.work&&D.works[o.work])add(pn,h(3,'العمل المرتبط'),refButton('work',o.work));
   add(content,pn);
   // neighbourhood
@@ -656,7 +761,7 @@ function render(restore=false,focusId=null){content.replaceChildren();for(const 
   <div id="ai-convs" class="ai-convs" hidden></div><div class="ai-body" id="ai-body" aria-live="polite"></div>
   <form class="ai-f" id="ai-form"><textarea id="ai-q" rows="1" placeholder="اكتب سؤالك أو تكلّم" aria-label="سؤالك"></textarea><button type="button" class="ai-ic" id="ai-mic" hidden aria-label="إملاء بالصوت" title="إملاء بالصوت"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button><button type="button" class="ai-ic" id="ai-wave" hidden aria-label="محاورة صوتية" title="محاورة صوتية"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 10v4M8 6v12M12 3v18M16 7v10M20 10v4"/></svg></button><button type="submit" id="ai-send">أرسل</button></form>
  </div>
-<button type="button" id="wq-search-toggle" aria-expanded="true">البحث في المصادر دون رمز</button><section id="wq-local" aria-label="البحث في مصادر المشروع"><p>مقاطع من المصادر المتاحة، وليست إجابات مولّدة. لا يُرسل سؤال البحث إلى الخادم.</p><div id="wq-questions"></div><form id="wq-form"><label for="wq-q">ابحث بسؤال أو رمز حركة</label><input id="wq-q" type="search" maxlength="400" required><label for="wq-scope">نطاق البحث</label><select id="wq-scope"><option value="current">الوثيقة والملحق</option><option value="document">الوثيقة</option><option value="annex">الملحق</option><option value="development">سجل البناء</option><option value="all">كل المصادر الحالية</option></select><label class="wq-history"><input id="wq-history" type="checkbox"> شمل المسودات والنسخ السابقة</label><button type="submit">ابحث</button></form><p id="wq-status" role="status" aria-live="polite"></p><div id="wq-results"></div></section></aside><link rel="stylesheet" href="../assistant/unified.css"><script type="module" data-wq-unified="observatory" src="../assistant/unified.mjs?v=13f4831dbbdef384fe4b364c9607f42956a4f1d21d6b8eae00618bd3ac4dd0f9&ui=assistant-pages-53-20261214"></script><style>.wq-tour-open{position:fixed;inset:0;z-index:10000;max-width:100vw;max-height:100vh;width:100vw;height:100vh;border:0;padding:0;background:#101d25;color:#eff8f7;font:16px/1.7 Tahoma,Arial,sans-serif}.wq-tour-open::backdrop{background:#101d25}.wq-tour-open *{box-sizing:border-box}.wq-tour-open header{height:56px;display:flex;align-items:center;justify-content:space-between;padding:0 24px;border-bottom:1px solid #38515a}.wq-tour-open header strong{font-size:18px}.wq-tour-open button{font:inherit;cursor:pointer}.wq-tour-open header button{background:transparent;color:inherit;border:1px solid #61767c;border-radius:8px;padding:4px 14px}.wq-tour-open main{display:grid;grid-template-columns:260px minmax(0,1fr);gap:20px;padding:20px;max-width:1600px;margin:auto;height:calc(100vh - 56px);min-height:570px}.wq-tour-open aside{overflow:auto;background:#182c35;border:1px solid #38515a;border-radius:14px;padding:16px}.wq-tour-open aside h2{font-size:17px;margin:0 0 12px}.wq-tour-open aside button{display:block;width:100%;text-align:right;padding:9px 12px;margin:5px 0;border-radius:9px;background:transparent;border:1px solid transparent;color:#d9ebea}.wq-tour-open aside button.active,.wq-tour-open aside button:hover{background:#24505b;border-color:#5197a0}.wq-tour-open .stage{display:flex;flex-direction:column;min-width:0;gap:12px}.wq-tour-open .screen{background:#081217;border:1px solid #38515a;border-radius:14px;display:grid;place-items:center;flex:1;min-height:0;overflow:hidden}.wq-tour-open video{width:100%;height:100%;object-fit:contain}.wq-tour-open .caption{background:#182c35;border:1px solid #38515a;border-radius:12px;padding:12px 18px;min-height:110px}.wq-tour-open .caption h2{font-size:18px;margin:0}.wq-tour-open .caption p{margin:2px 0}.wq-tour-open .note{font-size:12px;color:#b1c8cc}.wq-tour-open button:focus-visible,.wq-tour-reopen:focus-visible{outline:3px solid #fff;outline-offset:2px}.wq-tour-reopen{position:fixed;left:12px;bottom:12px;z-index:9999;background:#0d4e5b;color:white;border:1px solid #fff;border-radius:8px;padding:8px 14px;font:14px Tahoma,Arial,sans-serif;cursor:pointer}@media(max-width:720px){.wq-tour-open{overflow:auto}.wq-tour-open main{height:auto;min-height:calc(100vh - 56px);grid-template-columns:1fr;padding:12px}.wq-tour-open aside{order:2;max-height:210px}.wq-tour-open .stage{order:1}.wq-tour-open .screen{height:52vh;min-height:260px}.wq-tour-open header{padding:0 12px}}
+<button type="button" id="wq-search-toggle" aria-expanded="true">البحث في المصادر دون رمز</button><section id="wq-local" aria-label="البحث في مصادر المشروع"><p>مقاطع من المصادر المتاحة، وليست إجابات مولّدة. لا يُرسل سؤال البحث إلى الخادم.</p><div id="wq-questions"></div><form id="wq-form"><label for="wq-q">ابحث بسؤال أو رمز حركة</label><input id="wq-q" type="search" maxlength="400" required><label for="wq-scope">نطاق البحث</label><select id="wq-scope"><option value="current">الوثيقة والملحق</option><option value="document">الوثيقة</option><option value="annex">الملحق</option><option value="development">سجل البناء</option><option value="all">كل المصادر الحالية</option></select><label class="wq-history"><input id="wq-history" type="checkbox"> شمل المسودات والنسخ السابقة</label><button type="submit">ابحث</button></form><p id="wq-status" role="status" aria-live="polite"></p><div id="wq-results"></div></section></aside><link rel="stylesheet" href="../assistant/unified.css"><script type="module" data-wq-unified="observatory" src="../assistant/unified.mjs?v=13f4831dbbdef384fe4b364c9607f42956a4f1d21d6b8eae00618bd3ac4dd0f9&ui=reader-6d93ef2-20261226"></script><style>.wq-tour-open{position:fixed;inset:0;z-index:10000;max-width:100vw;max-height:100vh;width:100vw;height:100vh;border:0;padding:0;background:#101d25;color:#eff8f7;font:16px/1.7 Tahoma,Arial,sans-serif}.wq-tour-open::backdrop{background:#101d25}.wq-tour-open *{box-sizing:border-box}.wq-tour-open header{height:56px;display:flex;align-items:center;justify-content:space-between;padding:0 24px;border-bottom:1px solid #38515a}.wq-tour-open header strong{font-size:18px}.wq-tour-open button{font:inherit;cursor:pointer}.wq-tour-open header button{background:transparent;color:inherit;border:1px solid #61767c;border-radius:8px;padding:4px 14px}.wq-tour-open main{display:grid;grid-template-columns:260px minmax(0,1fr);gap:20px;padding:20px;max-width:1600px;margin:auto;height:calc(100vh - 56px);min-height:570px}.wq-tour-open aside{overflow:auto;background:#182c35;border:1px solid #38515a;border-radius:14px;padding:16px}.wq-tour-open aside h2{font-size:17px;margin:0 0 12px}.wq-tour-open aside button{display:block;width:100%;text-align:right;padding:9px 12px;margin:5px 0;border-radius:9px;background:transparent;border:1px solid transparent;color:#d9ebea}.wq-tour-open aside button.active,.wq-tour-open aside button:hover{background:#24505b;border-color:#5197a0}.wq-tour-open .stage{display:flex;flex-direction:column;min-width:0;gap:12px}.wq-tour-open .screen{background:#081217;border:1px solid #38515a;border-radius:14px;display:grid;place-items:center;flex:1;min-height:0;overflow:hidden}.wq-tour-open video{width:100%;height:100%;object-fit:contain}.wq-tour-open .caption{background:#182c35;border:1px solid #38515a;border-radius:12px;padding:12px 18px;min-height:110px}.wq-tour-open .caption h2{font-size:18px;margin:0}.wq-tour-open .caption p{margin:2px 0}.wq-tour-open .note{font-size:12px;color:#b1c8cc}.wq-tour-open button:focus-visible,.wq-tour-reopen:focus-visible{outline:3px solid #fff;outline-offset:2px}.wq-tour-reopen{position:fixed;left:12px;bottom:12px;z-index:9999;background:#0d4e5b;color:white;border:1px solid #fff;border-radius:8px;padding:8px 14px;font:14px Tahoma,Arial,sans-serif;cursor:pointer}@media(max-width:720px){.wq-tour-open{overflow:auto}.wq-tour-open main{height:auto;min-height:calc(100vh - 56px);grid-template-columns:1fr;padding:12px}.wq-tour-open aside{order:2;max-height:210px}.wq-tour-open .stage{order:1}.wq-tour-open .screen{height:52vh;min-height:260px}.wq-tour-open header{padding:0 12px}}
 </style><script>(()=>{
 const chapters=[
   [
