@@ -6,6 +6,7 @@ on:
       - '.github/workflows/citation-mode-switch.yml'
       - 'tests/citation-mode-switch.mjs'
       - 'wathiqa-citation-bridge.js'
+      - 'index.html'
 permissions:
   contents: write
 concurrency:
