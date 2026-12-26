@@ -273,11 +273,12 @@ def transform(html):
     at = html.find("function showGuide(){")
     if at < 0:
         raise SystemExit("Cannot locate showGuide for helper insertion.")
+    helpers_block = helpers.strip()
     if existing:
         old_helpers = html.index("function guideCounts(){")
-        html = html[:old_helpers].rstrip() + "\n" + helpers.lstrip("\n") + html[at:]
+        html = html[:old_helpers].rstrip() + "\n" + helpers_block + "\n" + html[at:]
     else:
-        html = html[:at].rstrip() + "\n" + helpers.lstrip("\n") + html[at:]
+        html = html[:at].rstrip() + "\n" + helpers_block + "\n" + html[at:]
     show_start = html.find("function showGuide(){")
     hide_start = html.find("\nfunction hideGuide(){", show_start)
     if show_start < 0 or hide_start < 0:
@@ -295,9 +296,6 @@ original = path.read_text(encoding="utf-8")
 updated = transform(original)
 reapplied = transform(updated)
 if reapplied != updated:
-    import difflib
-    diff = list(difflib.unified_diff(updated.splitlines(), reapplied.splitlines(), fromfile="first-application", tofile="second-application", lineterm=""))
-    print("\\n".join(diff[:100]))
     raise SystemExit("Guide generator is not idempotent; refusing to write.")
 path.write_text(updated, encoding="utf-8")
 print("Updated index.html with a twelve-slide guide; current library engine preserved; second application is byte-identical.")
