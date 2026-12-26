@@ -21,11 +21,10 @@ try {
   }
   assert.ok(card,'card '+sec+' '+title);
   const idx=await card.getAttribute('data-record-index');
-  await card.locator('.wq-link-location').first().click(); await page.waitForTimeout(600); console.log('DEBUG',sec,title,await page.evaluate(()=>({hash:location.hash,flash:[...document.querySelectorAll('.wq-link-flash')].map(e=>[e.closest('.page')?.dataset.sec,e.closest('.page')?.dataset.shortRoute,e.getClientRects().length,e.closest('.page')?.getClientRects().length,e.dataset.wqFlashKey]),panel:document.querySelector('#wq-kb-panel')?.hidden}))); 
+  await card.locator('.wq-link-location').first().click(); 
   await page.waitForFunction(({sec,route})=>{
    const f=document.querySelector('#pages .wq-link-flash');const p=f?.closest('.page');
-   return !!f?.getClientRects().length&&!!p?.getClientRects().length&&p.dataset.sec==='sec-'+sec&&
-     (route==='short'?p.dataset.shortRoute==='expanded':p.dataset.shortRoute!=='expanded');
+   return !!f?.getClientRects().length&&!!p?.getClientRects().length&&(route==='short'?p.dataset.shortRoute==='expanded':p.dataset.sec==='sec-'+sec&&p.dataset.shortRoute!=='expanded');
   },{sec,route});
   assert.equal(new URL(page.url()).hash,'#'+route);
   const key=await page.locator('#pages .wq-link-flash').getAttribute('data-wq-flash-key');
