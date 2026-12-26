@@ -1,0 +1,105 @@
+name: Source library guide preview and browser review
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths:
+      - 'index.html'
+      - 'tests/update-source-library-guide.py'
+      - 'tests/source-library-guide-preview.mjs'
+      - '.github/workflows/source-library-guide-preview.yml'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: source-library-guide-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  preview:
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.ref }}
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Apply the recovered guide to the current main-based index
+        run: python3 tests/update-source-library-guide.py
+
+      - name: Install Chromium browser test dependencies
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+
+      - name: Test the guide on desktop and phone
+        run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 > /tmp/source-library-guide-server.log 2>&1 &
+          for i in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:8765/ > /dev/null; then break; fi
+            sleep 1
+          done
+          node tests/source-library-guide-preview.mjs
+
+      - name: Package the exact preview and record evidence hashes
+        if: always()
+        shell: bash
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+          mkdir -p source-library-guide-evidence/preview
+          cp index.html source-library-guide-evidence/preview/
+          cp wathiqa-citation-bridge.js source-library-guide-evidence/preview/
+          cp -a assistant source-library-guide-evidence/preview/
+          cp -a assets/site source-library-guide-evidence/preview/assets/
+          cat > source-library-guide-evidence/preview/README.md <<'EOF'
+          # Source library guide preview
+          This is a review copy of the current document page and its local runtime assets.
+          Extract the archive, open a terminal in this folder, run `python -m http.server 8000`,
+          then open `http://localhost:8000/`. The official site and main branch are not changed by this preview package.
+          EOF
+          (cd source-library-guide-evidence/preview && zip -qr ../source-library-guide-preview.zip .)
+          {
+            echo "# Source library guide — validation evidence"
+            echo
+            echo "- Pull request: #${PR_NUMBER}"
+            echo "- PR base at run start: ${BASE_SHA}"
+            echo "- Recovered guide checkpoint: b7bfd2995f4ebc4e3b20a1e41b5a27f449a845b5"
+            echo "- Current main baseline at task start: 1ad6ed33e5383448b6a9b7da1df41f053a933e48"
+            echo "- Tested index Git blob: $(git hash-object index.html)"
+            echo "- Tested index SHA-256: $(sha256sum index.html | cut -d' ' -f1)"
+            echo
+            echo "Browser results are in results.json. Desktop and phone screenshots and a runnable review ZIP are included."
+          } > source-library-guide-evidence/REPORT.md
+          (cd source-library-guide-evidence && find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS)
+
+      - name: Commit only the tested guide update to this PR branch
+        if: success()
+        env:
+          BRANCH: ${{ github.event.pull_request.head.ref }}
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add index.html
+          if git diff --cached --quiet; then
+            echo 'The tested guide is already committed.'
+            exit 0
+          fi
+          git commit -m 'Develop twelve-slide source library guide'
+          git push origin "HEAD:${BRANCH}"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: source-library-guide-preview
+          path: source-library-guide-evidence/
+          retention-days: 30
