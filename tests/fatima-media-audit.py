@@ -47,7 +47,7 @@ def volume(path):
 def true_peak(path):
     rc,_,err=run(["ffmpeg","-hide_banner","-nostats","-i",str(path),"-map","0:a:0","-af","ebur128=peak=true","-f","null","-"],timeout=900)
     if rc:return {"error":err.strip()[:300]}
-    matches=re.findall(r"True peak:\s*(-?[\\d.]+)\\s*dBFS",err)
+    matches=re.findall(r"True peak:\s*(-?[\d.]+)\s*dBFS",err)
     return {"true_peak_db":float(matches[-1]) if matches else None}
 
 def extract_frame(path, sec, dest):
@@ -280,11 +280,11 @@ def main():
     if map_path.exists():
         map_source=map_path.read_text(encoding="utf-8",errors="replace")
         bayan_integration={
-            "audio_tags":len(re.findall(r"<audio\\b",map_source,re.I)),
-            "video_tags":len(re.findall(r"<video\\b",map_source,re.I)),
-            "media_helper_definitions":len(re.findall(r"function\\s+media\\s*\\(",map_source)),
-            "media_helper_calls":max(0,len(re.findall(r"\\bmedia\\s*\\(",map_source))-len(re.findall(r"function\\s+media\\s*\\(",map_source))),
-            "new_audio_constructors":len(re.findall(r"new\\s+Audio\\s*\\(",map_source)),
+            "audio_tags":len(re.findall(r"<audio\b",map_source,re.I)),
+            "video_tags":len(re.findall(r"<video\b",map_source,re.I)),
+            "media_helper_definitions":len(re.findall(r"function\s+media\s*\(",map_source)),
+            "media_helper_calls":max(0,len(re.findall(r"\bmedia\s*\(",map_source))-len(re.findall(r"function\\s+media\\s*\\(",map_source))),
+            "new_audio_constructors":len(re.findall(r"new\s+Audio\s*\(",map_source)),
             "sound_effect_web_audio":("AudioContext" in map_source or "webkitAudioContext" in map_source)
         }
     make_sheets(frame_records,out)
