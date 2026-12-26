@@ -32,7 +32,7 @@ css = r'''
 #wq-kb-guide-open{border:1px solid #b7c8c3!important;border-radius:9px!important;background:#f8f6ed!important;color:#164b4d!important;padding:7px 12px!important;font:inherit!important;font-size:11px!important;cursor:pointer}
 #wq-kb-guide-open:hover{background:#efe8d4!important}
 #wq-kb-guide-open:focus-visible{outline:2px solid #b77a21;outline-offset:2px}
-.wq-kb-guide-flow{display:flex;align-items:stretch;gap:6px;margin:12px 0;padding:12px;border:1px solid #d5e2de;border-radius:12px;background:#fff}
+.wq-kb-guide-page{direction:ltr;unicode-bidi:isolate}\n.wq-kb-guide-flow{display:flex;align-items:stretch;gap:6px;margin:12px 0;padding:12px;border:1px solid #d5e2de;border-radius:12px;background:#fff}
 .wq-kb-guide-flow-step{display:flex;flex:1;min-width:0;flex-direction:column;gap:5px;padding:8px;border-radius:9px;background:#f5f8f7;color:#174b4d}
 .wq-kb-guide-flow-number{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#07575a;color:#fff;font-size:11px;font-weight:700}
 .wq-kb-guide-flow-step strong{font-size:12px;line-height:1.55}.wq-kb-guide-flow-step small{color:#536c69;font-size:10px;line-height:1.55}
@@ -248,7 +248,7 @@ function showGuide(){
  const body=document.createElement('div');body.className='wq-kb-guide-detail';const p=document.createElement('p');p.textContent=page.text;body.appendChild(p);
  const note=document.createElement('p');note.className='wq-kb-guide-note';note.textContent=page.note;body.appendChild(note);scroll.appendChild(body);guide.appendChild(scroll);
  const nav=document.createElement('div');nav.className='wq-kb-guide-nav';const prev=document.createElement('button');prev.type='button';prev.textContent='السابق';prev.disabled=guideIndex===0;prev.setAttribute('aria-label','الانتقال إلى شرح الصفحة السابقة');prev.onclick=()=>{guideIndex--;showGuide()};
- const status=document.createElement('span');status.className='wq-kb-guide-page';status.textContent=(guideIndex+1)+' / '+guidePages.length;
+ const status=document.createElement('span');status.className='wq-kb-guide-page';status.dir='ltr';status.textContent=(guideIndex+1)+' / '+guidePages.length;
  const next=document.createElement('button');next.type='button';next.className='wq-kb-guide-next';next.textContent=guideIndex===guidePages.length-1?'إنهاء الدليل':'التالي';next.setAttribute('aria-label',guideIndex===guidePages.length-1?'إنهاء الدليل والعودة إلى المكتبة':'الانتقال إلى شرح الصفحة التالية');next.onclick=()=>{if(guideIndex===guidePages.length-1)hideGuide();else{guideIndex++;showGuide()}};nav.append(prev,status,next);guide.appendChild(nav)
 }
 '''
