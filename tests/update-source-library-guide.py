@@ -139,7 +139,7 @@ def transform(html):
                 raise SystemExit("Cannot locate the end of legacy guide CSS.")
             html = html[:legacy_start] + html[legacy_end:]
     css = "/* WQ_SOURCE_LIBRARY_GUIDE_CSS_START */\n" + css + "\n/* WQ_SOURCE_LIBRARY_GUIDE_CSS_END */"
-    html = html.replace(css_marker, css + "\n" + css_marker, 1)
+    html = html.replace(css_marker, css + css_marker, 1)
     
     helpers = r'''
     function guideCounts(){
