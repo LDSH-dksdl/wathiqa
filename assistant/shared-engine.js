@@ -355,6 +355,7 @@ if(feedbackSend)feedbackSend.addEventListener('click',async function(e){
 function post(messages,signal){
   if(!window.WQ.live||!verified)return Promise.reject({error:'pending'});
   const payload={protocol:3,scope:window.WQ.toolScope,messages};
+  if(window.WQ.toolScope==='document')payload.order=window.WQ.readerOrder?.()||'end';
   return fetch(window.WQ.endpoint,{
     method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),
     signal,credentials:'omit',cache:'no-store',redirect:'error'
@@ -614,8 +615,12 @@ document.addEventListener('click',function(e){
   if(!a)return;
   var u;try{u=new URL(a.href,location.href)}catch(_){return}
   var root=function(p){return p.replace(/index\.html$/,'').replace(/\/$/,'')};
-  if(u.origin!==location.origin||root(u.pathname)!==root(location.pathname)||!/^#page=(?:[1-9]\d{0,2})$/.test(u.hash))return;
-  var n=Number(u.hash.slice(6));if(n<1||n>118)return;
+  var pageMatch=/^#page=([1-9]\d{0,2})(?:&order=(end|ip))?$/.exec(u.hash);
+  // Only the new order-qualified reader links opt out of legacy in-tab navigation.
+  // Semantic #wq-reader-* links are outside the numeric route by design.
+  if(pageMatch?.[2]&&a.target==='_blank')return;
+  if(u.origin!==location.origin||root(u.pathname)!==root(location.pathname)||!pageMatch)return;
+  var n=Number(pageMatch[1]);if(n<1||n>118)return;
   e.preventDefault();
   document.getElementById('ai-close')?.click();
   if(location.hash===u.hash){
