@@ -124,6 +124,8 @@ def transform(html):
     if css_start_marker in html and css_end_marker in html:
         old_start = html.index(css_start_marker)
         old_end = html.index(css_end_marker, old_start) + len(css_end_marker)
+        if html[old_end:old_end + 1] == "\\n":
+            old_end += 1
         html = html[:old_start] + html[old_end:]
     else:
         # Remove legacy guide CSS from earlier generator runs, including duplicated
