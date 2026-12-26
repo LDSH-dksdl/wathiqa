@@ -1,0 +1,37 @@
+name: Fatima A11 live production check
+
+on:
+  push:
+    branches:
+      - review/fatima-media-audit-20261226
+    paths:
+      - .github/workflows/fatima-live-a11-final.yml
+      - tests/fatima-live-a11-final.mjs
+
+permissions:
+  contents: read
+
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout the audited main snapshot
+        uses: actions/checkout@v4
+
+      - name: Install Playwright
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+
+      - name: Verify the deployed Annex and Development players
+        run: node tests/fatima-live-a11-final.mjs media-a11-live
+
+      - name: Upload live production evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fatima-a11-live-production-20261226
+          path: media-a11-live/
+          if-no-files-found: warn
+          retention-days: 30
