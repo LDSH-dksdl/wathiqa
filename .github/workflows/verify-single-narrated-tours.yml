@@ -1,0 +1,83 @@
+name: Verify single narrated tour players
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    paths:
+      - 'annex/tour/tour.js'
+      - 'annex/tour/tour.css'
+      - 'development/tour/tour.js'
+      - 'development/tour/tour.css'
+      - '.github/single-narrated-tours-check.mjs'
+      - '.github/workflows/verify-single-narrated-tours.yml'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install FFmpeg for read-only inspection
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes ffmpeg
+      - name: Syntax and existing media verification (read-only)
+        run: |
+          node --check annex/tour/tour.js
+          node --check development/tour/tour.js
+          node --check .github/single-narrated-tours-check.mjs
+          command -v ffprobe
+          command -v ffmpeg
+          python - <<'PY'
+          import json, subprocess, re
+          for name, count in [('annex',1),('development',2)]:
+              path = f'audio-preview/{name}-narrated-preview.mp4'
+              streams = json.loads(subprocess.check_output(['ffprobe','-v','error','-show_streams','-of','json',path]))['streams']
+              video = [s for s in streams if s['codec_type']=='video']
+              audio = [s for s in streams if s['codec_type']=='audio']
+              assert len(video)==1 and len(audio)==count, (name,len(video),len(audio))
+              if count>1: assert audio[0]['disposition']['default']==1, name
+              log = subprocess.run(['ffmpeg','-hide_banner','-i',path,'-map','0:a:0','-af','volumedetect','-f','null','-'],capture_output=True,text=True,check=True).stderr
+              peak = re.search(r'max_volume:\s+(-?[\d.]+) dB',log)
+              assert peak and float(peak.group(1)) > -50, (name,log[-1500:])
+              print(name,video[0]['width'],video[0]['height'],len(audio),'audio streams, narration peak',peak.group(1),'dB')
+          PY
+      - name: Install browser test dependencies
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+      - name: Package actual review pages and existing media (no deployment)
+        run: |
+          mkdir -p tour-preview
+          git archive HEAD annex/index.html annex/assets annex/tour/tour.js annex/tour/tour.css development/build-record.html development/tour/tour.js development/tour/tour.css assets/site assistant explore-groups.js audio-preview/annex-narrated-preview.mp4 audio-preview/development-narrated-preview.mp4 | tar -x -C tour-preview
+          printf '@echo off\r\ncd /d "%%~dp0"\r\nstart "" "http://127.0.0.1:8765/annex/"\r\npy -m http.server 8765 --bind 127.0.0.1\r\npause\r\n' > tour-preview/START-PREVIEW.cmd
+          cat > tour-preview/README.txt <<'EOF'
+          معاينة مراجعة PR191 — صفحات فعلية وملفات الفيديو الصوتية الأصلية دون إعادة إنتاج.
+          فك الضغط بالكامل. على Windows مع Python: شغّل START-PREVIEW.cmd، ثم حدّث المتصفح عند الحاجة.
+          بديل: افتح الطرفية داخل المجلد وشغّل python -m http.server 8765 --bind 127.0.0.1
+          الملحق: http://127.0.0.1:8765/annex/
+          سجل البناء: http://127.0.0.1:8765/development/build-record.html
+          لا يشمل هذا الأرشيف كامل الموقع؛ نطاقه مراجعة دليلي الاستخدام فقط. لا تستخدم مساعد القراءة أو وظائف الربط الخارجية ضمن هذه المعاينة.
+          EOF
+          git rev-parse HEAD >> tour-preview/README.txt
+      - name: Test actual pages on desktop and phone
+        run: |
+          python -m http.server 8765 --bind 127.0.0.1 --directory tour-preview > /tmp/tour-server.log 2>&1 &
+          trap 'kill $!' EXIT
+          for i in {1..20}; do curl -fsS http://127.0.0.1:8765/annex/ -o /dev/null && break; sleep 1; done
+          node .github/single-narrated-tours-check.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: single-narrated-tour-evidence
+          path: tour-check-evidence/
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: PR191-local-tour-preview
+          path: tour-preview/
+          if-no-files-found: error
