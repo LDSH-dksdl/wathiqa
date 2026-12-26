@@ -1,0 +1,95 @@
+name: Focused citation marker reader-mode switch
+on:
+  push:
+    branches: ['fix/citation-mode-switch-20261227','main']
+    paths:
+      - '.github/workflows/citation-mode-switch.yml'
+      - 'tests/citation-mode-switch.mjs'
+      - 'wathiqa-citation-bridge.js'
+      - 'index.html'
+permissions:
+  contents: write
+concurrency:
+  group: citation-mode-switch-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          sparse-checkout: |
+            .github/workflows/citation-mode-switch.yml
+            index.html
+            wathiqa-citation-bridge.js
+            assets/site
+            assistant
+            tests/citation-mode-switch.mjs
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install focused browser test
+        env:
+          WQ_NODE_MODULES: ${{ runner.temp }}/wq-citation/node_modules
+        run: |
+          npm install --prefix "$RUNNER_TEMP/wq-citation" --no-audit --no-fund playwright@1.58.2
+          "$RUNNER_TEMP/wq-citation/node_modules/.bin/playwright" install --with-deps chromium --only-shell
+      - name: Prepare local candidate cache key
+        if: github.ref == 'refs/heads/fix/citation-mode-switch-20261227'
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path('index.html'); s=p.read_text()
+          old='wathiqa-citation-bridge.js?v=roundtrip-20261223c'
+          new='wathiqa-citation-bridge.js?v=roundtrip-20261227a'
+          if s.count(old)==1: s=s.replace(old,new)
+          elif s.count(new)!=1: raise SystemExit('unexpected citation bridge cache key')
+          p.write_text(s)
+          PY
+      - name: Run both in-page transitions on local candidate
+        if: github.ref == 'refs/heads/fix/citation-mode-switch-20261227'
+        env:
+          WQ_NODE_MODULES: ${{ runner.temp }}/wq-citation/node_modules
+          BASE_URL: http://127.0.0.1:8765/index.html
+        run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 >/tmp/wq-citation-server.log 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for i in $(seq 1 30); do curl -fsS "$BASE_URL" >/dev/null && break; sleep 1; done
+          node tests/citation-mode-switch.mjs
+      - name: Commit only the cache-key invalidation
+        if: github.ref == 'refs/heads/fix/citation-mode-switch-20261227'
+        run: |
+          git add index.html
+          if ! git diff --cached --quiet; then
+            git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Invalidate cached citation bridge after focused fix'
+            git push origin HEAD:refs/heads/fix/citation-mode-switch-20261227
+          fi
+      - name: Wait for official Pages deployment
+        if: github.ref == 'refs/heads/main'
+        run: |
+          node --input-type=module <<'NODE'
+          const url='https://ldsh-dksdl.github.io/wathiqa/index.html';
+          let ready=false;
+          for(let i=0;i<90;i++){
+            const r=await fetch(url+'?citation-check='+Date.now(),{cache:'no-store'});
+            if(r.ok&&(await r.text()).includes('wathiqa-citation-bridge.js?v=roundtrip-20261227a')){ready=true;break;}
+            await new Promise(resolve=>setTimeout(resolve,5000));
+          }
+          if(!ready)throw new Error('Pages did not publish the new bridge cache key within 7.5 minutes');
+          console.log('Official Pages serves the new citation bridge cache key');
+          NODE
+      - name: Verify the published site after merge
+        if: github.ref == 'refs/heads/main'
+        env:
+          WQ_NODE_MODULES: ${{ runner.temp }}/wq-citation/node_modules
+          BASE_URL: https://ldsh-dksdl.github.io/wathiqa/index.html
+        run: node tests/citation-mode-switch.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: citation-mode-switch-focused-evidence
+          path: artifacts/citation-mode-switch/
+          if-no-files-found: warn
