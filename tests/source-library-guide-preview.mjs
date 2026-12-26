@@ -68,10 +68,12 @@ try {
     await capture(page,device+'-01-devices');
 
     await next(page);
-    check(device+' scope slide explains both modes',
+    check(device+' scope slide explains both modes and counter advances',
       await textOf(page,'.wq-kb-guide-title')==='اختر نطاق القراءة' &&
-      await page.locator('.wq-kb-guide-scope-option').count()===2,
-      {options:await page.locator('.wq-kb-guide-scope-option').allTextContents()});
+      await page.locator('.wq-kb-guide-scope-option').count()===2 &&
+      await textOf(page,'.wq-kb-guide-page')==='2 / 12' &&
+      await page.locator('.wq-kb-guide-page').evaluate(el=>getComputedStyle(el).direction)==='ltr',
+      {options:await page.locator('.wq-kb-guide-scope-option').allTextContents(),counter:await textOf(page,'.wq-kb-guide-page')});
     await next(page);
     check(device+' search slide shows all ten live category counters',
       await textOf(page,'.wq-kb-guide-title')==='ابحث وافهم العدادات' &&
@@ -125,11 +127,13 @@ try {
     await capture(page,device+'-11-practical');
 
     await next(page);
-    check(device+' two-way navigation and precision labels',
+    check(device+' slide 12 navigation and counter update',
       await textOf(page,'.wq-kb-guide-title')==='التنقل بين المتن والمكتبة' &&
       await page.locator('.wq-kb-guide-flow-step').count()===4 &&
-      await page.locator('.wq-kb-guide-precision div').count()===3,
-      {flow:await page.locator('.wq-kb-guide-flow-step').allTextContents()});
+      await page.locator('.wq-kb-guide-precision div').count()===3 &&
+      await textOf(page,'.wq-kb-guide-page')==='12 / 12' &&
+      await page.locator('.wq-kb-guide-page').evaluate(el=>getComputedStyle(el).direction)==='ltr',
+      {flow:await page.locator('.wq-kb-guide-flow-step').allTextContents(),counter:await textOf(page,'.wq-kb-guide-page')});
     await capture(page,device+'-12-navigation');
 
     const dimensions = await page.locator('#wq-kb-guide').evaluate(el=>{
