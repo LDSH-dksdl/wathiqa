@@ -14,7 +14,7 @@ try {
   const markers=page.locator('#pages [data-wq-link-generated][data-wq-link-section="'+sec+'"]:visible');
   const count=await markers.count();let card; console.log('MARKERS',sec,count,await page.evaluate(sec=>[...document.querySelectorAll('#pages [data-wq-link-generated][data-wq-link-section="'+sec+'"]')].map(e=>[e.closest('.page')?.id,e.getClientRects().length,e.parentElement?.id]).slice(0,12),sec));
   for(let i=0;i<count;i++){
-   await markers.nth(i).click();
+   await markers.nth(i).click(); if(sec===18)console.log('CARDS18',await page.locator('#wq-kb-results .wq-kb-card').evaluateAll(es=>es.filter(e=>e.dataset.kind==='source').map(e=>[e.dataset.recordIndex,e.getAttribute('aria-current'),e.textContent.slice(0,100)])));
    card=page.locator('#wq-kb-results .wq-kb-card[data-kind="source"]').filter({hasText:title}).first();
    if(await card.count()&&await card.getAttribute('aria-current')==='true')break;
    await page.locator('#wq-kb-close').click();card=null;
