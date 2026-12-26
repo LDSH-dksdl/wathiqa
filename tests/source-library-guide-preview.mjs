@@ -45,6 +45,19 @@ try {
     check(device+' guide opens on first slide',
       await textOf(page,'.wq-kb-guide-page')==='1 / 12',
       {title:await textOf(page,'.wq-kb-guide-title')});
+    const cssCounts=await page.locator('style').evaluateAll(nodes=>{
+      const css=nodes.map(node=>node.textContent||'').join('\\n');
+      return {
+        entryButton:(css.split('#wq-kb-guide-open{').length-1),
+        counterDirection:(css.split('.wq-kb-guide-page{direction:ltr;unicode-bidi:isolate}').length-1),
+        startMarker:(css.split('WQ_SOURCE_LIBRARY_GUIDE_CSS_START').length-1),
+        endMarker:(css.split('WQ_SOURCE_LIBRARY_GUIDE_CSS_END').length-1)
+      };
+    });
+    check(device+' generator CSS is present exactly once',
+      cssCounts.entryButton===1 && cssCounts.counterDirection===1 &&
+      cssCounts.startMarker===1 && cssCounts.endMarker===1,
+      cssCounts);
     const counterDirection=await page.locator('.wq-kb-guide-page').evaluate(el=>getComputedStyle(el).direction);
     check(device+' page counter displays left-to-right',
       counterDirection==='ltr',
