@@ -55,7 +55,8 @@ async function runDevice(viewport){
       assert.ok(media.duration>60);
       assert.equal(media.muted,false);
       assert.equal(media.controls,true);
-      assert.equal(media.width/media.height,16/9);
+      // The published chapter frame is 1366:960, not a 16:9 player.
+      assert.ok(Math.abs(media.width/media.height-1366/960)<0.01, 'Unexpected native chapter aspect ratio: '+media.width+'x'+media.height);
       assert.ok(mediaResponses[filename]&&[200,206].includes(mediaResponses[filename].status),'No successful media response for '+filename);
       const original=await page.locator('#originalGuideLink').getAttribute('href');
       assert.equal(original,filename);
@@ -77,9 +78,11 @@ async function runDevice(viewport){
     const firstButton=page.locator('#list .ch').first();
     const lastButton=page.locator('#list .ch').last();
     await page.evaluate(()=>{location.hash='#1'});
+    await page.waitForFunction(()=>document.getElementById('prevB').disabled);
     assert.equal(await page.locator('#prevB').isDisabled(),true);
     assert.equal(await page.locator('#nextB').isDisabled(),false);
     await page.evaluate(()=>{location.hash='#11'});
+    await page.waitForFunction(()=>document.getElementById('nextB').disabled);
     assert.equal(await page.locator('#nextB').isDisabled(),true);
     assert.equal(await page.locator('#prevB').isDisabled(),false);
     const auto=page.locator('#autoB');
@@ -103,6 +106,6 @@ await browser.close();
 const passed=results.filter(x=>x.status==='PASS').length;
 const failed=results.length-passed;
 await writeFile(join(out,'guide-player-live.json'),JSON.stringify(results,null,2));
-await writeFile(join(out,'REPORT.md'),'# Live 11-chapter guide player check\n\n- Device cases: '+results.length+'; passed '+passed+'; failed '+failed+'.\n- The page has two distinct video elements: the active chapter player and a separate experiments-guide player inside a collapsed details section. Only the chapter player is visible by default; expanding the details reveals the second player, then collapsing it restores the single visible chapter player.\n- Desktop: all 11 chapter MP4s loaded metadata from the deployed site; phone: chapters 1, 4, 8 and 11 loaded.\n- Checked media responses, original-source links, 16:9 ratio, boundaries, continuous-play toggle, responsive layout and short playback for representative chapters.\n- This is a reader/player technical check, not human listening or pronunciation approval.\n');
+await writeFile(join(out,'REPORT.md'),'# Live 11-chapter guide player check\n\n- Device cases: '+results.length+'; passed '+passed+'; failed '+failed+'.\n- The page has two distinct video elements: the active chapter player and a separate experiments-guide player inside a collapsed details section. Only the chapter player is visible by default; expanding the details reveals the second player, then collapsing it restores the single visible chapter player.\n- Desktop: all 11 chapter MP4s loaded metadata from the deployed site; phone: chapters 1, 4, 8 and 11 loaded.\n- Checked media responses, original-source links, native 1366:960 ratio, boundaries, continuous-play toggle, responsive layout and short playback for representative chapters.\n- This is a reader/player technical check, not human listening or pronunciation approval.\n');
 console.log(JSON.stringify({passed,failed,results},null,2));
 if(failed)process.exitCode=1;
