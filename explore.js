@@ -25,6 +25,11 @@ function openMove(id,focus){if(!Object.hasOwn(d.moves,id))return;current=id;let 
  group('الحركات التي تحتاج إلى هذه الحركة',incoming[id]||[],moveButton);
  group('الأطراف المسماة في فهرس الأطراف',actorsBy[id]||[],k=>link(d.actors[k].label,route('annex/','actor',k)),'لا طرف مسمى لهذه الحركة في الفهرس؛ لا نستنتج طرفًا.');
  group('مسارات الحياة المسجلة',pathsBy[id]||[],([k,r])=>link(d.paths[k].title+' · '+r,route('annex/','path',k)),'لا تظهر الحركة في مسار حياة مسجل؛ لا يعني أنها خارج حياة الناس.');
+ if(id!=='د7'){
+   const next=el('div',null,'detailgroup');
+   next.append(el('h3','ما الذي تتيحه هذه الحركة؟'),el('p','ابدأ بمن سيستعمل الناتج. ما الذي يستطيع فعله إذا قَبِله، وما البديل إذا ردّه؟','muted'),link('افحص '+id+' في المسار التطبيقي',route('case-route-12-13.html','move',id)));
+   $('detail-content').append(next);
+ }
  if(groupBy[id]){let b=el('button','افتح مجموعة الاحتياج المتبادل '+groupBy[id]);b.type='button';b.onclick=()=>{$('group-select').value=groupBy[id];renderGroup();writeHash();$('group-select').focus();$('mutual').scrollIntoView();};$('detail-content').append(b);}renderResults();writeHash();if(focus){$('detail-title').focus({preventScroll:true});$('details').scrollIntoView({block:'start'});}}
 function clearDetail(){current='';$('detail-title').textContent='اختر حركة';$('detail-content').replaceChildren(el('p','ستظهر هنا العلاقات المباشرة والمراجع.'));}
 function restore(hash=location.hash){$('include-query').checked=false;let p=new URLSearchParams(hash.slice(1));for(const f of fields)$(f).value=p.get(f)||'';limit=24;$('group-select').value=p.get('group-select')||'';$('compare-kind').value=['moves','works','tools'].includes(p.get('compare-kind'))?p.get('compare-kind'):'moves';fillCompare();for(const f of ['compare-a','compare-b'])$(f).value=p.get(f)||'';renderGroup();renderCompare();let m=norm(p.get('move')||'');let id=moves.find(([k])=>norm(k)===m)?.[0];clearDetail();if(id)openMove(id,false);else {renderResults();writeHash();}}
