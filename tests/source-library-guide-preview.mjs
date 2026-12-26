@@ -82,12 +82,12 @@ try {
         {title:await textOf(page,'.wq-kb-guide-title'),color:style,sample:sample.slice(0,180)});
       if (key==='sources') {
         const sourceTitle=await textOf(page,'.wq-kb-guide-sample strong');
-        check(device+' source example has a readable label',!/^https?:\\/\\//i.test(sourceTitle),{sourceTitle});
+        check(device+' source example has a readable label',!sourceTitle.toLowerCase().startsWith('http'),{sourceTitle});
         await capture(page,device+'-04-sources');
       }
       if (key==='notes') {
         check(device+' note example is explanatory, not an implementation snippet',
-          !/JSON\\.parse|HTML\\.match/.test(sample),{sample:sample.slice(0,180)});
+          !sample.includes('JSON.parse') && !sample.includes('HTML.match'),{sample:sample.slice(0,180)});
       }
     }
 
