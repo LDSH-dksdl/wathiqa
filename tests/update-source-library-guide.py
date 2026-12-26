@@ -31,6 +31,9 @@ if start < 0 or end < 0:
 html = html[:start] + array_source + html[end + 3:]
 
 css = r'''
+#wq-kb-guide-open{border:1px solid #b7c8c3!important;border-radius:9px!important;background:#f8f6ed!important;color:#164b4d!important;padding:7px 12px!important;font:inherit!important;font-size:11px!important;cursor:pointer}
+#wq-kb-guide-open:hover{background:#efe8d4!important}
+#wq-kb-guide-open:focus-visible{outline:2px solid #b77a21;outline-offset:2px}
 .wq-kb-guide-flow{display:flex;align-items:stretch;gap:6px;margin:12px 0;padding:12px;border:1px solid #d5e2de;border-radius:12px;background:#fff}
 .wq-kb-guide-flow-step{display:flex;flex:1;min-width:0;flex-direction:column;gap:5px;padding:8px;border-radius:9px;background:#f5f8f7;color:#174b4d}
 .wq-kb-guide-flow-number{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#07575a;color:#fff;font-size:11px;font-weight:700}
@@ -91,7 +94,7 @@ css = r'''
 .wq-kb-guide-chip[data-kind="validation"]{--card-color:#9b4c35;background:#9b4c35;color:#fff}
 .wq-kb-guide-practical-card[data-kind="validation"]{--card-color:#9b4c35}
 .wq-kb-guide-sample-citation{direction:auto;unicode-bidi:plaintext;text-align:start;overflow-wrap:anywhere}
-.wq-kb-guide-practical-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:10px 0}
+.wq-kb-guide-practical-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:10px 0}\n.wq-kb-guide-practical-card:last-child{grid-column:1/-1}
 .wq-kb-guide-practical-card{min-width:0;padding:9px;border:1px solid #d5e2de;border-inline-start:4px solid var(--card-color);border-radius:10px;background:#fff;color:#314b49}
 .wq-kb-guide-practical-card .wq-kb-guide-preview-tab{margin-bottom:7px}
 .wq-kb-guide-practical-card strong{display:block;color:#174b4d;font-size:11px;line-height:1.55}
