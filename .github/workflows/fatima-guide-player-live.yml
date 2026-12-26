@@ -1,0 +1,37 @@
+name: Fatima live 11-chapter guide player check
+
+on:
+  push:
+    branches:
+      - review/fatima-media-audit-20261226
+    paths:
+      - .github/workflows/fatima-guide-player-live.yml
+      - tests/fatima-guide-player-live.mjs
+
+permissions:
+  contents: read
+
+jobs:
+  guide-player:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout the audited main snapshot
+        uses: actions/checkout@v4
+
+      - name: Install Playwright
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+
+      - name: Verify the deployed 11-chapter reader
+        run: node tests/fatima-guide-player-live.mjs guide-player-live
+
+      - name: Upload live guide-player evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fatima-guide-player-live-20261226
+          path: guide-player-live/
+          if-no-files-found: warn
+          retention-days: 30
