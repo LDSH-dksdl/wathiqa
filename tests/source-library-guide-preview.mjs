@@ -1,3 +1,4 @@
+// Browser checks are limited to guide rendering and responsive layout; they do not re-test the closed library-navigation fixes.
 import {chromium} from 'playwright';
 import fs from 'node:fs';
 
