@@ -36,6 +36,12 @@ for(const item of pages)for(const vp of viewports){
     assert.equal(await page.locator('.original-tour,.original-video,[data-chapters]').count(),0);
     const source=await video.locator('source').getAttribute('src');
     assert.ok(source?.endsWith('/'+item.media),'Unexpected source: '+source);
+    const mediaUrl=new URL(source,page.url()).toString();
+    const mediaResponse=await page.request.get(mediaUrl,{headers:{Range:'bytes=0-1023'},timeout:30000});
+    result.media_http_status=mediaResponse.status();
+    result.media_content_type=mediaResponse.headers()['content-type']||null;
+    assert.ok(mediaResponse.ok(),'Narrated media URL failed: '+result.media_http_status);
+    await video.evaluate(v=>{v.preload='metadata';v.load();});
     await page.waitForFunction(()=>{const v=document.querySelector('dialog.wq-tour-open video');return v&&v.readyState>=1&&Number.isFinite(v.duration)&&v.videoWidth>0},{},{timeout:30000});
     const mediaState=await video.evaluate(v=>({currentSrc:v.currentSrc,readyState:v.readyState,duration:v.duration,width:v.videoWidth,height:v.videoHeight,paused:v.paused,muted:v.muted,controls:v.controls,playsInline:v.playsInline}));
     assert.ok(mediaState.duration>30);
