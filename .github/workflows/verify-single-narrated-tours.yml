@@ -49,9 +49,23 @@ jobs:
         run: |
           npm install --no-save playwright
           npx playwright install --with-deps chromium
+      - name: Package actual review pages and existing media (no deployment)
+        run: |
+          mkdir -p tour-preview
+          git archive HEAD annex/index.html annex/assets annex/tour/tour.js annex/tour/tour.css development/build-record.html development/tour/tour.js development/tour/tour.css assets/site assistant explore-groups.js audio-preview/annex-narrated-preview.mp4 audio-preview/development-narrated-preview.mp4 | tar -x -C tour-preview
+          printf '@echo off\r\ncd /d "%%~dp0"\r\nstart "" "http://127.0.0.1:8765/annex/"\r\npy -m http.server 8765 --bind 127.0.0.1\r\npause\r\n' > tour-preview/START-PREVIEW.cmd
+          cat > tour-preview/README.txt <<'EOF'
+          معاينة مراجعة PR191 — صفحات فعلية وملفات الفيديو الصوتية الأصلية دون إعادة إنتاج.
+          فك الضغط بالكامل. على Windows مع Python: شغّل START-PREVIEW.cmd، ثم حدّث المتصفح عند الحاجة.
+          بديل: افتح الطرفية داخل المجلد وشغّل python -m http.server 8765 --bind 127.0.0.1
+          الملحق: http://127.0.0.1:8765/annex/
+          سجل البناء: http://127.0.0.1:8765/development/build-record.html
+          لا يشمل هذا الأرشيف كامل الموقع؛ نطاقه مراجعة دليلي الاستخدام فقط. لا تستخدم مساعد القراءة أو وظائف الربط الخارجية ضمن هذه المعاينة.
+          EOF
+          git rev-parse HEAD >> tour-preview/README.txt
       - name: Test actual pages on desktop and phone
         run: |
-          python -m http.server 8765 > /tmp/tour-server.log 2>&1 &
+          python -m http.server 8765 --bind 127.0.0.1 --directory tour-preview > /tmp/tour-server.log 2>&1 &
           trap 'kill $!' EXIT
           for i in {1..20}; do curl -fsS http://127.0.0.1:8765/annex/ -o /dev/null && break; sleep 1; done
           node .github/single-narrated-tours-check.mjs
@@ -61,3 +75,9 @@ jobs:
           name: single-narrated-tour-evidence
           path: tour-check-evidence/
           if-no-files-found: ignore
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: PR191-local-tour-preview
+          path: tour-preview/
+          if-no-files-found: error

@@ -20,6 +20,9 @@ try{
    await dialog.waitFor({state:'visible'});
    assert.equal(await dialog.count(),1);
    assert.equal(await video.count(),1);
+   assert.equal(await page.locator('video').count(),1,'one player in the entire page DOM');
+   assert.equal(await page.locator('video:visible').count(),1,'one visible player');
+   assert.equal(await dialog.locator('.screen').count(),1,'one video stage');
    assert.equal(await page.locator('video:has(source[src$="'+c.media+'"])').count(),1);
    assert.equal(await page.locator('.original-tour,.original-video,[data-chapters]').count(),0);
    assert.equal(await video.evaluate(v=>v.paused&&!v.muted&&v.controls&&v.playsInline&&!v.autoplay),true);
@@ -31,7 +34,22 @@ try{
    assert.ok(Math.abs(layout.width/layout.height-layout.ratio)<0.05,JSON.stringify(layout));
    assert.ok(layout.x>=-1&&layout.right<=layout.viewport+1&&layout.scrollWidth<=layout.viewport+1,JSON.stringify(layout));
    assert.ok(!layout.muted&&layout.volume>0);
+   const caption=dialog.locator('.caption');
+   const palette=await caption.evaluate(el=>{
+    const fg=[...el.querySelectorAll('h2,p:not([hidden]),a')].map(e=>({color:getComputedStyle(e).color,size:parseFloat(getComputedStyle(e).fontSize)}));
+    return {foreground:fg,background:getComputedStyle(el).backgroundColor};
+   });
+   assert.equal(palette.background,'rgb(24, 44, 53)');
+   assert.ok(palette.foreground.length>=3&&palette.foreground.every(v=>v.color==='rgb(255, 241, 210)'&&v.size>=16),JSON.stringify(palette));
+   function lum(rgb){return rgb.map(v=>{v/=255;return v<=0.04045?v/12.92:((v+0.055)/1.055)**2.4}).reduce((a,v,i)=>a+v*[.2126,.7152,.0722][i],0)}
+   const contrast=(lum([255,241,210])+.05)/(lum([24,44,53])+.05);
+   assert.ok(contrast>=7,contrast);
    await page.screenshot({path:'tour-check-evidence/'+c.name+'-'+size.name+'.png'});
+   if(size.name==='phone-landscape'){
+    await caption.scrollIntoViewIfNeeded();
+    await page.screenshot({path:'tour-check-evidence/'+c.name+'-'+size.name+'-caption.png'});
+   }
+   console.log(c.name,size.name,'SINGLE_PLAYER_AND_CREAM_CAPTION',JSON.stringify({contrast,palette}));
    await dialog.locator('[data-close]').click();
    await dialog.waitFor({state:'hidden'});
    assert.equal(await video.evaluate(v=>v.paused),true);
@@ -58,6 +76,7 @@ try{
    assert.equal(await dialog.evaluate(d=>d.open),false);
    await reopen.click();await dialog.waitFor({state:'visible'});
    assert.equal(await video.count(),1);
+   assert.equal(await page.locator('video').count(),1);
    assert.deepEqual(errors,[]);
    console.log(c.name,size.name,'PASS',JSON.stringify(layout));
   }finally{await context.close()}
