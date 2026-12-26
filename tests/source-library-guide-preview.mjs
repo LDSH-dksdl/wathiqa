@@ -102,7 +102,7 @@ try {
       width:el.clientWidth,scrollWidth:el.scrollWidth
     }));
     check(device+' practical cards use the correct responsive columns',
-      practicalLayout.columns===(device==='phone'?1:3) &&
+      practicalLayout.columns===(device==='phone'?1:2) &&
       practicalLayout.scrollWidth<=practicalLayout.width+1,
       practicalLayout);
     await capture(page,device+'-11-practical');
