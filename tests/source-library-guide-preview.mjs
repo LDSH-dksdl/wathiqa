@@ -1,4 +1,4 @@
-// Trigger note: this run is intended for the refreshed PR178 head after the workflow entered main.
+// Final-head revalidation after the preview workflow indentation correction.
 // Browser checks are limited to guide rendering and responsive layout; they do not re-test the closed library-navigation fixes.
 import {chromium} from 'playwright';
 import fs from 'node:fs';
