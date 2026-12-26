@@ -5,9 +5,7 @@ import json
 
 path = Path("index.html")
 html = path.read_text(encoding="utf-8")
-if ".wq-kb-guide-devices{" in html and "function addGuidePractical(parent)" in html:
-    print("The developed guide is already present; no rewrite needed.")
-    raise SystemExit(0)
+existing = ".wq-kb-guide-devices{" in html and "function addGuidePractical(parent)" in html
 
 pages = [
     {"title":"ابدأ من مكتبة المصادر","visual":"devices","text":"افتح المكتبة من زر «المصادر» المثبت أسفل الوثيقة، ثم اختر «دليل الاستخدام» في رأس اللوحة. يشرح هذا الدليل طريقة قراءة المواد والتنقل بينها، ولا يغيّر متن الوثيقة أو بيانات المكتبة.","note":"على الحاسوب تظهر المكتبة لوحة عائمة فوق الوثيقة؛ وعلى الهاتف تتمدد إلى معظم الشاشة مع تمرير داخلي. زر × يغلق اللوحة ويعيدك إلى موضع القراءة."},
@@ -25,10 +23,10 @@ pages = [
 ]
 array_source = "const guidePages=" + json.dumps(pages, ensure_ascii=False, separators=(",", ":")) + ";"
 start = html.find("const guidePages=[")
-end = html.find("\n];", start)
+end = html.find("];", start)
 if start < 0 or end < 0:
     raise SystemExit("Cannot locate the existing guidePages array.")
-html = html[:start] + array_source + html[end + 3:]
+html = html[:start] + array_source + html[end + 2:]
 
 css = r'''
 #wq-kb-guide-open{border:1px solid #b7c8c3!important;border-radius:9px!important;background:#f8f6ed!important;color:#164b4d!important;padding:7px 12px!important;font:inherit!important;font-size:11px!important;cursor:pointer}
@@ -119,6 +117,10 @@ css = r'''
 css_marker = '</style><style id="assistant-button-embossed">'
 if css_marker not in html:
     raise SystemExit("Cannot locate the style insertion point.")
+if existing:
+    css_start = html.index("\n.wq-kb-guide-flow{")
+    css_end = html.index(css_marker, css_start)
+    html = html[:css_start] + html[css_end:]
 html = html.replace(css_marker, css + css_marker, 1)
 
 helpers = r'''
@@ -130,7 +132,13 @@ function guideCounts(){
 function guideExample(key,preferred=[]){
  const order=[...preferred.map(id=>data.find(x=>x.id===id)),data.find(x=>x.id===section),...data].filter(Boolean);
  const seen=new Set();
- for(const s of order){if(seen.has(s.id))continue;seen.add(s.id);const items=recordsFor(s,key);if(items.length)return {section:s,items}}
+ for(const s of order){
+  if(seen.has(s.id))continue;seen.add(s.id);
+  let items=recordsFor(s,key);
+  if(key==='sources')items=items.filter(x=>x.title&&!/^https?:/i.test(x.title));
+  if(key==='notes')items=items.filter(x=>x.excerpt&&/[\u0600-\u06ff]/u.test(x.excerpt)&&!/JSON\.parse|HTML\.match|^JS:|^Python:|^SQL:/i.test(x.excerpt));
+  if(items.length)return {section:s,items}
+ }
  return null;
 }
 function addGuideFlow(parent,steps){
@@ -191,7 +199,7 @@ function addGuideCategory(parent,page){
  if(example){
   const item=example.items[0];
   const sampleLabel=document.createElement('span');sampleLabel.className='wq-kb-guide-sample-label';sampleLabel.textContent=page.key==='sources'?'بيانات مرجع من السجل المنشور':'مثال من القسم '+example.section.id+' · '+example.section.title;sample.appendChild(sampleLabel);
-  const title=document.createElement('strong');title.textContent=item.title||item.label||page.title;sample.appendChild(title);
+  const title=document.createElement('strong');title.textContent=item.title||item.label||page.title;title.dir='auto';sample.appendChild(title);
   if(item.type){const type=document.createElement('span');type.className='wq-kb-guide-sample-type';type.textContent=item.type;sample.appendChild(type)}
   let excerpt=item.excerpt||'';
   if(page.key==='sources'&&!excerpt){const linked=(example.section.records||[]).find(r=>(r.links||[]).some(l=>l.url===item.url));excerpt=linked?.text||'تتضمن بطاقة المرجع بيانات المصدر ورابط الرجوع إلى أصله.'}
@@ -244,10 +252,14 @@ function showGuide(){
  const next=document.createElement('button');next.type='button';next.className='wq-kb-guide-next';next.textContent=guideIndex===guidePages.length-1?'إنهاء الدليل':'التالي';next.setAttribute('aria-label',guideIndex===guidePages.length-1?'إنهاء الدليل والعودة إلى المكتبة':'الانتقال إلى شرح الصفحة التالية');next.onclick=()=>{if(guideIndex===guidePages.length-1)hideGuide();else{guideIndex++;showGuide()}};nav.append(prev,status,next);guide.appendChild(nav)
 }
 '''
-if "function guideCounts(){" not in html:
-    at = html.find("function showGuide(){")
-    if at < 0:
-        raise SystemExit("Cannot locate showGuide for helper insertion.")
+at = html.find("function showGuide(){")
+if at < 0:
+    raise SystemExit("Cannot locate showGuide for helper insertion.")
+if existing:
+    old_helpers = html.index("function guideCounts(){")
+    # Keep the original separator preceding the guide functions, not duplicate it.
+    html = html[:old_helpers].rstrip("\n") + helpers + html[at:]
+else:
     html = html[:at] + helpers + html[at:]
 show_start = html.find("function showGuide(){")
 hide_start = html.find("\nfunction hideGuide(){", show_start)
