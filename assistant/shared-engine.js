@@ -62,53 +62,66 @@ function showWhere(){
   var pageContext=window.WQ?.where?.();wt.textContent=cp?('أنت الآن في: ص '+pageNo(cp)+(title(cp)?' — '+title(cp):'')):(pageContext?'أنت الآن في: '+pageContext:'');
 }
 var assistantOpener=null, sourceOnly=null;
-/* Preserve the reader item and viewport across a citation round trip. */
-var readerReturn=null;
-function visibleReaderPage(){var host=$('#pages'),mid=window.innerHeight/2,best=null,bd=1e9;if(!host)return null;Array.prototype.forEach.call(host.children,function(el){if(el.hidden)return;var r=el.getBoundingClientRect();if(!r.height)return;var d=(r.top<=mid&&r.bottom>=mid)?0:Math.min(Math.abs(r.top-mid),Math.abs(r.bottom-mid));if(d<bd){bd=d;best=el}});return best}
-function captureReaderReturn(){var page=visibleReaderPage();if(!page)return null;var mid=window.innerHeight/2,items=Array.from(page.querySelectorAll('.wq-link-mark,h1,h2,h3,p,li,blockquote')).filter(function(el){var r=el.getBoundingClientRect();return r.height&&r.bottom>=0&&r.top<=window.innerHeight});items.sort(function(a,b){function d(el){var r=el.getBoundingClientRect();return Math.abs((r.top+r.bottom)/2-mid)}return d(a)-d(b)});var target=items[0]||page;return {page:Number(pageNo(page)),scrollY:window.scrollY,target:target,id:target.id||'',routeHash:location.hash||'#page='+pageNo(page)}}
-var readerReturnTraversal=false,readerReturnKey='wq-reader-return';
-function captureReaderReturn(){
- var page=visibleReaderPage();if(!page)return null;
- var mid=window.innerHeight/2,items=Array.from(page.querySelectorAll('.wq-link-mark,h1,h2,h3,p,li,blockquote')).filter(function(el){var r=el.getBoundingClientRect();return r.height&&r.bottom>=0&&r.top<=window.innerHeight});
- items.sort(function(a,b){function d(el){var r=el.getBoundingClientRect();return Math.abs((r.top+r.bottom)/2-mid)}return d(a)-d(b)});
- var target=items[0]||page,path=[],node=target;
- while(node&&node!==page&&node.parentElement){var siblings=Array.from(node.parentElement.children);path.unshift(siblings.indexOf(node));node=node.parentElement}
- var saved={page:Number(pageNo(page)),scrollY:window.scrollY,target:target,id:target.id||'',path:path,routeHash:location.hash||'#page='+pageNo(page)};
- readerReturn=saved;
- try{sessionStorage.setItem(readerReturnKey,JSON.stringify({page:saved.page,scrollY:saved.scrollY,id:saved.id,path:saved.path,routeHash:saved.routeHash}))}catch(_){}
- window.WQ.captureReaderReturn=captureReaderReturn;
- return saved;
+// The launcher takes focus before its click event. Remember the last reader
+// interaction, but discard off-screen items after the user scrolls away.
+const pagesHost = $('#pages');
+let lastReaderItem, origin, pendingReturn;
+const origins = new Map();
+function rememberItem(event) {
+  const item = event.target.closest('button,a,[tabindex],p,li,td,blockquote,h1,h2,h3');
+  if (item && pagesHost.contains(item)) lastReaderItem = item;
 }
-function restoreReaderReturn(){
- var saved=readerReturn;if(!saved)return;
- requestAnimationFrame(function(){requestAnimationFrame(function(){
-  var current=visibleReaderPage();
-  if(!current||Number(pageNo(current))!==saved.page){
-   if((readerReturnTraversal||!location.hash)&&location.hash!==saved.routeHash){
-    history.replaceState(history.state,'',location.pathname+location.search+saved.routeHash);
-    window.dispatchEvent(new HashChangeEvent('hashchange'));
-   }
-   if(readerReturnTraversal||!location.hash)setTimeout(restoreReaderReturn,80);
-   return;
-  }
-  readerReturnTraversal=false;
-  var target=saved.target;
-  if(!target?.isConnected){
-   target=saved.id?document.getElementById(saved.id):null;
-   if(!target){target=current;for(var i of (saved.path||[])){if(!target.children[i])break;target=target.children[i]}}
-  }
-  if(!target?.isConnected)return;
-  window.scrollTo({top:saved.scrollY,behavior:'instant'});
-  if(!target.hasAttribute('tabindex')&&!/^(A|BUTTON|INPUT|SELECT|TEXTAREA)$/.test(target.tagName))target.setAttribute('tabindex','-1');
-  target.focus({preventScroll:true});
-  setTimeout(function(){if(document.activeElement===target){readerReturn=null;try{sessionStorage.removeItem(readerReturnKey)}catch(_){}}else{readerReturn=saved;setTimeout(restoreReaderReturn,80)}},250);
- })});
+function readingOrigin() {
+  const page = curPage();
+  if (!page) return null;
+  const onscreen = el => {
+    if (!el || !page.contains(el) || !canRestoreFocus(el)) return false;
+    const r = el.getBoundingClientRect();
+    return r.bottom > 0 && r.top < innerHeight;
+  };
+  const middle = innerHeight / 2;
+  const distance = el => Math.abs(el.getBoundingClientRect().top - middle);
+  const target = onscreen(lastReaderItem) ? lastReaderItem :
+    Array.from(page.querySelectorAll('.pc p,.pc li,.pc h2,.pc h3,.op,h1,h2,h3'))
+      .filter(onscreen).sort((a,b) => distance(a) - distance(b))[0] || page;
+  return {target, url:location.href, x:scrollX, y:scrollY};
 }
-try{var persisted=JSON.parse(sessionStorage.getItem(readerReturnKey)||'null');if(persisted)readerReturn=persisted}catch(_){}
-window.addEventListener('hashchange',restoreReaderReturn);
-window.addEventListener('popstate',function(){if(readerReturn){readerReturnTraversal=true;restoreReaderReturn()}});
-if(readerReturn)setTimeout(restoreReaderReturn,0);
-window.addEventListener('pageshow',function(){if(readerReturn||sessionStorage.getItem(readerReturnKey))setTimeout(restoreReaderReturn,120)});
+function saveOrigin() {
+  if (!origin || origin.url !== location.href) return;
+  const key = crypto.randomUUID();
+  history.replaceState({...history.state, wqReaderOrigin:key}, '', location.href);
+  origins.set(key, origin);
+  if (origins.size > 12) origins.delete(origins.keys().next().value);
+}
+function restoreOrigin() {
+  const saved = pendingReturn;
+  if (!saved || saved.url !== location.href) return;
+  pendingReturn = null;
+  // Let the hash router and its two-frame page alignment finish first.
+  requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(() => {
+    const {target, url, x, y} = saved;
+    if (location.href !== url || !canRestoreFocus(target) || panel.classList.contains('on')) return;
+    window.scrollTo({left:x, top:y, behavior:'instant'});
+    if (target.tabIndex < 0 && !target.hasAttribute('tabindex')) {
+      target.setAttribute('tabindex','-1');
+      target.addEventListener('blur', () => target.removeAttribute('tabindex'), {once:true});
+    }
+    target.focus({preventScroll:true});
+    if (document.activeElement === target) {
+      target.classList.add('wq-reader-return');
+      setTimeout(() => target.classList.remove('wq-reader-return'), 1800);
+    }
+  })));
+}
+if (pagesHost && window.WQ.toolScope === 'document') {
+  pagesHost.addEventListener('focusin',rememberItem);
+  pagesHost.addEventListener('pointerdown',rememberItem,true);
+  window.addEventListener('popstate',event => {
+    pendingReturn = origins.get(event.state?.wqReaderOrigin);
+  });
+  window.addEventListener('hashchange',restoreOrigin);
+}
+
 function leaveSourceOnly(){
   if(!sourceOnly)return;
   panel.classList.remove('wq-source-only');
@@ -119,6 +132,7 @@ function leaveSourceOnly(){
 }
 function open(trigger){
   leaveSourceOnly();
+  origin=readingOrigin();
   assistantOpener=trigger;
   panel.classList.add('on');document.body.classList.add('ai-open');
   if(window.WQ.live){showChat();return}
@@ -304,6 +318,7 @@ function installSourceSearch(){
     // Keep an already-open conversation intact; otherwise open only the local-search view.
     if(!panel.classList.contains('on')){
       sourceOnly={label:panel.getAttribute('aria-label')||'مساعد القراءة',heading:heading,title:heading.textContent,folded:local.hidden};
+      origin=readingOrigin();
       assistantOpener=button;
       panel.classList.add('on','wq-source-only');document.body.classList.add('ai-open');
       panel.setAttribute('aria-label','البحث في مصادر الوثيقة');heading.textContent='البحث في مصادر الوثيقة';
@@ -433,7 +448,11 @@ function ask(text,viaVoice){
       var content=m.content.slice(0,Math.min(2500,remaining));
       remaining-=content.length;return {role:m.role,content};
     }).filter(function(m){return m.content.trim()}).reverse();
-    return post(msgs,signal);
+    return window.WQ.pageAnswer(text).then(function(answer){
+      if(signal.aborted)throw {name:'AbortError'};
+      if(answer!==null){acc=answer;return null}
+      return post(msgs,signal);
+    });
   }).then(function(r){if(!r)return;
     if(!r.ok||!r.body){return r.json().catch(function(){return {}}).then(function(j){throw Object.assign({},j||{},{retryAfter:r.headers.get('Retry-After')})})}
     var quotaRemaining=r.headers.get('X-WQ-Quota-Remaining'),quotaReset=r.headers.get('X-WQ-Quota-Reset');
@@ -652,13 +671,10 @@ btnNew.addEventListener('click',newConv);
 body.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('.ai-pg');if(b)goPage(+b.dataset.pg)});
 document.addEventListener('keydown',function(e){if(e.key==='Escape'&&panel.classList.contains('on'))close()});
 window.addEventListener('scroll',function(){if(panel.classList.contains('on')&&!gate.hidden===false){}if(panel.classList.contains('on'))showWhere()},{passive:true});
-})();
-})();
-
 /* Navigate document citations inside the reader already open. */
 document.addEventListener('click',function(e){
   if(e.defaultPrevented||e.button!==0||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey||window.WQ?.toolScope!=='document')return;
-  var a=e.target.closest&&e.target.closest('a.wq-citation-link, #wq-results a');
+  var a=e.target.closest&&e.target.closest('a.wq-citation-link, #wq-results a, #wq-status a');
   if(!a)return;
   var u;try{u=new URL(a.href,location.href)}catch(_){return}
   var root=function(p){return p.replace(/index\.html$/,'').replace(/\/$/,'')};
@@ -669,8 +685,8 @@ document.addEventListener('click',function(e){
   if(u.origin!==location.origin||root(u.pathname)!==root(location.pathname)||!pageMatch)return;
   var n=Number(pageMatch[1]);if(n<1||n>118)return;
   e.preventDefault();
-  window.WQ?.captureReaderReturn?.();
-  document.getElementById('ai-close')?.click();
+  if(location.hash!==u.hash)saveOrigin();
+  close();
   if(location.hash===u.hash){
     history.replaceState(null,'',location.pathname+location.search);
     window.dispatchEvent(new HashChangeEvent('hashchange'));
@@ -678,3 +694,5 @@ document.addEventListener('click',function(e){
   location.hash=u.hash;
 },true);
 
+})();
+})();

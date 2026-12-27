@@ -19,6 +19,13 @@ jobs:
         run: npm install --no-save playwright@1.56.1
       - name: Install Chromium for Playwright
         run: npx playwright install chromium
+      - name: Render pinned PDF pages for visual comparison
+        run: |
+          mkdir -p artifacts/pdf
+          sha256sum wathiqa.pdf | tee artifacts/edition.txt
+          echo "$(node -p "require('./books/editions.json').document.sha256")  wathiqa.pdf" | sha256sum -c -
+          command -v pdftoppm || (sudo apt-get update && sudo apt-get install -y poppler-utils)
+          pdftoppm -f 80 -l 135 -scale-to 1450 -png wathiqa.pdf artifacts/pdf/page
       - name: Start static site
         run: |
           python3 -m http.server 8765 --bind 127.0.0.1 > /tmp/wathiqa-http.log 2>&1 &
