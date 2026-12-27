@@ -39,7 +39,156 @@
     return u.href;
   }
   function openHref(e) { return dest(e.r.replace(/^index\.html#/, 'index.html#').replace(/^#/, 'index.html#')); }
-  function pdfHref(book, page) { return dest(D.B[book][2] + '#page=' + page); }
+  var PDF_EDITION = "30943fa64adc247d5ca5a87bdfa6f844624aa8985938c2ed3cae22af6e83f0b3";
+  var PDF_PAGE_MAP = Object.freeze({
+  "83": {
+    "page": 83,
+    "title": "الحزم السبع"
+  },
+  "84": {
+    "page": 85,
+    "title": "ترتيب الحزم"
+  },
+  "85": {
+    "page": 87,
+    "title": "القسم 12: الحزم السبع"
+  },
+  "86": {
+    "page": 89,
+    "title": "ما تعنيه الحزم في النوافذ"
+  },
+  "87": {
+    "page": 91,
+    "title": "القسم 12: الحزم السبع"
+  },
+  "88": {
+    "page": 93,
+    "title": "القسم 12: الحزم السبع"
+  },
+  "89": {
+    "page": 95,
+    "title": "القسم 12: الحزم السبع"
+  },
+  "90": {
+    "page": 97,
+    "title": "القسم 12: الحزم السبع"
+  },
+  "91": {
+    "page": 99,
+    "title": "القسم 12: الحزم السبع"
+  },
+  "92": {
+    "page": 101,
+    "title": "القسم 12: الحزم السبع"
+  },
+  "93": {
+    "page": 103,
+    "title": "الحزم على الأنظمة الحاكمة"
+  },
+  "94": {
+    "page": 104,
+    "title": "الجهات ونصيب كل جهة"
+  },
+  "95": {
+    "page": 106,
+    "title": "العصب، ثم بقية الجهات"
+  },
+  "96": {
+    "page": 107,
+    "title": "ما نقوله ونسلّمه لكل جهة"
+  },
+  "97": {
+    "page": 108,
+    "title": "القسم 13: الجهات ونصيب كل جهة"
+  },
+  "98": {
+    "page": 110,
+    "title": "القسم 13: الجهات ونصيب كل جهة"
+  },
+  "99": {
+    "page": 112,
+    "title": "ما يتسلّمه صاحب القضية"
+  },
+  "100": {
+    "page": 114,
+    "title": "القسم 13: الجهات ونصيب كل جهة"
+  },
+  "101": {
+    "page": 115,
+    "title": "ما ينتجه المشروع"
+  },
+  "102": {
+    "page": 116,
+    "title": "ما يُعرض على الجهات"
+  },
+  "103": {
+    "page": 117,
+    "title": "المعرفة الإنسانية في صفحة واحدة"
+  },
+  "104": {
+    "page": 118,
+    "title": "التعلّم من المعرفة الإنسانية وتجارب العالم"
+  },
+  "105": {
+    "page": 119,
+    "title": "خريطة حيّة لتجارب العالم: أين يتغيّر الواقع؟"
+  },
+  "106": {
+    "page": 120,
+    "title": "القسم 16: التعلّم من تجارب العالم"
+  },
+  "107": {
+    "page": 121,
+    "title": "حقول المعرفة التي يُقارن بها"
+  },
+  "108": {
+    "page": 122,
+    "title": "التراث: اجتهاد بشري لا نص"
+  },
+  "109": {
+    "page": 123,
+    "title": "هكذا نضجت الفكرة"
+  },
+  "110": {
+    "page": 124,
+    "title": "القسم 20: هكذا نضجت الفكرة"
+  },
+  "111": {
+    "page": 125,
+    "title": "أسئلة مفتوحة يُعمل عليها"
+  },
+  "112": {
+    "page": 126,
+    "title": "عن المفاهيم وموضع المشروع"
+  },
+  "113": {
+    "page": 127,
+    "title": "قاموس مبسّط"
+  },
+  "114": {
+    "page": 128,
+    "title": "قاموس مبسّط"
+  },
+  "115": {
+    "page": 129,
+    "title": "مثالان يوضّحان الطريقة"
+  },
+  "116": {
+    "page": 130,
+    "title": "مثالان يوضّحان الطريقة"
+  },
+  "117": {
+    "page": 131,
+    "title": "مشاركة محلية في قرار خدمي"
+  },
+  "118": {
+    "page": 132,
+    "title": "أين تجد المشروع ووثائقه"
+  }
+});
+  function pdfMeta(book,page){var n=Number(page),m=book==='document'?PDF_PAGE_MAP[n]:null;return m?{page:m.page,title:m.title,version:PDF_EDITION}:{page:n,title:'',version:book==='document'?PDF_EDITION:''};}
+  function pdfHref(book,page){var m=pdfMeta(book,page);return dest(D.B[book][2]+'#page='+m.page);}
+  function pdfAttrs(book,page){var m=pdfMeta(book,page);return ' data-pdf-book="'+esc(book)+'" data-pdf-logical-page="'+esc(page)+'" data-pdf-page="'+m.page+'" data-pdf-title="'+esc(m.title)+'" data-pdf-edition="'+esc(m.version)+'"';}
   function traceOf(e) { return e.k === 'move' ? BY['trace-' + e.c] : null; }
 
   /* ——— الحالة ↔ hash ——— */
@@ -149,7 +298,7 @@
   function actions(e) {
     var h = '<a class="gd-go" href="' + esc(openHref(e)) + '">افتح الموضع</a>';
     var t = traceOf(e); if (t) h += '<a href="' + esc(openHref(t)) + '">كيف بُني</a>';
-    h += '<a href="' + esc(pdfHref(e.b, e.p)) + '" title="' + esc(e.s) + '">' + BOOKNAME[e.b] + ' ص' + e.p + '</a>';
+    var pm=pdfMeta(e.b,e.p); h += '<a' + pdfAttrs(e.b,e.p) + ' href="' + esc(pdfHref(e.b,e.p)) + '" title="' + esc(pm.title||e.s) + '">' + BOOKNAME[e.b] + ' ص' + e.p + '</a>';
     return h;
   }
   function row(e) {
@@ -174,7 +323,7 @@
     var rows = [[e.b, e.p, e.k === 'trace' ? 'سجل البناء' : KI[e.k].s, e.s]], t = traceOf(e);
     if (t) rows.push([t.b, t.p, 'تتبّعها', t.s]);
     return '<section class="gd-rg"><h4>مواضعها في الكتب <small>نسخة مراجعة</small></h4><ul class="gd-books">' + rows.map(function (r) {
-      return '<li><a href="' + esc(pdfHref(r[0], r[1])) + '" title="' + esc(r[3]) + '"><b>' + BOOKFULL[r[0]] + '</b><span>ص ' + r[1] + '</span><em>' + esc(r[2]) + '</em></a></li>';
+      var pm=pdfMeta(r[0],r[1]); return '<li><a' + pdfAttrs(r[0],r[1]) + ' href="' + esc(pdfHref(r[0],r[1])) + '" title="' + esc(pm.title||r[3]) + '"><b>' + BOOKFULL[r[0]] + '</b><span>ص ' + r[1] + '</span><em>' + esc(r[2]) + '</em></a></li>';
     }).join('') + '</ul><p class="gd-fine">' + esc(e.s) + '.</p></section>';
   }
   function capBadge(i) { return '<span class="gd-cap" data-c="' + i + '"><i></i>' + esc(D.CAP[i]) + '</span>'; }
@@ -320,7 +469,7 @@
     if (!S.pg) { box.innerHTML = ''; return; }
     if (!(n >= 1 && n <= b[1])) { box.innerHTML = '<p class="gd-empty">رقم الصفحة خارج النطاق: من 1 إلى ' + b[1] + '.</p>'; return; }
     var on = ENT.filter(function (e) { return e.b === S.bk && e.p === n; });
-    var h = '<h3 class="gd-ph">' + esc(b[0]) + ' — ص ' + n + ' <a href="' + esc(pdfHref(S.bk, n)) + '">افتح الصفحة في PDF</a></h3>';
+    var pm=pdfMeta(S.bk,n); var h = '<h3 class="gd-ph">' + esc(b[0]) + ' — ص ' + n + ' <a' + pdfAttrs(S.bk,n) + ' href="' + esc(pdfHref(S.bk,n)) + '" title="' + esc(pm.title||b[0]+' — ص '+n) + '">افتح الصفحة في PDF</a></h3>';
     if (on.length) { h += '<p class="gd-count">' + cnt(on.length) + ' في هذه الصفحة</p>' + on.map(row).join(''); }
     else {
       var prev = null, next = null;

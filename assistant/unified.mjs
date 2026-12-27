@@ -28,7 +28,7 @@ async function retrieve(){publicData=await loadPublic();}
 const bookLinks={'book-document':'../wathiqa.pdf','book-annex':'../books/executive-annex.pdf','book-development':'../books/project-build-record.pdf'};
 const BUILD_PUBLIC_IDS=new Set(['build-reading','build-integration','build-release','build-separation']);
 function buildHref(id){return BUILD_PUBLIC_IDS.has(id)?'development/index.html#'+id:null;}
-const READER_PAGE_NUMBERS = {"end":{"decision":65,"road":55,"next":56},"ip":{"decision":116,"road":96,"next":97}};
+const READER_PAGE_NUMBERS = {"end":{"decision":65,"road":55,"next":56,"practice":84,"eligibility":89},"ip":{"decision":116,"road":96,"next":97,"practice":51,"eligibility":56}};
 function readerOrder(){
  const active=document.querySelector('[data-o][aria-pressed="true"]')?.dataset.o;
  if(active==='ip'||active==='end')return active;
@@ -36,12 +36,32 @@ function readerOrder(){
  catch(_){return location.hash==='#full-inplace'?'ip':'end'}
 }
 function readerPageHref(id){
- const match=/^reader-page-(end|ip)-(decision|road|next)$/.exec(String(id));
+ const match=/^reader-page-(end|ip)-(decision|road|next|practice|eligibility)$/.exec(String(id));
  if(!match)return null;
- const page=READER_PAGE_NUMBERS?.[match[1]]?.[match[2]];
+ const order=match[1],key=match[2],page=READER_PAGE_NUMBERS?.[order]?.[key];
  if(!Number.isInteger(page))return null;
- return new URL('../index.html#wq-reader-'+match[1]+'-'+match[2],base).href;
+ if(key==='practice')return new URL('../index.html#h2-381',base).href;
+ if(key==='eligibility')return new URL('../index.html#page='+page+'&order='+order,base).href;
+ return new URL('../index.html#wq-reader-'+order+'-'+key,base).href;
 }
+function repairLegacyPageHash(){
+ if(!document.querySelector('#pages'))return;
+ const match=/^#?page=(\\d{1,3})(?:&order=(end|ip))?$/.exec(location.hash);
+ if(!match)return;
+ const requested=Number(match[1]);
+ requestAnimationFrame(()=>requestAnimationFrame(()=>{
+  const target=[...document.querySelectorAll('#pages > .page')].find(p=>{
+   if(p.hidden)return false;
+   const footer=p.querySelector('footer .pg');
+   const number=footer&&footer.textContent.match(/ص\\s*(\\d+)\\s*·/);
+   return number&&Number(number[1])===requested;
+  });
+  if(target)target.scrollIntoView({block:'start',behavior:'instant'});
+ }));
+}
+window.addEventListener('hashchange',repairLegacyPageHash);
+window.addEventListener('load',repairLegacyPageHash);
+repairLegacyPageHash();
 const referenceHref=id=>{
  const build=buildHref(id);if(build)return new URL('../'+build,base).href;
  const page=readerPageHref(id);if(page)return page;
