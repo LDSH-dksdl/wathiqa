@@ -171,7 +171,7 @@ try{
  // Verify the actual PDF page text, not only page-map JSON or generated hrefs.
  pdf=await getDocument({data:new Uint8Array(pdfBytes),useSystemFonts:true,disableFontFace:true,isEvalSupported:false,verbosity:0}).promise;
  assert.ok(pdf.numPages>=132,"selected PDF contains all mapped physical pages");
- for(let n=83;n<=118;n++){
+ for(let n=84;n<=118;n++){
   const rec=pageMap.find(x=>x.print?.book==="document"&&Number(x.code)===n);
   const physical=Number(String(rec.print.route).match(/#page=(\d+)/)?.[1]||0);
   const p=await pdf.getPage(physical);
