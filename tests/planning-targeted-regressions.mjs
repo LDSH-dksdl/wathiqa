@@ -36,7 +36,14 @@ function normalize(v){
   .replace(/[أإآٱ]/g,"ا").replace(/ى/g,"ي").replace(/ة/g,"ه")
   .replace(/[^\p{L}\p{N}\s]/gu," ").replace(/\s+/g," ").trim().toLowerCase();
 }
-function normalizePdfText(v){return normalize(v).replace(/\s+/g,"");}
+function normalizePdfText(v){
+ const compact=normalize(v).replace(/\s+/g,"");
+ return {forward:compact,reverse:[...compact].reverse().join("")};
+}
+function pdfContainsTitle(text,title){
+ const body=normalizePdfText(text),expected=normalizePdfText(title).forward;
+ return body.forward.includes(expected)||body.reverse.includes(expected);
+}
 function templatePages(source,order){
  const start=source.indexOf('<template id="tpl-'+order+'">');
  const end=source.indexOf("</template>",start);
@@ -178,13 +185,13 @@ try{
   const p=await pdf.getPage(physical);
   const content=await p.getTextContent();
   const actualText=content.items.map(x=>x.str||"").join(" ");
-  const matches=normalizePdfText(actualText).includes(normalizePdfText(rec.title));
+  const matches=pdfContainsTitle(actualText,rec.title);
   const neighbors=[];
   if(!matches){
    for(let candidate=Math.max(1,physical-2);candidate<=Math.min(pdf.numPages,physical+2);candidate++){
     const cp=await pdf.getPage(candidate);
     const cc=await cp.getTextContent();
-    if(normalizePdfText(cc.items.map(x=>x.str||"").join(" ")).includes(normalizePdfText(rec.title)))neighbors.push(candidate);
+    if(pdfContainsTitle(cc.items.map(x=>x.str||"").join(" "),rec.title))neighbors.push(candidate);
    }
   }
   assert.ok(matches,"actual PDF page "+physical+" must contain first-page title '"+rec.title+"' for logical page "+n+"; nearby title matches: "+neighbors.join(",")+"; extracted text: "+actualText.slice(0,240));
