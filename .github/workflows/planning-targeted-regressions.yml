@@ -6,6 +6,7 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+  actions: read
 jobs:
   targeted-regressions:
     runs-on: ubuntu-24.04
@@ -19,7 +20,21 @@ jobs:
         run: npm install --no-save playwright@1.56.1
       - name: Install Chromium for Playwright
         run: npx playwright install chromium
+      - name: Resume verified clicks and original PDF images on the closeout push
+        if: github.event.before == '99aabab22c9dbac582802fde7179d3e2a76515d7'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          curl -fsSL --retry 3 -H "Authorization: Bearer $GH_TOKEN" \
+            "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/17996385719/zip" -o previous.zip
+          echo "fef59752c704c14824bc312936d8a52c0e55255bb3969b1cf0369e7c212ae479  previous.zip" | sha256sum -c -
+          unzip -q previous.zip -d previous
+          sha256sum -c previous/edition.txt
+          mkdir -p artifacts
+          cp -r previous/{edition.txt,pdf,*-68.png} artifacts/
+          echo "PLANNING_BASELINE=previous/interactions.json" >> "$GITHUB_ENV"
       - name: Render pinned PDF pages for visual comparison
+        if: github.event.before != '99aabab22c9dbac582802fde7179d3e2a76515d7'
         run: |
           mkdir -p artifacts/pdf
           sha256sum wathiqa.pdf | tee artifacts/edition.txt

@@ -156,5 +156,5 @@ const publicPrivacy=el('p','المحادثات الخاصة والمحفوظة �
 publicPrivacy.className='wq-public-privacy';
 $('wq-local').append(publicPrivacy);
 
-const script=document.createElement('script');script.src=new URL('shared-engine.js?v=reader-return-20261227',base).href;document.body.append(script);
+const script=document.createElement('script');script.src=new URL('shared-engine.js?v=reader-position-20261227',base).href;document.body.append(script);
 

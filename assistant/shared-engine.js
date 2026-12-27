@@ -67,6 +67,7 @@ var assistantOpener=null, sourceOnly=null;
 const pagesHost = $('#pages');
 let lastReaderItem, origin, pendingReturn;
 const origins = new Map();
+const returnHighlights = new WeakMap();
 function rememberItem(event) {
   const item = event.target.closest('button,a,[tabindex],p,li,td,blockquote,h1,h2,h3');
   if (item && pagesHost.contains(item)) lastReaderItem = item;
@@ -84,7 +85,7 @@ function readingOrigin() {
   const target = onscreen(lastReaderItem) ? lastReaderItem :
     Array.from(page.querySelectorAll('.pc p,.pc li,.pc h2,.pc h3,.op,h1,h2,h3'))
       .filter(onscreen).sort((a,b) => distance(a) - distance(b))[0] || page;
-  return {target, url:location.href, x:scrollX, y:scrollY};
+  return {target, url:location.href, x:scrollX, top:target.getBoundingClientRect().top};
 }
 function saveOrigin() {
   if (!origin || origin.url !== location.href) return;
@@ -103,12 +104,31 @@ function restoreOrigin() {
   const saved = pendingReturn;
   if (!saved || saved.url !== location.href) return;
   pendingReturn = null;
-  saved.target.closest('.page')?.classList.remove('wq-reader-origin');
-  // Let the hash router and its two-frame page alignment finish first.
-  requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(() => {
-    const {target, url, x, y} = saved;
-    if (location.href !== url || !canRestoreFocus(target) || panel.classList.contains('on')) return;
-    window.scrollTo({left:x, top:y, behavior:'instant'});
+  const {target, url, x, top} = saved;
+  const page = target.closest('.page');
+  // Skipped sheets above the reader can change height after hash navigation.
+  // Align the actual element, then remeasure as those sheets enter layout.
+  const inputs = ['wheel','touchstart','pointerdown','keydown','popstate','hashchange'];
+  let frame, attempts = 0, stable = 0;
+  function stop() {
+    cancelAnimationFrame(frame);
+    inputs.forEach(type => window.removeEventListener(type,stop,true));
+    page?.classList.remove('wq-reader-origin');
+  }
+  function align() {
+    if (location.href !== url || !canRestoreFocus(target) || panel.classList.contains('on')) return stop();
+    const delta = target.getBoundingClientRect().top - top;
+    if (Math.abs(delta) > 0.5 || scrollX !== x) {
+      window.scrollTo({left:x, top:scrollY + delta, behavior:'instant'});
+      stable = 0;
+    } else {
+      stable++;
+    }
+    if (++attempts < 24 && stable < 4) {
+      frame = requestAnimationFrame(align);
+      return;
+    }
+    stop();
     if (target.tabIndex < 0 && !target.hasAttribute('tabindex')) {
       target.setAttribute('tabindex','-1');
       target.addEventListener('blur', () => target.removeAttribute('tabindex'), {once:true});
@@ -116,9 +136,16 @@ function restoreOrigin() {
     target.focus({preventScroll:true});
     if (document.activeElement === target) {
       target.classList.add('wq-reader-return');
-      setTimeout(() => target.classList.remove('wq-reader-return'), 1800);
+      // A quick second return must not inherit the previous highlight deadline.
+      clearTimeout(returnHighlights.get(target));
+      returnHighlights.set(target, setTimeout(() => {
+        target.classList.remove('wq-reader-return');
+        returnHighlights.delete(target);
+      }, 1800));
     }
-  })));
+  }
+  inputs.forEach(type => window.addEventListener(type,stop,{capture:true, passive:true}));
+  frame = requestAnimationFrame(align);
 }
 if (pagesHost && window.WQ.toolScope === 'document') {
   pagesHost.addEventListener('focusin',rememberItem);
