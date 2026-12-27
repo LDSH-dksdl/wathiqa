@@ -46,14 +46,14 @@ function readerPageHref(id){
 }
 function repairLegacyPageHash(){
  if(!document.querySelector('#pages'))return;
- const match=/^#?page=(\\d{1,3})(?:&order=(end|ip))?$/.exec(location.hash);
+ const match=/^#?page=(\d{1,3})(?:&order=(end|ip))?$/.exec(location.hash);
  if(!match)return;
  const requested=Number(match[1]);
  requestAnimationFrame(()=>requestAnimationFrame(()=>{
   const target=[...document.querySelectorAll('#pages > .page')].find(p=>{
    if(p.hidden)return false;
    const footer=p.querySelector('footer .pg');
-   const number=footer&&footer.textContent.match(/ص\\s*(\\d+)\\s*·/);
+   const number=footer&&footer.textContent.match(/ص\s*(\d+)\s*·/);
    return number&&Number(number[1])===requested;
   });
   if(target)target.scrollIntoView({block:'start',behavior:'instant'});
