@@ -176,11 +176,11 @@
   new MutationObserver(scheduled).observe(pages,{childList:true,subtree:true,attributes:true,attributeFilter:['hidden']});
   new MutationObserver(paint).observe(results,{childList:true});
   document.getElementById('wq-kb-close')?.addEventListener('click',()=>{
-    const marker=selected?.g.marker;
+    const marker=selected?.g.marker, kind=selected?.kind;
     clear();
     if(marker?.isConnected && marker.getClientRects().length){
       marker.focus({preventScroll:true});
-      illuminate(marker.parentElement,'sources','return');
+      illuminate(marker.parentElement,kind,'return');
     }
   });
   document.getElementById('wq-kb-section')?.addEventListener('change',clear);

@@ -91,12 +91,19 @@ function saveOrigin() {
   const key = crypto.randomUUID();
   history.replaceState({...history.state, wqReaderOrigin:key}, '', location.href);
   origins.set(key, origin);
-  if (origins.size > 12) origins.delete(origins.keys().next().value);
+  // Keep the origin laid out while the browser skips distant reader sheets.
+  origin.target.closest('.page').classList.add('wq-reader-origin');
+  if (origins.size > 12) {
+    const oldest = origins.keys().next().value;
+    origins.get(oldest).target.closest('.page')?.classList.remove('wq-reader-origin');
+    origins.delete(oldest);
+  }
 }
 function restoreOrigin() {
   const saved = pendingReturn;
   if (!saved || saved.url !== location.href) return;
   pendingReturn = null;
+  saved.target.closest('.page')?.classList.remove('wq-reader-origin');
   // Let the hash router and its two-frame page alignment finish first.
   requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(() => {
     const {target, url, x, y} = saved;
@@ -681,7 +688,7 @@ document.addEventListener('click',function(e){
   var pageMatch=/^#page=([1-9]\d{0,2})(?:&order=(end|ip))?$/.exec(u.hash);
   // Only the new order-qualified reader links opt out of legacy in-tab navigation.
   // Semantic #wq-reader-* links are outside the numeric route by design.
-  if(pageMatch?.[2]&&a.target==='_blank')return;
+  if(a.target==='_blank'&&(pageMatch?.[2]||a.closest('#wq-results')))return;
   if(u.origin!==location.origin||root(u.pathname)!==root(location.pathname)||!pageMatch)return;
   var n=Number(pageMatch[1]);if(n<1||n>118)return;
   e.preventDefault();
