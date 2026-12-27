@@ -154,6 +154,7 @@ try{
  const explorer=await browser.newPage({viewport:{width:1366,height:900}});
  await explorer.goto(BASE+"/references/#v=print&bk=document&pg=84",{waitUntil:"domcontentloaded"});
  await explorer.waitForSelector("#gd-print-res .gd-ph a[data-pdf-book='document']",{timeout:12000});
+ const pdfPageMismatches=[];
  for(let n=84;n<=118;n++){
   const rec=pageMap.find(x=>x.print?.book==="document"&&Number(x.code)===n);
   assert.ok(rec,"page map record "+n);
@@ -194,9 +195,10 @@ try{
     if(pdfContainsTitle(cc.items.map(x=>x.str||"").join(" "),rec.title))neighbors.push(candidate);
    }
   }
-  assert.ok(matches,"actual PDF page "+physical+" must contain first-page title '"+rec.title+"' for logical page "+n+"; nearby title matches: "+neighbors.join(",")+"; extracted text: "+actualText.slice(0,240));
+  if(!matches)pdfPageMismatches.push({logical:n,expectedPhysical:physical,title:rec.title,nearbyTitlePages:neighbors,firstText:actualText.slice(0,160)});
   report.pdfPages.push({logical:n,physical,title:rec.title,firstText:actualText.slice(0,240),titleMatch:matches});
  }
+ assert.equal(pdfPageMismatches.length,0,"PDF page-title route mismatches: "+JSON.stringify(pdfPageMismatches));
  await pdf.destroy();pdf=null;
 
  // Focus-only return tests. No highlight/color assertions are performed.
