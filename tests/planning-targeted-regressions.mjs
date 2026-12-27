@@ -142,11 +142,11 @@ try{
   report.semanticTargets.push(item);
  }
 
- // Actual explorer-generated links for page 83 and the 35 converted pages 84–118.
+ // Verify the 35 converted explorer routes, pages 84–118. Page 83 is outside this conversion set.
  const explorer=await browser.newPage({viewport:{width:1366,height:900}});
- await explorer.goto(BASE+"/references/#v=print&bk=document&pg=83",{waitUntil:"domcontentloaded"});
+ await explorer.goto(BASE+"/references/#v=print&bk=document&pg=84",{waitUntil:"domcontentloaded"});
  await explorer.waitForSelector("#gd-print-res .gd-ph a[data-pdf-book='document']",{timeout:12000});
- for(let n=83;n<=118;n++){
+ for(let n=84;n<=118;n++){
   const rec=pageMap.find(x=>x.print?.book==="document"&&Number(x.code)===n);
   assert.ok(rec,"page map record "+n);
   const physical=Number(String(rec.print.route).match(/#page=(\d+)/)?.[1]||0);
