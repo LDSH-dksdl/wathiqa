@@ -91,3 +91,7 @@ body.ai-open{overflow:hidden}
 #ai .wq-history-controls span{flex:1;min-width:140px}
 /* Keep the expanded assistant entry above the document content. */
 #ai-tools:has(#ai-tbtn[aria-expanded="true"]){z-index:2147481999}
+
+#pages .wq-reader-return{outline:3px solid #b87e15;outline-offset:3px;background-color:#ffe8a6}
+
+#pages > .page.wq-reader-origin,#pages > .page:has(.wq-reader-return){content-visibility:visible}

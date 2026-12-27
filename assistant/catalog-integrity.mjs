@@ -1,5 +1,5 @@
 // R17 review delta. Public search bytes only, no private reference positions.
-export const PUBLIC_CATALOG_SHA256='13f4831dbbdef384fe4b364c9607f42956a4f1d21d6b8eae00618bd3ac4dd0f9';
+export const PUBLIC_CATALOG_SHA256='99a6a3cbaca0afb3030863e458a8c8d3e39f31d928b4c51a1a46f24abb5ff8f7';
 export async function verifyPublicCatalog(bytes, cryptoImpl=globalThis.crypto){
  if(!(bytes instanceof ArrayBuffer)&&!ArrayBuffer.isView(bytes))throw Error('catalog bytes required');
  if(!cryptoImpl?.subtle||!bytes.byteLength||bytes.byteLength>1024*1024)throw Error('catalog verification unavailable');

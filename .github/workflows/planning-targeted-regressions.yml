@@ -1,0 +1,58 @@
+name: Planning targeted regressions
+on:
+  push:
+    branches:
+      - review/planning-technical-fixes-20261227
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  targeted-regressions:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install isolated test dependencies
+        run: npm install --no-save playwright@1.56.1
+      - name: Install Chromium for Playwright
+        run: npx playwright install chromium
+      - name: Check revised counts and edition pins
+        if: github.event_name == 'push'
+        run: |
+          python -m pip install openpyxl==3.1.5
+          python tests/planning-counts.py
+      - name: Render pinned PDF pages for visual comparison
+        if: github.event_name == 'workflow_dispatch'
+        run: |
+          mkdir -p artifacts/pdf
+          sha256sum wathiqa.pdf | tee artifacts/edition.txt
+          echo "$(node -p "require('./books/editions.json').document.sha256")  wathiqa.pdf" | sha256sum -c -
+          command -v pdftoppm || (sudo apt-get update && sudo apt-get install -y poppler-utils)
+          pdftoppm -f 80 -l 135 -scale-to 1450 -png wathiqa.pdf artifacts/pdf/page
+      - name: Start static site
+        run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 > /tmp/wathiqa-http.log 2>&1 &
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8765/ >/dev/null; then exit 0; fi
+            sleep 1
+          done
+          cat /tmp/wathiqa-http.log
+          exit 1
+      - name: Verify the revised text and the observatory entry only
+        if: github.event_name == 'push'
+        run: node tests/planning-delta.mjs
+      - name: Full regression suite on manual request
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          BASE_URL: http://127.0.0.1:8765
+        run: node tests/planning-closeout-regressions.mjs
+      - name: Upload targeted evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: planning-closeout-regressions
+          path: artifacts/
+          if-no-files-found: warn

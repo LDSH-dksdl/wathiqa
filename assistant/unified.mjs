@@ -1,6 +1,6 @@
 import {createConversationStore} from './conversation-store.mjs';
-import {adaptCatalog} from './catalog-adapter.mjs?v=13f4831dbbdef384fe4b364c9607f42956a4f1d21d6b8eae00618bd3ac4dd0f9';
-import {verifyPublicCatalog,PUBLIC_CATALOG_SHA256} from './catalog-integrity.mjs?v=13f4831dbbdef384fe4b364c9607f42956a4f1d21d6b8eae00618bd3ac4dd0f9';
+import {adaptCatalog} from './catalog-adapter.mjs?v=99a6a3cbaca0afb3030863e458a8c8d3e39f31d928b4c51a1a46f24abb5ff8f7';
+import {verifyPublicCatalog,PUBLIC_CATALOG_SHA256} from './catalog-integrity.mjs?v=99a6a3cbaca0afb3030863e458a8c8d3e39f31d928b4c51a1a46f24abb5ff8f7';
 const base=new URL('./',import.meta.url), $=id=>document.getElementById(id);
 const scope=document.querySelector('[data-wq-unified]')?.dataset.wqUnified||'document';
 const questions={document:['ما الفكرة الأساسية للمشروع؟','ما الخطوة التالية للمشروع؟','كيف تتحرك الحزم السبع؟','هل جُرّب المشروع ميدانيًا؟'],map:['كيف يتغير الواقع؟','كيف نعرف أن التغيير حدث؟','ما علاقة القدرات بالحركات؟','هل جُرّب بالميدان؟'],guide:['كيف أقرأ المشروع؟','ما الفرق بين الملحق والسجل؟','ما الخطوة التالية؟','هل جُرّب بالميدان؟'],annex:['أنا معلم، ما الذي أستطيع فعله في صفي؟','ما نصيب الأسرة في مسار الطفل؟','ما علامة التحرك وقياس ش12؟','هل جُرّب بالميدان؟'],development:['كيف بُني المشروع؟','تتبع ش12 من المصدر','اختبار ترابط الحركات وكفايتها','ما الذي تغير في السجل التنفيذي؟']};
@@ -28,7 +28,7 @@ async function retrieve(){publicData=await loadPublic();}
 const bookLinks={'book-document':'../wathiqa.pdf','book-annex':'../books/executive-annex.pdf','book-development':'../books/project-build-record.pdf'};
 const BUILD_PUBLIC_IDS=new Set(['build-reading','build-integration','build-release','build-separation']);
 function buildHref(id){return BUILD_PUBLIC_IDS.has(id)?'development/index.html#'+id:null;}
-const READER_PAGE_NUMBERS = {"end":{"decision":65,"road":55,"next":56},"ip":{"decision":116,"road":96,"next":97}};
+const READER_PAGE_NUMBERS = {"end":{"decision":65,"road":55,"next":56,"practice":84,"eligibility":84},"ip":{"decision":116,"road":96,"next":97,"practice":51,"eligibility":51}};
 function readerOrder(){
  const active=document.querySelector('[data-o][aria-pressed="true"]')?.dataset.o;
  if(active==='ip'||active==='end')return active;
@@ -36,20 +36,119 @@ function readerOrder(){
  catch(_){return location.hash==='#full-inplace'?'ip':'end'}
 }
 function readerPageHref(id){
- const match=/^reader-page-(end|ip)-(decision|road|next)$/.exec(String(id));
+ const match=/^reader-page-(end|ip)-(decision|road|next|practice|eligibility)$/.exec(String(id));
  if(!match)return null;
- const page=READER_PAGE_NUMBERS?.[match[1]]?.[match[2]];
+ const order=match[1],key=match[2],page=READER_PAGE_NUMBERS?.[order]?.[key];
  if(!Number.isInteger(page))return null;
- return new URL('../index.html#wq-reader-'+match[1]+'-'+match[2],base).href;
+ if(key==='practice')return new URL('../index.html#h2-381',base).href;
+ if(key==='eligibility')return new URL('../index.html#page='+page+'&order='+order,base).href;
+ return new URL('../index.html#wq-reader-'+order+'-'+key,base).href;
 }
+// An unqualified page number is printed in the end layout. DOM indices include
+// short-route sheets. Layout can change after the router or the fonts settle.
+let stopAlignment = ()=>{};
+function alignCitation(){
+ stopAlignment();
+ const host=$('pages'), hash=location.hash;
+ if(!host || history.state?.wqReaderOrigin)return;
+ const numeric=/^#page=(\d{1,3})(?:&order=(end|ip))?$/.exec(hash);
+ const anchor=/^#wq-reader-(end|ip)-(decision|road|next)$/.exec(hash);
+ if(!numeric&&!anchor)return;
+ const order=anchor?.[1]||numeric?.[2]||'end';
+ const n=anchor?READER_PAGE_NUMBERS[order][anchor[2]]:+numeric[1];
+ if(!n||n>118)return;
+ let cancelled=false, frame, sheet, previous, stable=0;
+ const start=performance.now();
+ const interrupts=['pointerdown','wheel','touchstart','keydown','popstate','pagehide'];
+ const stop=stopAlignment=()=>{
+   cancelled=true;
+   cancelAnimationFrame(frame);
+   interrupts.forEach(type=>window.removeEventListener(type,stop,true));
+   if(sheet)sheet.style.contentVisibility=previous;
+ };
+ interrupts.forEach(type=>window.addEventListener(type,stop,{capture:true,passive:true}));
+ function align(now){
+   if(cancelled||location.hash!==hash||now-start>4000)return stop();
+   if(!sheet){
+     sheet=Array.from(host.children).find(p=>!p.hidden&&footerNumber(p)===n);
+     if(!sheet||readerOrder()!==order){sheet=null;frame=requestAnimationFrame(align);return}
+     previous=sheet.style.contentVisibility;
+     sheet.style.contentVisibility='visible';
+   }
+   if(!sheet.isConnected||sheet.hidden)return stop();
+   const marker={decision:'أما الأثر في الميدان',road:'بيئة تنقد',next:'ولا تطلب من أحد تجربة'}[anchor?.[2]];
+   let target=marker && Array.from(sheet.querySelectorAll('p')).find(p=>p.textContent.includes(marker));
+   if(!target && n===READER_PAGE_NUMBERS[order].eligibility && sheet.querySelector('#h2-381')){
+     target=Array.from(sheet.querySelectorAll('tr')).find(t=>t.textContent.includes('فتح الفرص'));
+   }
+   const top=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--vw-bar-h'))||0;
+   const box=(target||sheet).getBoundingClientRect();
+   const delta=target?(box.top+box.bottom-top-innerHeight)/2:box.top-top-12;
+   if(Math.abs(delta)>2){
+     window.scrollBy({top:delta,behavior:'instant'});
+     stable=0;
+   }else stable++;
+   if(stable>=6 && now-start>550 && document.fonts.status==='loaded')return stop();
+   frame=requestAnimationFrame(align);
+ }
+ frame=requestAnimationFrame(align);
+}
+window.addEventListener('hashchange',alignCitation);
+alignCitation();
 const referenceHref=id=>{
  const build=buildHref(id);if(build)return new URL('../'+build,base).href;
  const page=readerPageHref(id);if(page)return page;
  return scope==='observatory'&&/^obs-(move|tool)-/.test(id)?new URL('../observatory/',base).href:Object.hasOwn(bookLinks,id)?new URL(bookLinks[id],base).href:publicData?.records.some(r=>r.id===id)?linkFor(publicData.records.find(r=>r.id===id),publicData.ids,publicData.links):null;
 };
-window.WQ={live,release,toolScope,endpoint,referenceHref,buildHref,readerOrder,readerPageNumbers:READER_PAGE_NUMBERS,questions:questions[scope]||questions.document,where,fold,retrieve,createConversationStore};
+window.WQ={live,release,toolScope,endpoint,referenceHref,buildHref,readerOrder,readerPageNumbers:READER_PAGE_NUMBERS,questions:questions[scope]||questions.document,where,fold,retrieve,pageAnswer,createConversationStore};
 function el(tag,txt){let e=document.createElement(tag);e.textContent=txt;return e;}
+// Catalog page numbers always refer to the appendices-at-end edition.
+// Only a matching section and ordinal with an identical heading can cross orders.
+function footerNumber(p){
+ return +(p.querySelector('footer .pg')?.textContent.match(/ص\s*(\d+)\s*·/)?.[1]||0);
+}
+function contentPages(order){
+ const tpl=$('tpl-'+order);
+ return Array.from(tpl?.content.children||[]).filter(p=>p.matches('.page')&&!p.dataset.shortRoute&&footerNumber(p));
+}
+function pageTitle(p){
+ return (p?.querySelector('h1,h2,h3,h4,h5,h6')||p?.querySelector('.loc2 b'))?.textContent.trim()||'';
+}
+function documentLink(n){
+ const url=new URL('../index.html#page='+n,base);
+ if(scope!=='document'||readerOrder()!=='ip')return url.href;
+ const end=contentPages('end'),page=end.find(p=>footerNumber(p)===n);
+ if(!page)return url.href;
+ const same=p=>p.dataset.sec===page.dataset.sec;
+ const other=contentPages('ip').filter(same)[end.filter(same).indexOf(page)];
+ if(!other||!pageTitle(page)||pageTitle(page)!==pageTitle(other))return url.href;
+ url.hash='page='+footerNumber(other)+'&order=ip';
+ return url.href;
+}
+function pageRequest(q){
+ const m=/^(?:(?:افتح|اعرض|أظهر|اظهر|أين|اين|ما في|ما عنوان)\s+)?(?:ص|الصفحة|صفحة)\s*([0-9٠-٩]{1,3})[؟? .]*$/u.exec(q.trim());
+ if(!m)return null;
+ return Number(m[1].replace(/[٠-٩]/g,d=>d.charCodeAt(0)-1632));
+}
+async function pageAnswer(q){
+ const n=pageRequest(q);
+ if(scope!=='document'||n===null)return null;
+ await retrieve();
+ const item=publicData.records.find(r=>r.id==='doc-'+n+':1');
+ if(!item)return 'الصفحة المطلوبة غير مفهرسة في البحث المحلي. راجع الوثيقة مباشرة.';
+ return item.title+'\n\n[م1] '+item.location+' [ref:'+encodeURIComponent(item.id)+']';
+}
+function exactPage(n,records){
+ const item=records.find(r=>r.id==='doc-'+n+':1');
+ if(item)return {results:[item],message:'من فهرس الوثيقة بترتيب الملاحق في النهاية.'};
+ const page=contentPages('end').find(p=>footerNumber(p)===n);
+ if(!page)return {results:[],message:'لم أجد الصفحة المطلوبة في الوثيقة.'};
+ return {results:[{title:pageTitle(page),location:'ص '+n,status:'قراءة مباشرة خارج الفهرس',text:'',pageOnly:n}],message:'هذه الصفحة متاحة للقراءة دون فهرسة نصّها.'};
+}
 function linkFor(r,ids,links){
+ if(r.pageOnly)return documentLink(r.pageOnly);
+ const doc=/^doc-([0-9]+):1$/.exec(r.id);
+ if(doc&&Object.hasOwn(links||{},r.id))return documentLink(+doc[1]);
  const build=buildHref(r.id);if(build)return new URL('../'+build,base).href;
  if(Object.hasOwn(links||{},r.id)){const u=new URL(links[r.id],new URL('../',base));if(u.origin===base.origin&&u.pathname.startsWith(new URL('../',base).pathname))return u.href;}const key=r.id.split(':')[0];const local=(page,params)=>new URL('../'+page+'/#'+new URLSearchParams(params),base).href;
  for(const [kind,page,param] of [['move','annex','move'],['work','annex','work'],['tool','annex','tool'],['path','annex','path'],['actor','annex','actor'],['trace','development','trace']]){if(!key.startsWith(kind+'-'))continue;const code=key.slice(kind.length+1);if((ids[kind==='trace'?'move':kind]||[]).includes(code))return local(page,{[param]:code});}
@@ -58,7 +157,10 @@ function linkFor(r,ids,links){
  try{const u=new URL(r.url);if(u.origin==='https://ldsh-dksdl.github.io'&&u.pathname.startsWith('/wathiqa/'))return u.href;}catch(e){}return null;
 }
 let serial=0;
-async function run(q){let n=++serial;$('wq-results').replaceChildren();$('wq-status').textContent='جارٍ البحث في المصادر…';const requested=$('wq-scope').value;if(requested==='development'){$('wq-status').textContent='عناوين ملفات سجل البناء غير مفهرسة في المساعد المحلي. ';const a=el('a','افتح سجل البناء العام');a.href=new URL('../development/',base).href;$('wq-status').append(a);return;}try{const {search,records,ids,links}=await loadPublic();if(n!==serial)return;const page=pageNumber(visiblePage());const direct=/^(هنا|هذه الصفحة|هذا القسم|لخص لي هذه الصفحة|لخّص لي هذه الصفحة)[؟?\s]*$/.test(q.trim())&&page;const matches=direct?records.filter(x=>x.id.startsWith('doc-'+page+':')):null;const r=direct?{results:matches.slice(0,5),message:matches.length?'مقاطع من الصفحة في المرجع العام المثبت.':'لا توجد هذه الصفحة في الفهرس العام؛ افتح الوثيقة للقراءة.'}:search(q,{scope:requested,history:false,limit:5,budget:6500});$('wq-status').textContent=r.message;if(direct&&!matches.length){const a=el('a','فتح ص '+page+' للقراءة');a.href=new URL('../index.html#page='+page,base).href;a.addEventListener('click',()=>$('ai-close').click());$('wq-status').append(document.createTextNode(' '),a);}for(const x of r.results){const card=el('article','');card.append(el('b',x.title),el('small',x.status+' · '+x.location),el('pre',x.text));const href=linkFor(x,ids,links);if(href){let a=el('a','افتح المرجع');a.href=href;a.addEventListener('click',()=>$('ai-close').click());card.append(a);}$('wq-results').append(card);}}catch(e){if(n===serial)$('wq-status').textContent='تعذّر تحميل فهرس المصادر العامة. استخدم الملحق أو سجل البناء أو فهرس الروابط للتصفح.';}}
+async function run(q){let n=++serial;$('wq-results').replaceChildren();$('wq-status').textContent='جارٍ البحث في المصادر…';const requested=$('wq-scope').value;if(requested==='development'){$('wq-status').textContent='عناوين ملفات سجل البناء غير مفهرسة في المساعد المحلي. ';const a=el('a','افتح سجل البناء العام');a.href=new URL('../development/',base).href;$('wq-status').append(a);return;}try{const {search,records,ids,links}=await loadPublic();if(n!==serial)return;const page=pageNumber(visiblePage());const direct=/^(هنا|هذه الصفحة|هذا القسم|لخص لي هذه الصفحة|لخّص لي هذه الصفحة)[؟?\s]*$/.test(q.trim())&&page;const matches=direct?records.filter(x=>x.id.startsWith('doc-'+page+':')):null;const number=scope==='document'&&requested!=='annex'?pageRequest(q):null;
+ const r=number!==null?exactPage(number,records):direct?{results:matches.slice(0,5),message:matches.length?'مقاطع من الصفحة في المرجع العام المثبت.':'لا توجد هذه الصفحة في الفهرس العام؛ افتح الوثيقة للقراءة.'}:search(q,{scope:requested,history:false,limit:5,budget:6500});$('wq-status').textContent=r.message;if(direct&&!matches.length){const a=el('a','فتح ص '+page+' للقراءة');a.href=new URL('../index.html#page='+page,base).href;a.addEventListener('click',e=>{if(!e.defaultPrevented&&a.target!=='_blank')$('ai-close').click()});$('wq-status').append(document.createTextNode(' '),a);}for(const x of r.results){const card=el('article','');card.append(el('b',x.title),el('small',x.status+' · '+x.location),el('pre',x.text));const href=linkFor(x,ids,links);if(href){let a=el('a','افتح المرجع');a.href=href;
+ if(scope==='document'&&readerOrder()==='ip'&&href.includes('#page=')&&!href.includes('order=ip')){a.textContent='افتح بترتيب الملاحق في النهاية في تبويب جديد';a.target='_blank';a.rel='noopener noreferrer';}
+ a.addEventListener('click',e=>{if(!e.defaultPrevented&&a.target!=='_blank')$('ai-close').click()});card.append(a);}$('wq-results').append(card);}}catch(e){if(n===serial)$('wq-status').textContent='تعذّر تحميل فهرس المصادر العامة. استخدم الملحق أو سجل البناء أو فهرس الروابط للتصفح.';}}
 $('wq-history').checked=false;$('wq-history').disabled=true;$('wq-history').closest('label').hidden=true;
 $('wq-scope').querySelector('option[value=all]').textContent='كل المصادر العامة المفهرسة';
 $('wq-scope').querySelector('option[value=development]').textContent='سجل البناء العام — تصفح مباشر';
@@ -78,11 +180,11 @@ const privacyLink=()=>{const a=el('a','الخصوصية وحفظ المحادث�
 $('ai-gate').append(privacyLink());
 const chatPrivacy=el('div','يُرسل السؤال وبعض الرسائل الأخيرة لمعالجة الإجابة. لا تكتب معلومات شخصية أو سرية. ');chatPrivacy.className='wq-chat-privacy';chatPrivacy.append(privacyLink());$('ai-chat').insertBefore(chatPrivacy,$('ai-chat').firstChild);
 $('wq-local').append(el('p','البحث المحلي في فهرس المصادر العامة من 425 سجلًا: 106 صفحات مختارة من الوثيقة و319 بطاقة من الملحق. لا يشمل عناوين ملفات سجل البناء أو صفوفه أو المسودات أو الصفحتين 98 و118 أو أي فهرس خاص. الصفحات غير المفهرسة تُقرأ مباشرة من الوثيقة. لا يُرسل السؤال إلى الخادم أو نموذج الذكاء الاصطناعي.'));
-const alternatives=el('p','للقراءة والتصفح المباشر: ');for(const [label,path] of [['الملحق','../annex/'],['سجل البناء','../development/'],['فهرس الروابط','../references/'],['بحث إضافات R17 (مراجعة غير معتمدة)','../r17-review.html#r17-search']]){const a=el('a',label);a.href=new URL(path,base).href;alternatives.append(a,document.createTextNode(' · '));}$('wq-local').append(alternatives);
+const alternatives=el('p','للقراءة والتصفح المباشر: ');for(const [label,path] of [['الملحق','../annex/'],['سجل البناء','../development/'],['فهرس الروابط','../references/'],['مرصد التطوير الحي (الحركات والأعمال والأدوات)','../observatory/']]){const a=el('a',label);a.href=new URL(path,base).href;alternatives.append(a,document.createTextNode(' · '));}$('wq-local').append(alternatives);
 // Public pages never expose the legacy conversation service or its history.
 const publicPrivacy=el('p','المحادثات الخاصة والمحفوظة خارج هذه الواجهة العامة. لا يستطيع الزائر الوصول إلى محادثات غيره أو استرجاع سجلها، ولا تُرسل أسئلة البحث المحلي إلى الخادم.');
 publicPrivacy.className='wq-public-privacy';
 $('wq-local').append(publicPrivacy);
 
-const script=document.createElement('script');script.src=new URL('shared-engine.js?v=reader-6d93ef2-20261226',base).href;document.body.append(script);
+const script=document.createElement('script');script.src=new URL('shared-engine.js?v=reader-position-20261227',base).href;document.body.append(script);
 

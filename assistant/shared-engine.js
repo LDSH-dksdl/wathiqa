@@ -62,6 +62,100 @@ function showWhere(){
   var pageContext=window.WQ?.where?.();wt.textContent=cp?('أنت الآن في: ص '+pageNo(cp)+(title(cp)?' — '+title(cp):'')):(pageContext?'أنت الآن في: '+pageContext:'');
 }
 var assistantOpener=null, sourceOnly=null;
+// The launcher takes focus before its click event. Remember the last reader
+// interaction, but discard off-screen items after the user scrolls away.
+const pagesHost = $('#pages');
+let lastReaderItem, origin, pendingReturn;
+const origins = new Map();
+const returnHighlights = new WeakMap();
+function rememberItem(event) {
+  const item = event.target.closest('button,a,[tabindex],p,li,td,blockquote,h1,h2,h3');
+  if (item && pagesHost.contains(item)) lastReaderItem = item;
+}
+function readingOrigin() {
+  const page = curPage();
+  if (!page) return null;
+  const onscreen = el => {
+    if (!el || !page.contains(el) || !canRestoreFocus(el)) return false;
+    const r = el.getBoundingClientRect();
+    return r.bottom > 0 && r.top < innerHeight;
+  };
+  const middle = innerHeight / 2;
+  const distance = el => Math.abs(el.getBoundingClientRect().top - middle);
+  const target = onscreen(lastReaderItem) ? lastReaderItem :
+    Array.from(page.querySelectorAll('.pc p,.pc li,.pc h2,.pc h3,.op,h1,h2,h3'))
+      .filter(onscreen).sort((a,b) => distance(a) - distance(b))[0] || page;
+  return {target, url:location.href, x:scrollX, top:target.getBoundingClientRect().top};
+}
+function saveOrigin() {
+  if (!origin || origin.url !== location.href) return;
+  const key = crypto.randomUUID();
+  history.replaceState({...history.state, wqReaderOrigin:key}, '', location.href);
+  origins.set(key, origin);
+  // Keep the origin laid out while the browser skips distant reader sheets.
+  origin.target.closest('.page').classList.add('wq-reader-origin');
+  if (origins.size > 12) {
+    const oldest = origins.keys().next().value;
+    origins.get(oldest).target.closest('.page')?.classList.remove('wq-reader-origin');
+    origins.delete(oldest);
+  }
+}
+function restoreOrigin() {
+  const saved = pendingReturn;
+  if (!saved || saved.url !== location.href) return;
+  pendingReturn = null;
+  const {target, url, x, top} = saved;
+  const page = target.closest('.page');
+  // Skipped sheets above the reader can change height after hash navigation.
+  // Align the actual element, then remeasure as those sheets enter layout.
+  const inputs = ['wheel','touchstart','pointerdown','keydown','popstate','hashchange'];
+  let frame, attempts = 0, stable = 0;
+  function stop() {
+    cancelAnimationFrame(frame);
+    inputs.forEach(type => window.removeEventListener(type,stop,true));
+    page?.classList.remove('wq-reader-origin');
+  }
+  function align() {
+    if (location.href !== url || !canRestoreFocus(target) || panel.classList.contains('on')) return stop();
+    const delta = target.getBoundingClientRect().top - top;
+    if (Math.abs(delta) > 0.5 || scrollX !== x) {
+      window.scrollTo({left:x, top:scrollY + delta, behavior:'instant'});
+      stable = 0;
+    } else {
+      stable++;
+    }
+    if (++attempts < 24 && stable < 4) {
+      frame = requestAnimationFrame(align);
+      return;
+    }
+    stop();
+    if (target.tabIndex < 0 && !target.hasAttribute('tabindex')) {
+      target.setAttribute('tabindex','-1');
+      target.addEventListener('blur', () => target.removeAttribute('tabindex'), {once:true});
+    }
+    target.focus({preventScroll:true});
+    if (document.activeElement === target) {
+      target.classList.add('wq-reader-return');
+      // A quick second return must not inherit the previous highlight deadline.
+      clearTimeout(returnHighlights.get(target));
+      returnHighlights.set(target, setTimeout(() => {
+        target.classList.remove('wq-reader-return');
+        returnHighlights.delete(target);
+      }, 1800));
+    }
+  }
+  inputs.forEach(type => window.addEventListener(type,stop,{capture:true, passive:true}));
+  frame = requestAnimationFrame(align);
+}
+if (pagesHost && window.WQ.toolScope === 'document') {
+  pagesHost.addEventListener('focusin',rememberItem);
+  pagesHost.addEventListener('pointerdown',rememberItem,true);
+  window.addEventListener('popstate',event => {
+    pendingReturn = origins.get(event.state?.wqReaderOrigin);
+  });
+  window.addEventListener('hashchange',restoreOrigin);
+}
+
 function leaveSourceOnly(){
   if(!sourceOnly)return;
   panel.classList.remove('wq-source-only');
@@ -72,6 +166,7 @@ function leaveSourceOnly(){
 }
 function open(trigger){
   leaveSourceOnly();
+  origin=readingOrigin();
   assistantOpener=trigger;
   panel.classList.add('on');document.body.classList.add('ai-open');
   if(window.WQ.live){showChat();return}
@@ -257,6 +352,7 @@ function installSourceSearch(){
     // Keep an already-open conversation intact; otherwise open only the local-search view.
     if(!panel.classList.contains('on')){
       sourceOnly={label:panel.getAttribute('aria-label')||'مساعد القراءة',heading:heading,title:heading.textContent,folded:local.hidden};
+      origin=readingOrigin();
       assistantOpener=button;
       panel.classList.add('on','wq-source-only');document.body.classList.add('ai-open');
       panel.setAttribute('aria-label','البحث في مصادر الوثيقة');heading.textContent='البحث في مصادر الوثيقة';
@@ -386,7 +482,11 @@ function ask(text,viaVoice){
       var content=m.content.slice(0,Math.min(2500,remaining));
       remaining-=content.length;return {role:m.role,content};
     }).filter(function(m){return m.content.trim()}).reverse();
-    return post(msgs,signal);
+    return window.WQ.pageAnswer(text).then(function(answer){
+      if(signal.aborted)throw {name:'AbortError'};
+      if(answer!==null){acc=answer;return null}
+      return post(msgs,signal);
+    });
   }).then(function(r){if(!r)return;
     if(!r.ok||!r.body){return r.json().catch(function(){return {}}).then(function(j){throw Object.assign({},j||{},{retryAfter:r.headers.get('Retry-After')})})}
     var quotaRemaining=r.headers.get('X-WQ-Quota-Remaining'),quotaReset=r.headers.get('X-WQ-Quota-Reset');
@@ -605,24 +705,22 @@ btnNew.addEventListener('click',newConv);
 body.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('.ai-pg');if(b)goPage(+b.dataset.pg)});
 document.addEventListener('keydown',function(e){if(e.key==='Escape'&&panel.classList.contains('on'))close()});
 window.addEventListener('scroll',function(){if(panel.classList.contains('on')&&!gate.hidden===false){}if(panel.classList.contains('on'))showWhere()},{passive:true});
-})();
-})();
-
 /* Navigate document citations inside the reader already open. */
 document.addEventListener('click',function(e){
   if(e.defaultPrevented||e.button!==0||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey||window.WQ?.toolScope!=='document')return;
-  var a=e.target.closest&&e.target.closest('a.wq-citation-link, #wq-results a');
+  var a=e.target.closest&&e.target.closest('a.wq-citation-link, #wq-results a, #wq-status a');
   if(!a)return;
   var u;try{u=new URL(a.href,location.href)}catch(_){return}
   var root=function(p){return p.replace(/index\.html$/,'').replace(/\/$/,'')};
   var pageMatch=/^#page=([1-9]\d{0,2})(?:&order=(end|ip))?$/.exec(u.hash);
   // Only the new order-qualified reader links opt out of legacy in-tab navigation.
   // Semantic #wq-reader-* links are outside the numeric route by design.
-  if(pageMatch?.[2]&&a.target==='_blank')return;
+  if(a.target==='_blank'&&(pageMatch?.[2]||a.closest('#wq-results')))return;
   if(u.origin!==location.origin||root(u.pathname)!==root(location.pathname)||!pageMatch)return;
   var n=Number(pageMatch[1]);if(n<1||n>118)return;
   e.preventDefault();
-  document.getElementById('ai-close')?.click();
+  if(location.hash!==u.hash)saveOrigin();
+  close();
   if(location.hash===u.hash){
     history.replaceState(null,'',location.pathname+location.search);
     window.dispatchEvent(new HashChangeEvent('hashchange'));
@@ -630,3 +728,5 @@ document.addEventListener('click',function(e){
   location.hash=u.hash;
 },true);
 
+})();
+})();

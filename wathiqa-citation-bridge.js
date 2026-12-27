@@ -148,9 +148,10 @@
     }
     if(!dest)return;
     const g=groups.get(dest.target), kind=row?.kind||kindOf(k.split(':')[1]);
+    const returnMarker=g?.marker;
     lib.close();clear();clearFlash();
-    if(g?.marker){g.marker.style.background=tone(kind);g.marker.style.color=ink(kind);g.marker.style.borderColor=tone(kind);g.marker.dataset.wqPreferredKind=kind;g.marker.dataset.wqPreferredKey=k}
-    requestAnimationFrame(()=>{dest.target.scrollIntoView({block:'center',behavior:'instant'});illuminate(dest.target,kind,k);g?.marker?.focus({preventScroll:true})})
+    if(returnMarker){returnMarker.style.background=tone(kind);returnMarker.style.color=ink(kind);returnMarker.style.borderColor=tone(kind);returnMarker.dataset.wqPreferredKind=kind;returnMarker.dataset.wqPreferredKey=k}
+    requestAnimationFrame(()=>{dest.target.scrollIntoView({block:'center',behavior:'instant'});illuminate(dest.target,kind,k);requestAnimationFrame(()=>{const liveMarker=groups.get(dest.target)?.marker;const marker=liveMarker?.isConnected?liveMarker:returnMarker;if(marker?.isConnected&&!marker.disabled){marker.focus({preventScroll:true});if(document.activeElement!==marker){marker.setAttribute('tabindex','0');marker.focus({preventScroll:true})}}})})
   }
   function paint(){
     for(const c of results.querySelectorAll('.wq-kb-card')){
@@ -174,7 +175,14 @@
   const scheduled=()=>{cancelAnimationFrame(frame);frame=requestAnimationFrame(rebuild)};
   new MutationObserver(scheduled).observe(pages,{childList:true,subtree:true,attributes:true,attributeFilter:['hidden']});
   new MutationObserver(paint).observe(results,{childList:true});
-  document.getElementById('wq-kb-close')?.addEventListener('click',clear);
+  document.getElementById('wq-kb-close')?.addEventListener('click',()=>{
+    const marker=selected?.g.marker, kind=selected?.kind;
+    clear();
+    if(marker?.isConnected && marker.getClientRects().length){
+      marker.focus({preventScroll:true});
+      illuminate(marker.parentElement,kind,'return');
+    }
+  });
   document.getElementById('wq-kb-section')?.addEventListener('change',clear);
   document.getElementById('wq-kb-scope-select')?.addEventListener('change',clear);
   document.getElementById('wq-kb-search')?.addEventListener('input',clear);
