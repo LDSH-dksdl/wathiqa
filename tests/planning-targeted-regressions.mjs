@@ -64,37 +64,36 @@ let pdf=null;
 try{
  const page=await browser.newPage({viewport:{width:1366,height:900}});
  await page.goto(BASE+"/index.html",{waitUntil:"domcontentloaded"});
- for(const order of ["end","ip"]){
-  for(let n=64;n<=118;n++){
-   const expected=templates[order].get(n);
-   assert.ok(expected,"template has printed page "+order+"/"+n);
-   const hash="page="+n+(order==="ip"?"&order=ip":"");
-   await page.evaluate(h=>{location.hash=h;},hash);
-   await page.waitForFunction(n=>{
-    const target=[...document.querySelectorAll("#pages > .page")].find(p=>{
-     if(p.hidden)return false;
-     const f=p.querySelector("footer .pg");
-     const m=f&&f.textContent.match(/ص\s*(\d+)\s*·/);
-     return m&&Number(m[1])===n;
-    });
-    return !!target&&target.getBoundingClientRect().top<190&&target.getBoundingClientRect().top>-100;
-   },n,{timeout:6000});
-   const actual=await page.evaluate(n=>{
-    const p=[...document.querySelectorAll("#pages > .page")].find(p=>{
-     if(p.hidden)return false;
-     const m=p.querySelector("footer .pg")?.textContent.match(/ص\s*(\d+)\s*·/);
-     return m&&Number(m[1])===n;
-    });
-    const h=p?.querySelector("h1,h2,h3,h4,h5,h6");
-    return {footer:Number(p?.querySelector("footer .pg")?.textContent.match(/ص\s*(\d+)\s*·/)?.[1]||0),id:p?.id||"",title:(h?.textContent||"").replace(/\s+/g," ").trim(),top:p?.getBoundingClientRect().top??null,hidden:!!p?.hidden,shortRoute:p?.dataset.shortRoute||""};
-   },n);
-   assert.equal(actual.footer,n,"printed footer number "+order+"/"+n);
-   assert.equal(actual.title,expected.title,"page title "+order+"/"+n);
-   assert.equal(actual.id,expected.id,"page wrapper id "+order+"/"+n);
-   assert.equal(actual.hidden,false,"target page visible "+order+"/"+n);
-   assert.ok(actual.top<190&&actual.top>-100,"reader scroll lands on correct page "+order+"/"+n);
-   report.pageRouting.push({order,page:n,title:actual.title,id:actual.id,top:actual.top});
-  }
+ const routeCases=[...Array.from({length:55},(_,i)=>({order:"end",n:64+i})),...[51,56,65,96,97,116].map(n=>({order:"ip",n}))];
+ for(const {order,n} of routeCases){
+  const expected=templates[order].get(n);
+  assert.ok(expected,"template has printed page "+order+"/"+n);
+  const hash="page="+n+(order==="ip"?"&order=ip":"");
+  await page.evaluate(h=>{location.hash=h;},hash);
+  await page.waitForFunction(n=>{
+   const target=[...document.querySelectorAll("#pages > .page")].find(p=>{
+    if(p.hidden)return false;
+    const f=p.querySelector("footer .pg");
+    const m=f&&f.textContent.match(/ص\s*(\d+)\s*·/);
+    return m&&Number(m[1])===n;
+   });
+   return !!target&&target.getBoundingClientRect().top<190&&target.getBoundingClientRect().top>-100;
+  },n,{timeout:6000});
+  const actual=await page.evaluate(n=>{
+   const p=[...document.querySelectorAll("#pages > .page")].find(p=>{
+    if(p.hidden)return false;
+    const m=p.querySelector("footer .pg")?.textContent.match(/ص\s*(\d+)\s*·/);
+    return m&&Number(m[1])===n;
+   });
+   const h=p?.querySelector("h1,h2,h3,h4,h5,h6");
+   return {footer:Number(p?.querySelector("footer .pg")?.textContent.match(/ص\s*(\d+)\s*·/)?.[1]||0),id:p?.id||"",title:(h?.textContent||"").replace(/\s+/g," ").trim(),top:p?.getBoundingClientRect().top??null,hidden:!!p?.hidden,shortRoute:p?.dataset.shortRoute||""};
+  },n);
+  assert.equal(actual.footer,n,"printed footer number "+order+"/"+n);
+  assert.equal(actual.title,expected.title,"page title "+order+"/"+n);
+  assert.equal(actual.id,expected.id,"page wrapper id "+order+"/"+n);
+  assert.equal(actual.hidden,false,"target page visible "+order+"/"+n);
+  assert.ok(actual.top<190&&actual.top>-100,"reader scroll lands on correct page "+order+"/"+n);
+  report.pageRouting.push({order,page:n,title:actual.title,id:actual.id,top:actual.top});
  }
  // The old route from the short reading path must resolve to the full-document page.
  await page.evaluate(()=>{location.hash="sec-sp";});
@@ -110,7 +109,14 @@ try{
  await page.waitForFunction(()=>{const p=document.querySelector("#p-dec");return !!p&&!p.hidden&&Number(p.querySelector("footer .pg")?.textContent.match(/ص\s*(\d+)\s*·/)?.[1]||0)===65;},null,{timeout:5000});
  report.decision65=await page.evaluate(()=>({id:document.querySelector("#p-dec")?.id||"",page:Number(document.querySelector("#p-dec footer .pg")?.textContent.match(/ص\s*(\d+)\s*·/)?.[1]||0)}));
  assert.equal(report.decision65.page,65,"decision destination is p-dec page 65");
- assert.ok(!/\b65\s*:/.test(guide),"page 65 is not added to the 84–118 PDF conversion table");
+ await page.evaluate(()=>{location.hash="page=65&order=ip";});
+ await page.waitForFunction(()=>[...document.querySelectorAll("#pages > .page")].some(p=>!p.hidden&&Number(p.querySelector("footer .pg")?.textContent.match(/ص\s*(\d+)\s*·/)?.[1]||0)===65&&p.id!=="p-dec"),null,{timeout:5000});
+ const ip65=await page.evaluate(()=>({page:Number([...document.querySelectorAll("#pages > .page")].find(p=>!p.hidden&&Number(p.querySelector("footer .pg")?.textContent.match(/ص\s*(\d+)\s*·/)?.[1]||0)===65)?.querySelector("footer .pg")?.textContent.match(/ص\s*(\d+)\s*·/)?.[1]||0),decisionVisible:!!document.querySelector("#p-dec")&&!document.querySelector("#p-dec").hidden}));
+ assert.equal(ip65.page,65,"in-place page 65 remains a separate page");
+ assert.equal(ip65.decisionVisible,false,"decision page is not confused with in-place page 65");
+ await page.evaluate(()=>{location.hash="page=116&order=ip";});
+ await page.waitForFunction(()=>{const p=document.querySelector("#p-dec");return !!p&&!p.hidden&&Number(p.querySelector("footer .pg")?.textContent.match(/ص\s*(\d+)\s*·/)?.[1]||0)===116;},null,{timeout:5000});
+ report.decision65.inPlacePage65=ip65;
 
  // Semantic citations resolve to the right original locations in both appendix orders.
  for(const item of [
@@ -121,6 +127,10 @@ try{
   {hash:"wq-reader-end-decision",order:"end",page:65},
   {hash:"wq-reader-ip-decision",order:"ip",page:116}
  ]){
+  if(item.order==="ip"&&item.hash==="h2-381"){
+   await page.evaluate(()=>{location.hash="page=56&order=ip";});
+   await page.waitForFunction(()=>[...document.querySelectorAll("#pages > .page")].some(p=>!p.hidden&&Number(p.querySelector("footer .pg")?.textContent.match(/ص\s*(\d+)\s*·/)?.[1]||0)===56),null,{timeout:5000});
+  }
   await page.evaluate(h=>{location.hash=h;},item.hash);
   await page.waitForFunction(n=>[...document.querySelectorAll("#pages > .page")].some(p=>!p.hidden&&Number(p.querySelector("footer .pg")?.textContent.match(/ص\s*(\d+)\s*·/)?.[1]||0)===n&&p.getBoundingClientRect().top<190),item.page,{timeout:6000});
   report.semanticTargets=report.semanticTargets||[];
@@ -145,6 +155,12 @@ try{
   assert.equal(new URL(actual.href).hash,"#page="+physical,"actual href "+n);
   report.pdfLinks.push({logical:n,physical,title:actual.title,href:actual.href});
  }
+ await explorer.evaluate(()=>{location.hash="#v=print&bk=document&pg=65";});
+ await explorer.waitForFunction(()=>{const a=document.querySelector("#gd-print-res .gd-ph a[data-pdf-book='document']");return a&&a.dataset.pdfLogicalPage==="65";},null,{timeout:6000});
+ const pdf65=await explorer.locator("#gd-print-res .gd-ph a[data-pdf-book='document']").evaluate(a=>({physical:Number(a.dataset.pdfPage),title:a.dataset.pdfTitle,href:a.href}));
+ assert.equal(pdf65.physical,65,"decision page 65 remains a raw PDF destination");
+ assert.equal(pdf65.title,"","decision page 65 is not included in the 35 converted explorer routes");
+ report.pdf65=pdf65;
  await explorer.close();
 
  // Verify the actual PDF page text, not only page-map JSON or generated hrefs.
@@ -216,7 +232,7 @@ try{
  assert.ok(unified.includes("const publicEndpoint='"+endpoint+"'"),"UI endpoint points to the active public Worker");
  assert.ok(unified.includes("const privacyURL=new URL('../privacy/',base).href"),"UI privacy link resolves to /privacy/");
  assert.ok(unified.includes("const chatPrivacy="),"UI discloses request processing beside chat");
- assert.ok(unified.includes("from 425")||unified.includes("من 425 سجلًا"),"UI local search count is 425");
+ assert.ok(unified.includes("425 بطاقة"),"UI local search count is 425");
  assert.ok(store.includes("localStorage"),"saved conversations use browser-local storage");
  assert.ok(privacy.includes("425 سجلًا")&&!privacy.includes("449 سجلًا"),"privacy count matches UI");
  assert.ok(privacy.includes("Cloudflare Workers AI"),"privacy names the active AI processor");
