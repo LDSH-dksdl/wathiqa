@@ -186,7 +186,7 @@ try{
     if(normalize(cc.items.map(x=>x.str||"").join(" ")).includes(normalize(rec.title)))neighbors.push(candidate);
    }
   }
-  assert.ok(matches,"actual PDF page "+physical+" must contain first-page title '"+rec.title+"' for logical page "+n+"; nearby title matches: "+neighbors.join(","));
+  assert.ok(matches,"actual PDF page "+physical+" must contain first-page title '"+rec.title+"' for logical page "+n+"; nearby title matches: "+neighbors.join(",")+"; extracted text: "+actualText.slice(0,240));
   report.pdfPages.push({logical:n,physical,title:rec.title,firstText:actualText.slice(0,240),titleMatch:matches});
  }
  await pdf.destroy();pdf=null;
