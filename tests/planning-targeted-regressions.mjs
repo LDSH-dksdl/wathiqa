@@ -132,9 +132,9 @@ try{
   {hash:"wq-reader-end-decision",order:"end",page:65},
   {hash:"wq-reader-ip-decision",order:"ip",page:116}
  ]){
-  if(item.order==="ip"&&item.hash==="h2-381"){
-   await page.evaluate(()=>{location.hash="page=56&order=ip";});
-   await page.waitForFunction(()=>[...document.querySelectorAll("#pages > .page")].some(p=>!p.hidden&&Number(p.querySelector("footer .pg")?.textContent.match(/ص\s*(\d+)\s*·/)?.[1]||0)===56),null,{timeout:5000});
+  if(item.hash==="h2-381"){
+   await page.evaluate(({order,page})=>{location.hash="page="+page+"&order="+order;},item);
+   await page.waitForFunction(n=>[...document.querySelectorAll("#pages > .page")].some(p=>!p.hidden&&Number(p.querySelector("footer .pg")?.textContent.match(/ص\s*(\d+)\s*·/)?.[1]||0)===n&&p.getBoundingClientRect().top<190),item.page,{timeout:5000});
   }
   await page.evaluate(h=>{location.hash=h;},item.hash);
   await page.waitForFunction(n=>[...document.querySelectorAll("#pages > .page")].some(p=>!p.hidden&&Number(p.querySelector("footer .pg")?.textContent.match(/ص\s*(\d+)\s*·/)?.[1]||0)===n&&p.getBoundingClientRect().top<190),item.page,{timeout:6000});
