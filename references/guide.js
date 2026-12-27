@@ -39,7 +39,7 @@
     return u.href;
   }
   function openHref(e) { return dest(e.r.replace(/^index\.html#/, 'index.html#').replace(/^#/, 'index.html#')); }
-  var PDF_EDITION = "30943fa64adc247d5ca5a87bdfa6f844624aa8985938c2ed3cae22af6e83f0b3";
+  var PDF_EDITION = "213e01c82161b7528f453483af8eda0f206c6e17b2323c02fec9db637ef9c28f";
   var PDF_PAGE_MAP = Object.freeze({
   "83": {
     "page": 83,

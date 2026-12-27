@@ -150,7 +150,7 @@ const privacyLink=()=>{const a=el('a','الخصوصية وحفظ المحادث�
 $('ai-gate').append(privacyLink());
 const chatPrivacy=el('div','يُرسل السؤال وبعض الرسائل الأخيرة لمعالجة الإجابة. لا تكتب معلومات شخصية أو سرية. ');chatPrivacy.className='wq-chat-privacy';chatPrivacy.append(privacyLink());$('ai-chat').insertBefore(chatPrivacy,$('ai-chat').firstChild);
 $('wq-local').append(el('p','البحث المحلي في فهرس المصادر العامة من 425 سجلًا: 106 صفحات مختارة من الوثيقة و319 بطاقة من الملحق. لا يشمل عناوين ملفات سجل البناء أو صفوفه أو المسودات أو الصفحتين 98 و118 أو أي فهرس خاص. الصفحات غير المفهرسة تُقرأ مباشرة من الوثيقة. لا يُرسل السؤال إلى الخادم أو نموذج الذكاء الاصطناعي.'));
-const alternatives=el('p','للقراءة والتصفح المباشر: ');for(const [label,path] of [['الملحق','../annex/'],['سجل البناء','../development/'],['فهرس الروابط','../references/'],['بحث إضافات R17 (مراجعة غير معتمدة)','../r17-review.html#r17-search']]){const a=el('a',label);a.href=new URL(path,base).href;alternatives.append(a,document.createTextNode(' · '));}$('wq-local').append(alternatives);
+const alternatives=el('p','للقراءة والتصفح المباشر: ');for(const [label,path] of [['الملحق','../annex/'],['سجل البناء','../development/'],['فهرس الروابط','../references/'],['مرصد التطوير الحي (الحركات والأعمال والأدوات)','../observatory/']]){const a=el('a',label);a.href=new URL(path,base).href;alternatives.append(a,document.createTextNode(' · '));}$('wq-local').append(alternatives);
 // Public pages never expose the legacy conversation service or its history.
 const publicPrivacy=el('p','المحادثات الخاصة والمحفوظة خارج هذه الواجهة العامة. لا يستطيع الزائر الوصول إلى محادثات غيره أو استرجاع سجلها، ولا تُرسل أسئلة البحث المحلي إلى الخادم.');
 publicPrivacy.className='wq-public-privacy';
