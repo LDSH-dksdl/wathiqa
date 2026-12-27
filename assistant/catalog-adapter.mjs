@@ -1,11 +1,11 @@
 // Review-only adapter: the public catalog contains no private Worker reference positions.
-import {createSearch,scopeForQuery} from './retrieve.mjs?v=13f4831dbbdef384fe4b364c9607f42956a4f1d21d6b8eae00618bd3ac4dd0f9';
+import {createSearch,scopeForQuery} from './retrieve.mjs?v=99a6a3cbaca0afb3030863e458a8c8d3e39f31d928b4c51a1a46f24abb5ff8f7';
 import {searchPublic,normalizePublic} from './public-search.mjs';
-const pinned={'annex/index.html':'2e3bbee96bf9a3ff669fc7a90508b23d1bd73a32','index.html':'916c4a02ad4e78cb9291588bc7fb2cf3b950ccf4'};
+const pinned={'annex/index.html':'2e3bbee96bf9a3ff669fc7a90508b23d1bd73a32','index.html':'f981aeafce8d0837d32f80a104ee810063c31436'};
 const omitted=[1,4,5,10,22,35,48,57,66,73,98,118];
 const ref='abd7e85e9f087065f824857ce2dc31cca69f8ca8';
 export function adaptCatalog(b){
- if(b?.format!=='wathiqa-public-catalog-search-v1'||!Array.isArray(b.records)||b.records.length!==425||!Array.isArray(b.sources)||b.sources.length!==2||Object.entries(pinned).some(([p,h])=>!b.sources.some(s=>s.path===p&&s.blob===h&&s.commit===ref))||JSON.stringify(b.omittedPages)!==JSON.stringify(omitted))throw Error('catalog provenance');
+ if(b?.format!=='wathiqa-public-catalog-search-v1'||!Array.isArray(b.records)||b.records.length!==425||!Array.isArray(b.sources)||b.sources.length!==2||Object.entries(pinned).some(([p,h])=>!b.sources.some(s=>s.path===p&&s.blob===h&&s.commit===(p==='index.html'?'9cba63256b969bb6ad6e80c4d3d785aeca30f739':ref)))||JSON.stringify(b.omittedPages)!==JSON.stringify(omitted))throw Error('catalog provenance');
  const ids={},links=Object.create(null),records=[],mapping=new Map(),seen=new Set();
  const counts={move:178,work:54,tool:34,actor:46,path:7,page:106};const actual={};
  for(const r of b.records){

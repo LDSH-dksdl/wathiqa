@@ -1,6 +1,6 @@
 import {createConversationStore} from './conversation-store.mjs';
-import {adaptCatalog} from './catalog-adapter.mjs?v=13f4831dbbdef384fe4b364c9607f42956a4f1d21d6b8eae00618bd3ac4dd0f9';
-import {verifyPublicCatalog,PUBLIC_CATALOG_SHA256} from './catalog-integrity.mjs?v=13f4831dbbdef384fe4b364c9607f42956a4f1d21d6b8eae00618bd3ac4dd0f9';
+import {adaptCatalog} from './catalog-adapter.mjs?v=99a6a3cbaca0afb3030863e458a8c8d3e39f31d928b4c51a1a46f24abb5ff8f7';
+import {verifyPublicCatalog,PUBLIC_CATALOG_SHA256} from './catalog-integrity.mjs?v=99a6a3cbaca0afb3030863e458a8c8d3e39f31d928b4c51a1a46f24abb5ff8f7';
 const base=new URL('./',import.meta.url), $=id=>document.getElementById(id);
 const scope=document.querySelector('[data-wq-unified]')?.dataset.wqUnified||'document';
 const questions={document:['ما الفكرة الأساسية للمشروع؟','ما الخطوة التالية للمشروع؟','كيف تتحرك الحزم السبع؟','هل جُرّب المشروع ميدانيًا؟'],map:['كيف يتغير الواقع؟','كيف نعرف أن التغيير حدث؟','ما علاقة القدرات بالحركات؟','هل جُرّب بالميدان؟'],guide:['كيف أقرأ المشروع؟','ما الفرق بين الملحق والسجل؟','ما الخطوة التالية؟','هل جُرّب بالميدان؟'],annex:['أنا معلم، ما الذي أستطيع فعله في صفي؟','ما نصيب الأسرة في مسار الطفل؟','ما علامة التحرك وقياس ش12؟','هل جُرّب بالميدان؟'],development:['كيف بُني المشروع؟','تتبع ش12 من المصدر','اختبار ترابط الحركات وكفايتها','ما الذي تغير في السجل التنفيذي؟']};
@@ -44,27 +44,57 @@ function readerPageHref(id){
  if(key==='eligibility')return new URL('../index.html#page='+page+'&order='+order,base).href;
  return new URL('../index.html#wq-reader-'+order+'-'+key,base).href;
 }
-function repairLegacyPageHash(){
- if(!document.querySelector('#pages'))return;
- const match=/^#?page=(\d{1,3})(?:&order=(end|ip))?$/.exec(location.hash);
- if(!match)return;
- // The document router handles ordered page routes and its scroll restoration.
- // Avoid competing with its alignment loop after switching layouts.
- if(match[2])return;
- const requested=Number(match[1]);
- requestAnimationFrame(()=>requestAnimationFrame(()=>{
-  const target=[...document.querySelectorAll('#pages > .page')].find(p=>{
-   if(p.hidden)return false;
-   const footer=p.querySelector('footer .pg');
-   const number=footer&&footer.textContent.match(/ص\s*(\d+)\s*·/);
-   return number&&Number(number[1])===requested;
-  });
-  if(target)target.scrollIntoView({block:'start',behavior:'instant'});
- }));
+// An unqualified page number is printed in the end layout. DOM indices include
+// short-route sheets. Layout can change after the router or the fonts settle.
+let stopAlignment = ()=>{};
+function alignCitation(){
+ stopAlignment();
+ const host=$('pages'), hash=location.hash;
+ if(!host || history.state?.wqReaderOrigin)return;
+ const numeric=/^#page=(\d{1,3})(?:&order=(end|ip))?$/.exec(hash);
+ const anchor=/^#wq-reader-(end|ip)-(decision|road|next)$/.exec(hash);
+ if(!numeric&&!anchor)return;
+ const order=anchor?.[1]||numeric?.[2]||'end';
+ const n=anchor?READER_PAGE_NUMBERS[order][anchor[2]]:+numeric[1];
+ if(!n||n>118)return;
+ let cancelled=false, frame, sheet, previous, stable=0;
+ const start=performance.now();
+ const interrupts=['pointerdown','wheel','touchstart','keydown','popstate','pagehide'];
+ const stop=stopAlignment=()=>{
+   cancelled=true;
+   cancelAnimationFrame(frame);
+   interrupts.forEach(type=>window.removeEventListener(type,stop,true));
+   if(sheet)sheet.style.contentVisibility=previous;
+ };
+ interrupts.forEach(type=>window.addEventListener(type,stop,{capture:true,passive:true}));
+ function align(now){
+   if(cancelled||location.hash!==hash||now-start>4000)return stop();
+   if(!sheet){
+     sheet=Array.from(host.children).find(p=>!p.hidden&&footerNumber(p)===n);
+     if(!sheet||readerOrder()!==order){sheet=null;frame=requestAnimationFrame(align);return}
+     previous=sheet.style.contentVisibility;
+     sheet.style.contentVisibility='visible';
+   }
+   if(!sheet.isConnected||sheet.hidden)return stop();
+   const marker={decision:'أما الأثر في الميدان',road:'بيئة تنقد',next:'ولا تطلب من أحد تجربة'}[anchor?.[2]];
+   let target=marker && Array.from(sheet.querySelectorAll('p')).find(p=>p.textContent.includes(marker));
+   if(!target && n===READER_PAGE_NUMBERS[order].eligibility && sheet.querySelector('#h2-381')){
+     target=Array.from(sheet.querySelectorAll('tr')).find(t=>t.textContent.includes('فتح الفرص'));
+   }
+   const top=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--vw-bar-h'))||0;
+   const box=(target||sheet).getBoundingClientRect();
+   const delta=target?(box.top+box.bottom-top-innerHeight)/2:box.top-top-12;
+   if(Math.abs(delta)>2){
+     window.scrollBy({top:delta,behavior:'instant'});
+     stable=0;
+   }else stable++;
+   if(stable>=6 && now-start>550 && document.fonts.status==='loaded')return stop();
+   frame=requestAnimationFrame(align);
+ }
+ frame=requestAnimationFrame(align);
 }
-window.addEventListener('hashchange',repairLegacyPageHash);
-window.addEventListener('load',repairLegacyPageHash);
-repairLegacyPageHash();
+window.addEventListener('hashchange',alignCitation);
+alignCitation();
 const referenceHref=id=>{
  const build=buildHref(id);if(build)return new URL('../'+build,base).href;
  const page=readerPageHref(id);if(page)return page;
