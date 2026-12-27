@@ -100,7 +100,7 @@ try{
   assert.equal(actual.title,expected.title,"page title "+order+"/"+n);
   assert.equal(actual.id,expected.id,"page wrapper id "+order+"/"+n);
   assert.equal(actual.hidden,false,"target page visible "+order+"/"+n);
-  assert.ok(actual.top<190&&actual.top>-100,"reader scroll lands on correct page "+order+"/"+n);
+  assert.ok(actual.top<190&&actual.top>-100,"reader scroll lands on correct page "+order+"/"+n+"; observed "+JSON.stringify(actual));
   report.pageRouting.push({order,page:n,title:actual.title,id:actual.id,top:actual.top});
  }
  // The old route from the short reading path must resolve to the full-document page.
