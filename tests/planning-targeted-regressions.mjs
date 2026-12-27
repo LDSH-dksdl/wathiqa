@@ -111,9 +111,14 @@ try{
  assert.equal(report.decision65.page,65,"decision destination is p-dec page 65");
  await page.evaluate(()=>{location.hash="page=65&order=ip";});
  await page.waitForFunction(()=>[...document.querySelectorAll("#pages > .page")].some(p=>!p.hidden&&Number(p.querySelector("footer .pg")?.textContent.match(/ص\s*(\d+)\s*·/)?.[1]||0)===65&&p.id!=="p-dec"),null,{timeout:5000});
- const ip65=await page.evaluate(()=>({page:Number([...document.querySelectorAll("#pages > .page")].find(p=>!p.hidden&&Number(p.querySelector("footer .pg")?.textContent.match(/ص\s*(\d+)\s*·/)?.[1]||0)===65)?.querySelector("footer .pg")?.textContent.match(/ص\s*(\d+)\s*·/)?.[1]||0),decisionVisible:!!document.querySelector("#p-dec")&&!document.querySelector("#p-dec").hidden}));
+ const ip65=await page.evaluate(()=>{
+  const page=[...document.querySelectorAll("#pages > .page")].find(p=>!p.hidden&&Number(p.querySelector("footer .pg")?.textContent.match(/ص\s*(\d+)\s*·/)?.[1]||0)===65);
+  const decision=document.querySelector("#p-dec");
+  return {page:Number(page?.querySelector("footer .pg")?.textContent.match(/ص\s*(\d+)\s*·/)?.[1]||0),id:page?.id||"",decisionPage:Number(decision?.querySelector("footer .pg")?.textContent.match(/ص\s*(\d+)\s*·/)?.[1]||0)};
+ });
  assert.equal(ip65.page,65,"in-place page 65 remains a separate page");
- assert.equal(ip65.decisionVisible,false,"decision page is not confused with in-place page 65");
+ assert.notEqual(ip65.id,"p-dec","in-place page 65 is not the decision destination");
+ assert.equal(ip65.decisionPage,116,"the decision page moves to page 116 in in-place order");
  await page.evaluate(()=>{location.hash="page=116&order=ip";});
  await page.waitForFunction(()=>{const p=document.querySelector("#p-dec");return !!p&&!p.hidden&&Number(p.querySelector("footer .pg")?.textContent.match(/ص\s*(\d+)\s*·/)?.[1]||0)===116;},null,{timeout:5000});
  report.decision65.inPlacePage65=ip65;
