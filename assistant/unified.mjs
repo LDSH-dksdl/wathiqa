@@ -48,6 +48,9 @@ function repairLegacyPageHash(){
  if(!document.querySelector('#pages'))return;
  const match=/^#?page=(\d{1,3})(?:&order=(end|ip))?$/.exec(location.hash);
  if(!match)return;
+ // The document router handles ordered page routes and its scroll restoration.
+ // Avoid competing with its alignment loop after switching layouts.
+ if(match[2])return;
  const requested=Number(match[1]);
  requestAnimationFrame(()=>requestAnimationFrame(()=>{
   const target=[...document.querySelectorAll('#pages > .page')].find(p=>{
