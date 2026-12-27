@@ -122,8 +122,8 @@ try{
  for(const item of [
   {hash:"h2-381",order:"end",page:84},
   {hash:"h2-381",order:"ip",page:51},
-  {hash:"page=89&order=end",order:"end",page:89},
-  {hash:"page=56&order=ip",order:"ip",page:56},
+  {hash:"page=84&order=end",order:"end",page:84},
+  {hash:"page=51&order=ip",order:"ip",page:51},
   {hash:"wq-reader-end-decision",order:"end",page:65},
   {hash:"wq-reader-ip-decision",order:"ip",page:116}
  ]){

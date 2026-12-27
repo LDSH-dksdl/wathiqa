@@ -28,7 +28,7 @@ async function retrieve(){publicData=await loadPublic();}
 const bookLinks={'book-document':'../wathiqa.pdf','book-annex':'../books/executive-annex.pdf','book-development':'../books/project-build-record.pdf'};
 const BUILD_PUBLIC_IDS=new Set(['build-reading','build-integration','build-release','build-separation']);
 function buildHref(id){return BUILD_PUBLIC_IDS.has(id)?'development/index.html#'+id:null;}
-const READER_PAGE_NUMBERS = {"end":{"decision":65,"road":55,"next":56,"practice":84,"eligibility":89},"ip":{"decision":116,"road":96,"next":97,"practice":51,"eligibility":56}};
+const READER_PAGE_NUMBERS = {"end":{"decision":65,"road":55,"next":56,"practice":84,"eligibility":84},"ip":{"decision":116,"road":96,"next":97,"practice":51,"eligibility":51}};
 function readerOrder(){
  const active=document.querySelector('[data-o][aria-pressed="true"]')?.dataset.o;
  if(active==='ip'||active==='end')return active;
