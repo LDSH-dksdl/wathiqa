@@ -41,6 +41,7 @@ main .review-extra{margin:12px 0;padding:0 12px;border:1px solid var(--line);bor
 </style>
 <script src="explore-data.js"></script>
 <script src="explore-lens-text.js"></script>
+<script src="explore-lens-core.js"></script>
 </head>
 <body>
 <nav aria-label="روابط المصدر">
@@ -83,6 +84,12 @@ main .review-extra{margin:12px 0;padding:0 12px;border:1px solid var(--line);bor
 <div class="row"><a id="move-source" class="button secondary" href="annex/">افتح فهرس الحركات للبحث عن الحركة</a><a class="button secondary" href="development/">افتح سجل البناء</a></div>
 <div id="relations" class="note"></div>
 <p id="workTools" class="row"></p>
+<details class="review-extra" id="procedure" hidden>
+<summary>كيف أشرح هذه الحركة لفريق العمل؟</summary>
+<p id="processText"></p>
+<p class="note">مثال افتراضي من خدمة إدارية. يتسلّم موظف الطلب، ويفحص اكتماله، ويحيل ما استوفى الشروط إلى المختص. يبيّن المختص سبب قراره ويبلّغه لصاحب الطلب مع طريق الاعتراض. أين يقع التسليم الذي تفحصه؟</p>
+<p>عند رسم الإجراء، ضع الخطوات والمسؤول عن كل تسليم في مخطط سير العمل (BPMN)، والشروط والنتائج الممكنة في جدول قرار (DMN). هذه وسيلة شرح اختيارية. تبقى للحركة تسميتها، وللجهة المختصة مراجعة المطابقة.</p>
+</details>
 <details id="join" class="review-extra">
 <summary>هل تضيف حركة ثانية شيئًا؟</summary>
 <p class="note">جرّب حذف إحدى الحركتين. إذا بقي الخيار نفسه بالكلفة والحقوق نفسيهما، فقد يكفي العمل الأبسط. هذه مقارنة تقترحها أنت، ولا تُسجّل إحالة في الوثيقة.</p>
@@ -95,6 +102,17 @@ main .review-extra{margin:12px 0;padding:0 12px;border:1px solid var(--line);bor
 <option value="conflict">تكرار أو تعارض</option><option value="new">فرصة جديدة من الجمع</option></select></div>
 </div>
 <div id="otherInfo" aria-live="polite"></div><p id="relationTip" class="note"></p>
+<div id="linkCheck" hidden>
+<p class="reading" id="linkFacts" role="status"></p>
+<div class="field"><label for="dependency">كيف تؤثر الصلة في القرار حسب تقدير صاحب الإجراء؟</label>
+<select id="dependency"><option value="">تحتاج إلى مراجعة</option>
+<option value="block">شرط يمنع البدء</option><option value="parallel">عمل يمكن أن يسير بالتوازي</option>
+<option value="alternate">بديل يحقق الغرض</option><option value="alert">تنبيه إلى خطر</option>
+<option value="question">طلب معرفة قد يغيّر الاختيار</option></select>
+<small class="note" id="dependencyTip"></small></div>
+<div class="field"><label for="linkProof">ما الشاهد، ومن يحسم الصلة؟</label>
+<textarea id="linkProof" placeholder="حدّد الاتجاه ومرجع الشرط وإصداره. ما الذي يمكن بدؤه بأمان، ومن يراجع الحقوق قبل البدء؟"></textarea></div>
+</div>
 </details>
 </section>
 <section class="card" aria-labelledby="authority-title">
@@ -112,7 +130,26 @@ main .review-extra{margin:12px 0;padding:0 12px;border:1px solid var(--line);bor
 <div class="field"><label for="payer">من يموّل، وبأي مورد قائم؟</label><input id="payer" type="text"></div>
 <div class="field"><label for="implementer">من ينفّذ ضمن عمله وصلاحيته؟</label><input id="implementer" type="text"></div>
 <div class="field"><label for="reviewer">من يراجع الاعتراض أو الأثر باستقلال مناسب؟</label><input id="reviewer" type="text"></div>
+<div class="field"><label for="measurer">من يقيس النتيجة وبأي شاهد؟</label><input id="measurer" type="text" placeholder="اذكر الدور ومصدر القياس وفترته"></div>
+<div class="field"><label for="exclusion">مَن استبعدت من توزيع المهام، وما السبب؟</label><input id="exclusion" type="text" placeholder="بيّن حدود الاختصاص أو تعارض المصالح"></div>
 </div>
+<details class="review-extra" id="humanCheck">
+<summary>قبل توقيع قرار إداري أو الاعتماد على ملخّص آلي</summary>
+<p class="note">أسئلة استشارية للمراجعة البشرية. لا تقرر هذه الورقة مشروعية القرار أو أهلية شخص.</p>
+<p>عند مراجعة نقل موظف مثلًا، مَن يملك القرار؟ ما مصدر النص النافذ وتاريخه؟ ما الوقائع المثبتة، وهل تتناسب معها الأسباب المكتوبة؟ راجع مع المختص ما يلزم من إجراءات وإخطار وسماع، وطريق التظلّم وميعاده.</p>
+<div class="field"><label for="legal">ماذا خلص إليه فحص السند؟</label>
+<select id="legal"><option value="">لم يُحدّد</option><option value="pending">قرار حساس ينتظر مراجعة المختص</option>
+<option value="missing">غاب النص الرسمي أو تعارض الاختصاص</option>
+<option value="reviewed">راجع المختص الأصل وحدّد نطاقه</option></select></div>
+<div class="field"><label for="human">هل استعنت بملخّص آلي؟</label>
+<select id="human"><option value="">لم يُستخدم في هذه المقارنة</option>
+<option value="pending">لم يُقابَل بالأصل بعد</option><option value="correct">صحّحه المراجع أو رفضه</option>
+<option value="checked">قابله المراجع بالأصل وفحص انطباقه</option></select></div>
+<p class="note">ابدأ بحكمك من المصدر، ثم قارن الملخّص به. ابحث خصوصًا عن استثناء قد يغيّر الحكم. تبقى المسؤولية عند المختص، وله رفض الملخّص.</p>
+<div class="field"><label for="reason">أي موضع في الأصل غيّر الرأي أو أبقاه؟</label>
+<textarea id="reason" placeholder="اذكر الإصدار والموضع، وما صححه المراجع وسبب الأخذ أو الرفض. استخدم مثالًا بلا بيانات أشخاص."></textarea></div>
+<p class="reading" id="humanAdvice" role="status"></p>
+</details>
 <details id="offerCheck" class="review-extra">
 <summary>قبل الالتزام · ماذا يقبل المستلم ومن يتحمّل الكلفة؟</summary>
 <div class="field"><label for="handoff">ما الذي يسلّمه طرف إلى آخر؟ وما آخر وقت يظل فيه الاختيار ممكنًا؟</label>
@@ -130,6 +167,18 @@ main .review-extra{margin:12px 0;padding:0 12px;border:1px solid var(--line);bor
 <div class="reading" id="offerAdvice" role="status"></div>
 <div class="field"><label for="alternative">ما أقوى بديل قائم؟ ما كلفة الجمع مقارنةً به وعلى من تقع؟</label>
 <textarea id="alternative" placeholder="احسب وقت التنسيق والصيانة والتأخير والتراجع وما يُزاح من خدمة. اذكر الحق المحمي الذي لا يجوز مقايضته."></textarea></div>
+<details id="comparison">
+<summary>متى يكفي البديل المحلي؟</summary>
+<p>ثبّت ما كنت ستختاره قبل معرفة جواب الطرف الآخر. قارن الطريقتين للخدمة نفسها وفي الفترة نفسها. احسب وقت المراجعة والعمل المؤجّل مرة واحدة، وأبقِ الحقوق والسلامة خارج المقايضة.</p>
+<div class="grid">
+<div class="field"><label for="localHours">ساعات العمل في البديل القائم</label><input id="localHours" type="text" inputmode="decimal" placeholder="بما فيها المراجعة"></div>
+<div class="field"><label for="jointHours">ساعات العمل عند الجمع</label><input id="jointHours" type="text" inputmode="decimal" placeholder="بما فيها التنسيق والتراجع"></div>
+</div>
+<p class="reading" id="timeDiff" role="status"></p>
+<div class="field"><label for="localFit">هل يحفظ البديل المحلي النتيجة والموعد والحقوق؟</label>
+<select id="localFit"><option value="">لم يُفحص بعد</option><option value="enough">يكفي ويقبله المستلم</option><option value="gap">يبقى عائق محدّد</option></select></div>
+<p id="fitAdvice" class="note"></p>
+</details>
 <details><summary>ما الذي يحتاج إلى تنسيق بين المناطق؟</summary>
 <p>مثال افتراضي. تستطيع وحدة محلية تعديل موعدها ضمن اختصاصها. تتولى جامعة شريكة فحص سبب تكرار الغياب إن كان الجواب سيغيّر الموعد، وتراجع جمعية مع الغائبين ما تعذّر عليهم. لا يتوقف تعديل محلي صالح على اكتمال البحث.</p>
 <p>إذا احتاجت منطقتان المترجم نفسه في ساعة واحدة، يُعرض تعارض الموعدين مع كلفة البديل وحق كل مستفيد على صاحب الصلاحية. يمكن نقل طريقة السؤال إلى مناطق أخرى بعد إخفاء الهوية، أما أوقات المترجم وقبول الناس فيُتحقّق منهما من جديد.</p></details>
@@ -139,6 +188,19 @@ main .review-extra{margin:12px 0;padding:0 12px;border:1px solid var(--line);bor
 <p class="row"><a href="annex/index.html#tool=م09&amp;row=5" target="_blank" rel="noopener noreferrer">إتاحة المورد في م09</a><a href="annex/index.html#tool=م06&amp;row=10" target="_blank" rel="noopener noreferrer">شروط الخروج في م06</a></p>
 </details>
 <div class="field"><label for="stop">ما شرط التوقف أو الرفع للمخوّل؟</label><textarea id="stop" placeholder="مثال: غياب السند أو المورد، ظهور ضرر، أو عدم تحقق الوصول الآمن."></textarea></div>
+<details class="review-extra" id="challenge">
+<summary>ما الشاهد الذي قد يقلب القرار؟</summary>
+<p>مثال افتراضي. رفض مشترٍ ملفات فهرسة. قد يخطئ المُعِدّ في كتابة الرمز، وقد تحذف أداة الاستيراد الصفر الأول. قارن الرمز قبل النقل وبعده في عيّنة مأذونة. إذا بقي الصفر في الأصل وحده فافحص الاستيراد قبل طلب إعادة التدريب. اطلب من المشتري تأكيد نجاح القراءة بعد التصحيح.</p>
+<div class="field"><label for="counter">ما التفسير المنافس؟ وما النتيجة التي تدفعك إلى تغيير رأيك؟</label>
+<textarea id="counter" placeholder="حدّد قبل الفحص ما تتوقعه في كل تفسير. إن تعذّر التمييز بينهما فأبقِ السؤال مفتوحًا."></textarea></div>
+<div class="field"><label for="witness">ماذا أثبت المستلم، وإلى متى يصلح شاهده؟</label>
+<textarea id="witness" placeholder="دوّن مرجع العيّنة وإصدارها والسياق والمهلة. اذكر ما فشل أيضًا وما يتعين فحصه من جديد."></textarea></div>
+<div class="field"><label for="recheck">ماذا حدث عند تغيير الشرط؟</label>
+<select id="recheck"><option value="">لم يُختبر</option><option value="against">ظهر شاهد ينقض الافتراض</option>
+<option value="unclear">لم يفصل الدليل بين التفسيرين</option><option value="holds">بقي التفسير ممكنًا في هذا النطاق</option></select></div>
+<div class="field"><label for="returnTo">من يتلقّى السؤال المتبقي ومتى يعود بالجواب؟</label>
+<input id="returnTo" type="text" placeholder="الدور وموعد الرد وآخر وقت للرجوع الآمن"></div>
+</details>
 <div id="guardrail" class="callout" role="status">أبقِ حالة الصلاحية والموارد «غير محسومة» حتى يتحقق منها صاحب الاختصاص.</div>
 </section>
 <section class="card" aria-labelledby="measure-title">
@@ -212,7 +274,7 @@ update();
 }
 const originPrompts={
  need:"مَن حُرم من الفعل، ومتى يفوت عليه الخيار؟",
- offer:"من قد ينتفع بهذه القدرة؟ ابدأ بسؤال المستلم قبل شراء تجهيز أو فتح باب طلبات.",
+ offer:"أي عمل يشغل وقت المختص؟ قد يهيّئ محرّر مادة عامة، فيتفرّغ فريقها لمطابقة الأمثلة ويعود المختص إلى الفحص. اسأل كل مستلم عما يقبله، ومن يستعيد المهمة إن تأخرت. إذا كفى موعد مباشر فابدأ به.",
  study:"ما الجواب الذي يغيّر قرار الجهة؟ وهل الخلل في السؤال نفسه؟",
  shift:"ما الذي يمكن تأجيله حتى نعرف أكثر، وما آخر وقت يسمح بالرجوع؟",
  rule:"ما الخطر الذي كانت القاعدة تمنعه؟ من يملك مراجعتها إذا زال السبب؟"
@@ -275,14 +337,126 @@ function routeTools(id){
    a.target="_blank";a.rel="noopener noreferrer";target.append(a);
  }
 }
+const reviewFields={
+ dependency:"أثر الصلة المقدّر", linkProof:"شاهد الصلة وصاحب الحكم",
+ measurer:"القياس", exclusion:"سبب استبعاد طرف", legal:"مراجعة السند", human:"مراجعة الملخّص", reason:"المرجع والتعليل",
+ localHours:"ساعات القائم", jointHours:"ساعات الجمع", localFit:"كفاية القائم",
+ counter:"التفسير المنافس وما ينقض الحكم", witness:"شاهد المستلم ونطاقه",
+ recheck:"نتيجة تغيير الشرط", returnTo:"جهة الرد والموعد"
+};
+const dependencyTips={
+ block:"ما الشرط الناقص؟ علّق ما يتوقف عليه وحده حتى يتحقق صاحبه منه.",
+ parallel:"عيّن ما يمكن فصله دون المساس بالسلامة أو استباق موافقة.",
+ alternate:"اختبر إن كان المستلم يقبل الناتج بالحقوق والمهلة نفسيهما.",
+ alert:"من يراقب الخطر، وما العلامة التي تستدعي الإيقاف؟",
+ question:"أي جواب يغيّر الاختيار؟ حدّد صاحب المعرفة وآخر موعد ينفع فيه الجواب."
+};
+// Use the discovery lens's existing distinction between references and textual mentions.
+const graph=window.WQDiscoveryCore?.(Object.fromEntries(
+ Object.entries(data.moves).map(([id,m])=>[id,{...m,...notes[id]}])
+)).G;
+const conditionQuestions={
+ "خ9":"كيف تفصل الإرشاد عن البتّ في التظلّم؟",
+ "ف3":"متى تتحقق من منشأ المهمة إن بدأ وضع المعيار بالتوازي؟",
+ "ف7":"من يثبت إمكان الانتقال قبل أن يَعِد به صاحب الإعلان؟",
+ "ف9":"هل يصلح الشاهد خارج الجهة التي أصدرته؟",
+ "ف21":"من يراجع صلاحية الإعلان ومتى؟",
+ "ف32":"من يحدّث المعلومة قبل انتهاء صلاحيتها؟",
+ "غ15":"هل يستطيع الشخص مقارنة ما يخسره وما يبقى له قبل الاختيار؟",
+ "غ25":"هل يطابق ما يخسره المغادر فعلًا ما أُبلغ به؟",
+ "غ30":"كيف ينتقل الدرس بموافقة صاحبه دون كشف قصته؟",
+ "ش18":"هل يلزم الحضور؟ وما البديل المكافئ إن تعذّر المكان؟",
+ "ش19":"هل يكفي تغيير الموعد أو المكان أو طريقة الحضور؟",
+ "ش26":"كيف ترفع الضرر الآن وتنقل الدرس بعد التصحيح؟",
+ "ش30":"ما الذي يحتاج فحص الخصوصية قبل النشر، وما الذي يمكن رده لصاحبه مباشرة؟"
+};
+function describePair(a,b){
+ const direct=(x,y)=>(data.moves[x].dep||[]).includes(y);
+ const facts=[];
+ for(const [x,y] of [[a,b],[b,a]]){
+   if(direct(x,y))facts.push(x+" تحيل إلى "+y+".");
+   else if(graph?.mOut.get(x)?.some(t=>t.field==="condition"&&t.id===y)){
+     facts.push("يرد رمز "+y+" في نص شرط "+x+" دون إحالة مباشرة في هذا الاتجاه.");
+     if(conditionQuestions[x])facts.push(conditionQuestions[x]);
+   }
+ }
+ if(!graph)facts.push("تعذّرت قراءة إشارات العدسة. راجع نص الشرطين مباشرة.");
+ if(!facts.length)facts.push("لا إحالة مباشرة بينهما في الفهرس. راجع نص الشرطين.");
+ if(direct(a,b)&&direct(b,a))return "الإحالة متبادلة بين "+a+" و"+b+". يحدّد المختص ما يمكن بدؤه بأمان وما ينتظر موافقة أصحاب الحق.";
+ return facts.join(" ")+" يبقى تقدير الإلزام والسلامة والحقوق لصاحب الاختصاص.";
+}
+function processGuide(){
+ const visible=current&&current!=="د7";
+ $("procedure").hidden=!visible;
+ $("processText").textContent=visible?
+  "في "+current+" · "+data.moves[current].title+"، حدّد المدخل ومن يقدّمه. اربط خطوة العمل بما ورد في العدسة، ثم عيّن مَن يفحص الشرط ومَن يتسلّم الناتج. ما الذي سيقبله المستلم من هذا الشاهد؟ "+(notes[current]?.evidence||"لم يسجّل شاهد."):"";
+}
+function hundredthsOfHour(raw){
+ const s=raw.trim().replace(/[٠-٩]/g,d=>String(d.charCodeAt(0)-1632)).replace(/[٫,]/g,".");
+ if(!/^\d+(?:\.\d{1,2})?$/.test(s))return null;
+ const [whole,fraction=""]=s.split(".");
+ const n=Number(whole)*100+Number(fraction.padEnd(2,"0"));
+ return Number.isSafeInteger(n)&&n<=Number.MAX_SAFE_INTEGER/2?n:null;
+}
+function timeReview(){
+ const a=hundredthsOfHour($("localHours").value), b=hundredthsOfHour($("jointHours").value);
+ if(a===null||b===null)return "للمقارنة أدخل مجموعين غير سالبين بالساعات، بمنزلتين عشريتين على الأكثر. اترك المجهول فارغًا.";
+ if(a===b)return "يتساوى وقت العمل المقدّر. راجع مَن يتحمّله ومتى.";
+ return (b>a?"يزيد وقت العمل المقدّر بمقدار ":"ينخفض وقت العمل المقدّر بمقدار ")+(Math.abs(b-a)/100).toLocaleString("ar-u-nu-arab",{maximumFractionDigits:2})+" ساعة عند الجمع. فرق الوقت وحده لا يثبت وفرًا ماليًا أو تحسّنًا في الخدمة.";
+}
+function humanReview(){
+ const messages=[],legal=$("legal").value,human=$("human").value;
+ if(legal==="missing"||legal==="pending")messages.push("توقّف عن التوقيع وأحِل السند والاختصاص إلى المراجعة القانونية.");
+ if(human==="pending")messages.push("استبعد الملخّص من الاستدلال حتى يراجع المختص الأصل.");
+ if(human==="correct")messages.push("أعِد فحص ما بُني على الملخّص السابق مع صاحب القرار.");
+ if((legal==="reviewed"||human==="checked"||human==="correct")&&!$("reason").value.trim())messages.push("ينقص مرجع المراجعة وتعليلها.");
+ return messages.join(" ");
+}
+function checkDecision(extra,k){
+ $("linkCheck").hidden=!k;
+ const facts=k?describePair(current,k):"";
+ if($("linkFacts").textContent!==facts)$("linkFacts").textContent=facts;
+ $("dependencyTip").textContent=dependencyTips[$("dependency").value]||"";
+ if(k)extra.push(["قراءة الفهرس والشرطين",facts]);
+ const human=humanReview();
+ $("humanAdvice").textContent=human||"يبقى تقدير السند والقرار عند الجهة المختصة.";
+ const time=timeReview(), fit=$("localFit").value;
+ $("timeDiff").textContent=time;
+ const fitText=fit==="enough"?"إذا بقي البديل صالحًا ومستقلًا عن أيّ قبول مسحوب، أغلق طلب التنسيق الزائد وأعِد السبب لصاحب الحاجة.":fit==="gap"?
+ "اعرض العائق المتبقي وحده، ومن يتحمّل عبء رفعه، ومتى يسقط العرض.":"اطلب جوابًا من مستلم البديل المحلي قبل ترجيح الجمع.";
+ $("fitAdvice").textContent=fitText;
+ for(const [id,title] of Object.entries(reviewFields)){
+   const el=$(id);
+   if(el.value.trim())extra.push([title,el.tagName==="SELECT"?labelOf(id):el.value]);
+ }
+ if($("localHours").value||$("jointHours").value)extra.push(["مقارنة الوقت",time]);
+ if(fit)extra.push(["التنسيق",fitText]);
+ if(human)extra.push(["قبل الاستعمال",human]);
+ const recheck=$("recheck").value;
+ const warnings=[];
+ if($("dependency").value==="block")warnings.push(dependencyTips.block);
+ if($("dependency").value&&!$("linkProof").value.trim())warnings.push("تقدير الصلة يحتاج شاهدًا وصاحب حكم.");
+ if(recheck==="against")warnings.push("علّق الاستنتاج المتأثر وأعِد تقويم العمل بمعيار مُصحّح. احفظ حقّ الاعتراض وما لا خلاف عليه.");
+ if(recheck==="unclear")warnings.push("علّق الترجيح. أحِل السؤال المحدّد إلى مَن يملك حسمه قبل فوات المهلة.");
+ if(recheck==="holds"&&$("receipt").value!=="stale"&&$("receipt").value!=="no")warnings.push("بقاء التفسير ممكنًا لا يثبت السبب. قبل نقل الطريقة اختبرها مع مستلم جديد وشرط مختلف.");
+ if(recheck&&(!$("counter").value.trim()||!$("witness").value.trim()))warnings.push("ينقص توثيق التفسير المنافس أو شاهد المستلم.");
+ if(["no","stale"].includes($("receipt").value))warnings.push("اسحب الوعد التابع لهذا القبول. تحقّق من البديل المستقل ومن موعد الرجوع قبل إعادة الاستعمال.");
+ if(["busy","mixed","stock"].includes($("resource").value))warnings.push(resourceAdvice[$("resource").value]);
+ if(warnings.length)extra.push(["حدود الاختيار",warnings.join(" ")]);
+ const guardrail=$("guardrail");
+ if(human||warnings.length)guardrail.append(" "+[human,...warnings].filter(Boolean).join(" "));
+ if(human||recheck==="against"||$("dependency").value==="block"||["no","stale"].includes($("receipt").value))guardrail.classList.add("stop");
+}
 function retireOffer(previousPair){
+ const oldRelation=labelOf("relation");
  const fields={
    authority:"الصلاحية وسندها",scope:"نطاق الصلاحية",decider:"صاحب القرار",
    payer:"التمويل",implementer:"التنفيذ",reviewer:"المراجعة",handoff:"التسليم والمهلة",
    resource:"المورد",receipt:"جواب المستلم",alternative:"البديل وعبئه",
-   stop:"التوقف أو الرفع",decision:"حالة المراجعة"
+   ...reviewFields,stop:"التوقف أو الرفع",decision:"حالة المراجعة",
+   succession:"شاهد انتقال القدرة",returnLesson:"درس المستلم"
  };
- const lines=[];
+ const lines=oldRelation?["وجه المقارنة — "+oldRelation]:[];
  for(const [id,title] of Object.entries(fields)){
    const field=$(id), choice=field.tagName==="SELECT";
    if(choice?field.selectedIndex>0:field.value.trim()){
@@ -293,7 +467,7 @@ function retireOffer(previousPair){
  }
  if(!lines.length)return;
  const entry=document.createElement("p");
- const source=JSON.parse(previousPair).filter(Boolean).join(" ثم ")||"قبل اختيار حركة";
+ const source=JSON.parse(previousPair).filter(Boolean).join(" مع ")||"قبل اختيار حركة";
  entry.textContent=source+" · للمراجعة فقط\n"+lines.join("\n");
  $("offerHistory").prepend(entry);
  $("priorOffers").hidden=false;
@@ -308,6 +482,7 @@ function reviewInputs(){
    $("join").dataset.first=current;
    for(const option of other.options)option.disabled=!!current&&option.value===current;
    routeTools(current);
+   processGuide();
  }
  other.disabled=!canJoin;
  if(!canJoin||other.value===current)other.value="";
@@ -324,7 +499,7 @@ function reviewInputs(){
    otherBox.dataset.key=k;otherBox.replaceChildren();
    if(k){
      const x=document.createElement("p"),a=document.createElement("a");
-     x.textContent=notes[k]?.condition||"الشرط غير متاح";
+     x.textContent=k+" · "+data.moves[k].title+" — "+(notes[k]?.condition||"الشرط غير متاح");
      a.textContent="اقرأ شرط "+k+" في الملحق";a.href="annex/index.html#move="+encodeURIComponent(k);
      a.target="_blank";a.rel="noopener noreferrer";otherBox.append(x,a);
    }
@@ -333,6 +508,7 @@ function reviewInputs(){
  $("relationTip").textContent=canJoin?prompt:"اختر أولًا حركةً قابلة للمقارنة.";
  if(k)extra.push(["الحركة الثانية",k+" · "+data.moves[k].title],["وجه المقارنة",labelOf("relation")],["سؤال الربط",prompt]);
  guard();
+ checkDecision(extra,k);
  const advice=resourceReview();
  $("offerAdvice").textContent=advice.join(" ");
  const transfer=steps[$("succession").value]||"اسأل عما يستطيع مستلم آخر فعله دون الرجوع إلى منشئ العمل.";
@@ -361,6 +537,16 @@ if(!populated.length){var p=document.createElement("p");p.className="blank";p.te
 populated.forEach(function(r){var p=document.createElement("p");var b=document.createElement("strong");b.textContent=r[0]+" — ";p.append(b,document.createTextNode(r[1]));box.append(p);});
 }
 function guard(){var scope=$("scope").value, box=$("guardrail");box.classList.remove("stop");if(scope==="يتجاوز الصلاحيات أو الموارد القائمة"){box.classList.add("stop");box.textContent="توقف: وثّق القيد وارفعه إلى صاحب الصلاحية. هذا النموذج لا يجيز التفعيل ولا إنشاء مورد أو صلاحية جديدة.";}else if(scope==="نعم، يحتاج اتفاقًا بين جهات"){box.textContent="يلزم توثيق ما تقدمه كل جهة وما تقبله، ومن يقرر ويموّل وينفّذ ويراجع؛ لا يُفترض الاتفاق قبل ثبوته.";}else if(scope==="لا، تعديل داخل صلاحية واحدة بعد التحقق"){box.textContent="تحقق من السند والموارد القائمة ومن أثر التعديل على النتيجة والآخرين قبل أي تنفيذ.";}else{box.textContent="أبقِ حالة الصلاحية والموارد «غير محسومة» حتى يتحقق منها صاحب الاختصاص.";}}
+// A finding belongs to the premise tested. Keep the written evidence available for review.
+for(const id of ["receipt","resource","scope","dependency","legal","human","localFit","relation"]){
+ $(id).addEventListener("change",function(){
+   if($("recheck").value){
+     $("recheck").selectedIndex=0;
+     $("status").textContent="تغيّر أحد الشروط. راجع الشاهد قبل اختيار نتيجة الفحص من جديد.";
+   }
+ });
+}
+$("recheck").addEventListener("change",function(){$("status").textContent="";});
 search.addEventListener("input",function(){fill(search.value);render();});
 select.addEventListener("change",render);
 document.querySelectorAll("input,textarea,select").forEach(function(el){el.addEventListener("input",update);el.addEventListener("change",update);});
