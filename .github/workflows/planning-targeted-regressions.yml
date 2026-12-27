@@ -1,0 +1,39 @@
+name: Planning targeted regressions
+on:
+  push:
+    branches:
+      - review/planning-technical-fixes-20261227
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  targeted-regressions:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install isolated test dependencies
+        run: npm install --no-save playwright@1.56.1 pdfjs-dist@5.4.394
+      - name: Start static site
+        run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 > /tmp/wathiqa-http.log 2>&1 &
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8765/ >/dev/null; then exit 0; fi
+            sleep 1
+          done
+          cat /tmp/wathiqa-http.log
+          exit 1
+      - name: Run new targeted regressions only
+        env:
+          BASE_URL: http://127.0.0.1:8765
+        run: node tests/planning-targeted-regressions.mjs
+      - name: Upload targeted evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: planning-targeted-regressions
+          path: artifacts/
+          if-no-files-found: warn
