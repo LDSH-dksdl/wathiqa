@@ -250,15 +250,38 @@
       default: return false;
     }
   }
-  function score(e, q, words) {
+  /* مرادفات قطاعية وإجرائية (W24 Candidate Fix): تربط عبارات الجهات الحكومية بمداخل الفهرس المعتمدة */
+  var SECTOR_SYNONYMS = {
+    'توظيف الخريجين': ['move-خ6', 'move-خ7', 'move-خ8', 'move-ف5', 'move-ف7', 'move-س1', 'move-س2', 'move-س4', 'move-س5', 'actor-Z', 'path-مس03'],
+    'تشغيل الشباب': ['move-خ6', 'move-ف5', 'move-ف7', 'actor-Z', 'path-مس03'],
+    'النافذه الواحده': ['move-ف15', 'move-خ26', 'move-د2', 'move-د3', 'move-د4'],
+    'تحويل الشكاوي': ['move-ش21', 'move-ش22', 'move-د4', 'move-ش14', 'move-خ17'],
+    'هدر التدريب': ['move-ف2', 'move-ف5', 'move-ف6', 'move-ت3', 'actor-T', 'path-مس05'],
+    'تحديد المواعيد': ['move-خ28', 'move-ف22', 'move-غ23', 'move-ش14', 'move-خ27'],
+    'الرقابه البشريه': ['move-ش24', 'move-ش25', 'move-ش30', 'move-ب3', 'move-ب5']
+  };
+  function collectSynonyms(q) {
+    var syn = {};
+    if (!q) return syn;
+    Object.keys(SECTOR_SYNONYMS).forEach(function (phrase) {
+      if (q.indexOf(phrase) > -1 || (phrase.indexOf(q) > -1 && q.length >= 5)) {
+        SECTOR_SYNONYMS[phrase].forEach(function (id) { syn[id] = 1; });
+      }
+    });
+    return syn;
+  }
+  function score(e, q, words, syn) {
     if (!q) return 1;
     if (e.cn === q) return 1000;
-    var s = 0;
+    var s = 0, matchedSyn = false;
+    if (syn && syn[e.id]) { s += 450; matchedSyn = true; }
+    if (syn && e.k === 'work' && e.rel && Array.isArray(e.rel.mv) && e.rel.mv.some(function (m) { return syn['move-' + m]; })) { s += 150; matchedSyn = true; }
+    if (syn && e.k === 'trace' && e.rel && e.rel.mv && syn['move-' + e.rel.mv]) { s += 150; matchedSyn = true; }
     if (e.cn.indexOf(q) === 0) s += 200;
     if (e.n.indexOf(q) > -1) s += 100;
     var all = true;
     words.forEach(function (w) { if (e.h.indexOf(w) < 0) all = false; else s += e.n.indexOf(w) > -1 ? 10 : 2; });
-    if (!all) return 0;
+    if (!all && !matchedSyn) return 0;
     return s || 1;
   }
   /* «ص20» صفحة من الوثيقة، و«ملف 3» أو «ملف-3» ملف من سجل البناء: اختصاران يعرفهما القارئ من الكتاب */
@@ -269,12 +292,13 @@
   }
   function filtered(ignoreType) {
     var al = alias(norm(S.q).slice(0, 120)), q = al.q, words = q.split(/[^\p{L}\p{N}-]+/u).filter(Boolean);
+    var syn = al.k ? {} : collectSynonyms(q);
     var out = [];
     ENT.forEach(function (e) {
       if (al.k && (e.k !== al.k || e.cn !== q)) return;
       if (!ignoreType && S.t && e.k !== S.t) return;
       if (!passFacets(e)) return;
-      var s = score(e, q, words); if (s > 0) out.push([s, e]);
+      var s = score(e, q, words, syn); if (s > 0) out.push([s, e]);
     });
     if (q) out.sort(function (a, b) { return b[0] - a[0] || a[1].i - b[1].i; });
     return out.map(function (x) { return x[1]; });

@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>تدريب القرار المؤسسي | الوثيقة الجامعة</title>
+<style>
+:root {
+  --bg: #f6f4ee;
+  --surface: #ffffff;
+  --surface-alt: #f0ece1;
+  --ink: #1b2422;
+  --muted: #52615e;
+  --accent: #0f5c54;
+  --accent-strong: #0a423c;
+  --accent-soft: #e3f0ee;
+  --navy: #1d3557;
+  --amber: #92400e;
+  --amber-bg: #fef3c7;
+  --red: #991b1b;
+  --red-bg: #fee2e2;
+  --green: #065f46;
+  --green-bg: #d1fae5;
+  --border: #d8d1c2;
+  --radius: 10px;
+  --shadow: 0 2px 8px rgba(27, 36, 34, 0.06);
+  --font: 'Cairo', 'Tajawal', 'Noto Sans Arabic', 'Segoe UI', Tahoma, system-ui, sans-serif;
+}
+* { box-sizing: border-box; }
+html, body {
+  margin: 0; padding: 0;
+  background: var(--bg); color: var(--ink);
+  font-family: var(--font); line-height: 1.65;
+  font-size: 16px;
+}
+.wrap {
+  max-inline-size: 1200px;
+  margin-inline: auto;
+  padding-inline: 1rem;
+  padding-block: 1rem 2.5rem;
+}
+.hero {
+  background: linear-gradient(135deg, var(--accent-strong), var(--navy));
+  color: #fff;
+  padding: 1.35rem 1.5rem;
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  margin-block-end: 1rem;
+}
+.hero h1 { margin: 0 0 .35rem; font-size: clamp(1.25rem, 2.5vw, 1.75rem); line-height: 1.3; }
+.hero p { margin: 0; opacity: .94; font-size: .95rem; max-inline-size: 75ch; }
+.tiers-bar {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: .75rem;
+  margin-block-end: 1.15rem;
+}
+.tier-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-inline-start: 5px solid var(--accent);
+  border-radius: var(--radius);
+  padding: .75rem 1rem;
+  box-shadow: var(--shadow);
+}
+.tier-card.warn { border-inline-start-color: var(--amber); background: #fffdf7; }
+.tier-card.stop { border-inline-start-color: var(--red); background: #fffafa; }
+.tier-tag {
+  display: inline-block; font-size: .78rem; font-weight: 700;
+  padding: .1rem .55rem; border-radius: 999px; margin-block-end: .25rem;
+  background: var(--accent-soft); color: var(--accent-strong);
+}
+.tier-card.warn .tier-tag { background: var(--amber-bg); color: var(--amber); }
+.tier-card.stop .tier-tag { background: var(--red-bg); color: var(--red); }
+.tier-card h2 { margin: .15rem 0; font-size: 1rem; }
+.tier-card p { margin: 0; font-size: .86rem; color: var(--muted); }
+
+.tablist {
+  display: flex; flex-wrap: wrap; gap: .45rem;
+  background: var(--surface); padding: .5rem;
+  border: 1px solid var(--border); border-radius: var(--radius);
+  margin-block-end: 1rem;
+}
+.tab-btn {
+  font-family: inherit; font-size: .92rem; font-weight: 600;
+  background: transparent; color: var(--ink);
+  border: 1px solid transparent; border-radius: 7px;
+  padding: .5rem .85rem; cursor: pointer;
+  transition: background .15s ease, border-color .15s ease;
+}
+.tab-btn:hover { background: var(--surface-alt); }
+.tab-btn[aria-selected="true"] {
+  background: var(--accent); color: #fff; border-color: var(--accent-strong);
+}
+.tab-btn:focus-visible, input:focus-visible, select:focus-visible, button:focus-visible, summary:focus-visible {
+  outline: 3px solid #f59e0b; outline-offset: 2px;
+}
+
+.panel { display: none; }
+.panel[data-active="true"] { display: block; }
+
+.grid-2 {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+  gap: 1rem; align-items: start;
+}
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1.1rem 1.2rem;
+  box-shadow: var(--shadow);
+  margin-block-end: 1rem;
+}
+.card h3 { margin: 0 0 .55rem; font-size: 1.08rem; color: var(--accent-strong); }
+.subnote { font-size: .86rem; color: var(--muted); margin: 0 0 .75rem; }
+
+.field-row {
+  display: flex; flex-wrap: wrap; justify-content: space-between; gap: .45rem .65rem;
+  align-items: center; margin-block-end: .6rem; font-size: .92rem;
+}
+label { font-weight: 600; }
+input[type="number"], input[type="text"], select {
+  font-family: inherit; font-size: .92rem;
+  padding: .42rem .6rem; border: 1px solid #bfb6a3;
+  border-radius: 6px; background: #fff; color: var(--ink);
+  min-inline-size: 110px; max-inline-size: 100%; flex: 1 1 180px;
+}
+.btn {
+  font-family: inherit; font-size: .92rem; font-weight: 700;
+  background: var(--accent); color: #fff; border: none;
+  border-radius: 7px; padding: .52rem 1rem; cursor: pointer;
+}
+.btn:hover { background: var(--accent-strong); }
+
+.result-box {
+  margin-block-start: .85rem; padding: .85rem 1rem;
+  border-radius: 8px; border: 1px solid var(--border);
+  background: var(--surface-alt); font-size: .91rem;
+}
+.result-box.ok { background: var(--green-bg); border-color: #6ee7b7; color: #064e3b; }
+.result-box.warn { background: var(--amber-bg); border-color: #fcd34d; color: #78350f; }
+.result-box.stop { background: var(--red-bg); border-color: #fca5a5; color: #7f1d1d; }
+
+.badge {
+  display: inline-block; font-size: .78rem; font-weight: 700;
+  padding: .12rem .5rem; border-radius: 999px;
+  background: var(--surface-alt); color: var(--ink);
+}
+.badge.ok { background: var(--green-bg); color: var(--green); }
+.badge.warn { background: var(--amber-bg); color: var(--amber); }
+.badge.stop { background: var(--red-bg); color: var(--red); }
+
+.table-wrap {
+  overflow-x: auto; max-inline-size: 100%;
+  border: 1px solid var(--border); border-radius: 8px; background: #fff;
+}
+table {
+  width: 100%; border-collapse: collapse; font-size: .88rem;
+  font-variant-numeric: tabular-nums;
+}
+th, td {
+  padding: .55rem .65rem; border-block-end: 1px solid var(--border);
+  text-align: start; vertical-align: top;
+}
+th { background: var(--surface-alt); font-weight: 700; position: sticky; inset-block-start: 0; }
+.num { font-variant-numeric: tabular-nums; direction: ltr; text-align: end; unicode-bidi: embed; }
+.checks-list { display: grid; gap: .45rem; margin-block: .6rem; }
+.checks-list label {
+  display: flex; gap: .5rem; align-items: flex-start; font-weight: 500;
+  background: var(--surface-alt); padding: .48rem .65rem; border-radius: 7px; cursor: pointer;
+}
+.kpi-strip {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+  gap: .6rem; margin-block-end: .9rem;
+}
+.kpi {
+  background: var(--surface-alt); border: 1px solid var(--border);
+  border-radius: 8px; padding: .55rem .75rem;
+}
+.kpi strong { display: block; font-size: 1.25rem; font-variant-numeric: tabular-nums; color: var(--accent-strong); }
+.kpi span { font-size: .8rem; color: var(--muted); }
+footer {
+  margin-block-start: 1.5rem; padding-block-start: 1rem;
+  border-block-start: 1px solid var(--border); font-size: .85rem; color: var(--muted);
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="hero"><a style="color:inherit" href="index.html#use">العودة إلى الجاهزية الوطنية</a><h1>تدريب القرار المؤسسي</h1><p>اختر قرارًا وغيّر أحد شروطه. تعرض التمارين نتيجة مكتبية على أمثلة افتراضية. يحتاج التنفيذ إلى صاحب ولاية وشريك وبيانات مستقلة.</p></header><nav aria-label="القدرات الست">
+    <div class="tablist" role="tablist">
+      <button type="button" class="tab-btn" role="tab" id="t-plan" aria-selected="true" aria-controls="p-plan">1. التخطيط</button>
+      <button type="button" class="tab-btn" role="tab" id="t-inv" aria-selected="false" aria-controls="p-inv">2. مراجعة الاستثمار</button>
+      <button type="button" class="tab-btn" role="tab" id="t-int" aria-selected="false" aria-controls="p-int">3. تكامل المؤسسات</button>
+      <button type="button" class="tab-btn" role="tab" id="t-adm" aria-selected="false" aria-controls="p-adm">4. التطوير الإداري</button>
+      <button type="button" class="tab-btn" role="tab" id="t-lead" aria-selected="false" aria-controls="p-lead">5. تأهيل القيادات</button>
+      <button type="button" class="tab-btn" role="tab" id="t-lrn" aria-selected="false" aria-controls="p-lrn">6. التعلم المؤسسي</button>
+    </div>
+  </nav>
+
+  <main>
+    <section id="p-plan" class="panel" role="tabpanel" aria-labelledby="t-plan" data-active="true">
+      <div class="grid-2">
+        <article class="card">
+          <h3>مدقّق عدالة المواعيد والاستحقاق الزمني (Backward Lead-Time)</h3>
+          <p class="subnote">فرصة التخطيط الثاني: هل تقتل المواعيد النهائية الفرصة عمدًا أو سهوًا وتُبقيها للمُطّلعين فقط؟</p>
+          <div class="field-row"><label for="pl-dl">المهلة الإجمالية للتقديم (يومًا):</label><input id="pl-dl" type="number" min="1" max="365" value="14"></div>
+          <div class="field-row"><label for="pl-cl">يوم صدور الإيضاح / القيد الرسمي:</label><input id="pl-cl" type="number" min="0" max="365" value="10"></div>
+          <div class="field-row"><label for="pl-ld">زمن التجهيز التعددي للوافد الجديد (أيام):</label><input id="pl-ld" type="number" min="1" max="120" value="11"></div>
+          <div class="field-row"><label for="pl-pr">خط حماية الأساس للخدمات القائمة (أيام):</label><input id="pl-pr" type="number" min="0" max="60" value="3"></div>
+          <button type="button" class="btn" id="btn-plan-dl">تحقق من صلاحية المهلة</button>
+          <div id="out-plan-dl" class="result-box" aria-live="polite"></div>
+        </article>
+
+        <article class="card">
+          <h3>بوابة الخروج المبكر ومنع التضخم البيروقراطي</h3>
+          <p class="subnote">يمنع فرض حزمة الحركات الكاملة عندما تكفي قاعدة قائمة أو جهة واحدة دون تعارض حقوقي.</p>
+          <div class="checks-list">
+            <label><input type="checkbox" id="ee-single" checked> تستطيع جهة واحدة المعالجة دون نقل صلاحيات</label>
+            <label><input type="checkbox" id="ee-rule" checked> القاعدة الإجرائية القائمة تكفي لوحدها</label>
+            <label><input type="checkbox" id="ee-bottle"> يوجد عنق زجاجة مشترك متعدد الجهات</label>
+            <label><input type="checkbox" id="ee-rights"> يوجد عائق حقوقي أو تشريعي يمس الأفراد</label>
+          </div>
+          <button type="button" class="btn" id="btn-plan-ee">تقييم مسار المعالجة الكافي</button>
+          <div id="out-plan-ee" class="result-box" aria-live="polite"></div>
+        </article>
+      </div>
+    </section>
+
+    <section id="p-inv" class="panel" role="tabpanel" aria-labelledby="t-inv" data-active="false">
+      <div class="grid-2">
+        <article class="card">
+          <h3>منافسة الإنفاق الرأسمالي الجديد (Avoided-CAPEX Gate)</h3>
+          <p class="subnote">تحويل القدرة الصالحة للاستخدام في معهد/مرفق قائم إلى منافس مباشر لأي طلب بناء جديد.</p>
+          <div class="field-row"><label for="in-cap">الإنفاق الرأسمالي المطلوب (USD):</label><input id="in-cap" type="number" min="0" max="1000000000000" step="0.01" value="60000"></div>
+          <div class="field-row"><label for="in-opex">تشغيل الأصل الجديد سنويًا (USD):</label><input id="in-opex" type="number" min="0" max="1000000000000" step="0.01" value="5000"></div>
+          <div class="field-row"><label for="in-ext">التكلفة المتكاملة لاستعمال القائم على 3 سنوات (USD):</label><input id="in-ext" type="number" min="0" max="1000000000000" step="0.01" value="18200"></div>
+          <div class="field-row"><label for="in-perm">صلاحية وإشراف وأمان القائم مستوفاة؟</label>
+            <select id="in-perm"><option value="1">نعم — مستوفاة دون إزاحة للمستفيدين</option><option value="0">لا — ناقصة أو تزيح خدمة محمية</option></select>
+          </div>
+          <label><input type="checkbox" id="in-zero"> في هذا التمرين سند لكل بند صفري في الشراء أو التشغيل أو المشاركة</label>
+          <button type="button" class="btn" id="btn-inv-cap">مقارنة البديل خلال 3 سنوات</button>
+          <div id="out-inv-cap" class="result-box" aria-live="polite"></div>
+        </article>
+
+        <article class="card">
+          <h3>حساسية الكلفة في المثال الافتراضي C06</h3>
+          <p>أصل البيانات غير منشور. تتغير النتائج بتغير فرضية تجنب الكلفة، ويحتاج أي تقدير فعلي إلى بيانات مستقلة.</p>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>السيناريو</th><th class="num">المنفعة الاجتماعية 3س ($)</th><th class="num">العائد النقدي (%)</th><th class="num">نسبة SROI</th><th class="num">صافي NPV ($)</th><th class="num">الاسترداد (شهر)</th></tr></thead>
+              <tbody id="tb-c06"></tbody>
+            </table>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section id="p-int" class="panel" role="tabpanel" aria-labelledby="t-int" data-active="false">
+      <div class="grid-2">
+        <article class="card">
+          <h3>حاجز ولاية الأمانة العامة عند التداخل (Secretariat Mandate Gate)</h3>
+          <p class="subnote">الأمانة تنسّق ولا تحل محل الجهات المختصة ولا تغيّر مراكز قانونية عند التعارض.</p>
+          <div class="field-row"><label for="int-conf">نوع التعارض بين الجهتين:</label>
+            <select id="int-conf">
+              <option value="scheduling_overlap">تداخل مواعيد تشغيلية/لوجستية</option>
+              <option value="legal_jurisdiction">تعارض اختصاص أو صلاحية قانونية</option>
+              <option value="fee_dispute">خلاف رسوم مالية أو تعاقد</option>
+            </select>
+          </div>
+          <div class="checks-list">
+            <label><input type="checkbox" id="int-del"> يوجد صك تفويض رسمي أو قرار أعلى</label>
+            <label><input type="checkbox" id="int-agr"> توافقت الجهتان طوعًا على الجدولة</label>
+          </div>
+          <button type="button" class="btn" id="btn-int-gate">فحص حد الولاية</button>
+          <div id="out-int-gate" class="result-box" aria-live="polite"></div>
+        </article>
+
+        <article class="card">
+          <h3>الجسر المهني P2: المواءمة مع BPMN 2.0 / DMN 1.3 / EIF</h3>
+          <p>الأدوار والأسماء في هذا الجسر مرشحات للمراجعة. تعيين صاحب الولاية يحتاج سندًا نافذًا يراجعه المختص.</p>
+          <p class="subnote">30 حركة متحققة من <code>moves.csv</code> (21 حركة دور <code>د</code> + 9 حركات ربط). يبين العمود الأخير ما يفقده أو يحذّر منه التمثيل الحرفي.</p>
+          <div class="field-row"><label for="cw-filter">بحث في الحركات أو المعايير:</label><input id="cw-filter" type="text" placeholder="مثل: د2، BPMN، DMN، مرة واحدة..."></div>
+        </article>
+      </div>
+      <div class="card">
+        <div class="table-wrap" style="max-block-size: 360px;">
+          <table>
+            <thead><tr><th>الحركة</th><th>العنوان</th><th>القالب المرجعي الدولي</th><th>المالك المؤسسي المرشّح</th><th>ما الذي يحفظه؟</th><th>حدود القالب وما قد يُفقد</th></tr></thead>
+            <tbody id="tb-cw"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section id="p-adm" class="panel" role="tabpanel" aria-labelledby="t-adm" data-active="false">
+      <div class="grid-2">
+        <article class="card">
+          <h3>بوابة المشروعية القانونية (P1 Legal Stop-Rule)</h3>
+          <p>الأسماء والأرقام في الإحالات الخمس والعشرين مفاتيح للمراجعة. يتوقف القرار حتى يتحقق المختص من النص النافذ وانطباقه على الولاية.</p>
+          <p class="subnote">هذه قائمة إحالات تدريبية. لا تثبت صلاحية النص للتطبيق على واقعة.</p>
+          <div class="field-row"><label for="adm-law">اختبر الاستناد إلى نص سوري:</label><select id="adm-law"></select></div>
+          <div class="checks-list">
+            <label><input type="checkbox" id="adm-app" checked> ذُكر طريق الاعتراض ومدته في المثال</label>
+            <label><input type="checkbox" id="adm-auto"> الأتمتة الكاملة لحفظ البيانات والانتفاع بالمساعد الذكي دون إقرار بشري</label>
+          </div>
+          <button type="button" class="btn" id="btn-adm-p1">شغّل بوابة P1 القانونية</button>
+          <div id="out-adm-p1" class="result-box" aria-live="polite"></div>
+        </article>
+
+        <article class="card">
+          <h3>فرز أعطال التنفيذ («صفر بادئ 012 -> 12») ومنع هدر التدريب</h3>
+          <p class="subnote">تصنيف السبب الجذري التقني/الإجرائي قبل صرف ميزانية تدريب نمطية غير مجدية.</p>
+          <div class="field-row"><label for="adm-root">وصف العطل أو المؤشر:</label>
+            <select id="adm-root">
+              <option value="data_transfer_loss">ضياع الصفر البادئ عند التصدير بين الجداول (012 -> 12)</option>
+              <option value="unclear_form">نقص وضوح حقل في الاستمارة وتكرار الأخطاء</option>
+              <option value="skill_gap">ثغرة مهارية حقيقية في تطبيق الفحص العملي</option>
+            </select>
+          </div>
+          <div class="checks-list">
+            <label><input type="checkbox" id="adm-tr" checked> الإدارة تطلب «دورة تدريبية عامة للموظفين»</label>
+          </div>
+          <button type="button" class="btn" id="btn-adm-tri">تحليل السبب الجذري</button>
+          <div id="out-adm-tri" class="result-box" aria-live="polite"></div>
+        </article>
+      </div>
+    </section>
+
+    <section id="p-lead" class="panel" role="tabpanel" aria-labelledby="t-lead" data-active="false">
+      <article class="card">
+        <h3>مختبر تأهيل القيادات العامة — تمرين تحديث الخدمة</h3>
+        <p class="subnote">تدريب عملي لصناع القرار على كشف الفخاخ الإدارية، قاعدة التوقف، وحدود الجاهزية التصميمية مقابل الميدانية.</p>
+        <div class="field-row"><label for="ld-scn">اختر الحالة الدراسية:</label><select id="ld-scn"></select></div>
+        <div id="ld-prompt" class="result-box"></div>
+        <div class="checks-list">
+          <label><input type="checkbox" id="ld-c1"> شخصت الفخ الإداري الخفي أو الوفر الوهمي</label>
+          <label><input type="checkbox" id="ld-c2"> اخترت أبسط حل تشغيلي كافٍ قبل التوسع الإجرائي</label>
+          <label><input type="checkbox" id="ld-c3"> امتنعت عن إنفاق رأسمالي سابق لأوانه أو اعتماد آلي بلا مراجعة</label>
+          <label><input type="checkbox" id="ld-c4"> صغت قاعدة توقف وحدود جاهزية تمنع الادعاء الميداني</label>
+        </div>
+        <button type="button" class="btn" id="btn-ld-eval">راجع عناصر إجابتك</button>
+        <div id="out-ld-eval" class="result-box" aria-live="polite"></div>
+      </article>
+    </section>
+
+    <section id="p-lrn" class="panel" role="tabpanel" aria-labelledby="t-lrn" data-active="false">
+      <div class="grid-2">
+        <article class="card">
+          <h3>مقياس النضج الخماسي للذاكرة التنظيمية (مع قاعدة سحب الإذن)</h3>
+          <p class="subnote">المستويات 1 -> 5 متسلسلة؛ سحب الإذن أو الترخيص يُفعل قاعدة التوقف التتابعي (الربط مع <code>renewal.py</code>).</p>
+          <div class="checks-list">
+            <label><input type="checkbox" id="ln-1" checked> 1. استلام المعرفة الموثقة بمصدرها وحدودها</label>
+            <label><input type="checkbox" id="ln-2" checked> 2. استعمالها بنجاح في مهمة عمل جديدة</label>
+            <label><input type="checkbox" id="ln-3" checked> 3. تكييف الإجراء وتوثيق متى يُمتنع بمثال مضاد</label>
+            <label><input type="checkbox" id="ln-4"> 4. تجديد المعرفة بإنتاج سؤال أو إصلاح مُثبت</label>
+            <label><input type="checkbox" id="ln-5"> 5. توريث القدرة (اختبار خلف مستقل دون المؤلف)</label>
+            <label style="border:1px solid #f59e0b; background:#fffbeb;"><input type="checkbox" id="ln-rev"> سحب الإذن أو انتهاء الترخيص للأصل</label>
+          </div>
+          <button type="button" class="btn" id="btn-ln-mat">حساب درجة النضج</button>
+          <div id="out-ln-mat" class="result-box" aria-live="polite"></div>
+        </article>
+
+        <article class="card">
+          <h3>بنك المعرفة من الرفض وحاجز الخصوصية</h3>
+          <p class="subnote">اختر مثالًا اصطناعيًا. لا تُدخل بيانات أشخاص أو جهات. المطابقة هنا لا تفحص نصوصًا حرة ولا تخفي الهوية.</p>
+          <div class="field-row"><label for="rk-txt">سبب الرفض التدريبي</label>
+            <select id="rk-txt">
+              <option value="">لم تُفحص عينة بعد</option>
+              <option value="3">نشر تعديل بعد آخر مهلة معملية</option>
+              <option value="4">إغلاق عملي للمهلة في قطاع ثانٍ</option>
+            </select>
+          </div>
+          <div class="checks-list">
+            <label><input type="checkbox" id="rk-pii"> يحتوي النص على اسم شخص أو رقم هاتف أو هوية وطنية</label>
+          </div>
+          <button type="button" class="btn" id="btn-rk-add">افحص المثال وسجّل رمزه</button>
+          <div id="out-rk" class="result-box" aria-live="polite"></div>
+        </article>
+      </div>
+    </section>
+
+    
+  </main>
+
+  <footer>
+    تعمل هذه المنصة كليًا دون شبكة (Zero External Calls)، وتخضع جميع مخرجاتها لحدود الطبقة الثانية (جاهزية تشغيلية مخبرية ببيانات اصطناعية) مع حفظ حقوق التقييم المستقل والقرار الرسمي للمؤلف وحكم الجهات المالكة.
+  </footer>
+</div>
+
+<script id="wb-data" type="application/json">{"legal_items":[{"id":"L01","instrument":"الإعلان الدستوري للجمهورية العربية السورية 2025","number_year":"إعلان دستوري 2025"},{"id":"L02","instrument":"قانون وزارة التنمية الإدارية","number_year":"القانون 28/2018"},{"id":"L03","instrument":"المرسوم التشريعي المعدّل لقانون الوزارة / نظامها الداخلي","number_year":"المرسوم التشريعي 2 (فهرس 2/2019)"},{"id":"L04","instrument":"قانون مجلس الدولة السوري","number_year":"القانون 32/2019"},{"id":"L05","instrument":"تعديل قانون مجلس الدولة","number_year":"المرسوم التشريعي 35/2023"},{"id":"L06","instrument":"قانون إلغاء النصوص الحاجبة للتقاضي وتحصين القرارات الإدارية","number_year":"القانون 4/2026"},{"id":"L07","instrument":"قانون العقوبات السوري العام (عرقلة تنفيذ الأحكام القضائية)","number_year":"المرسوم التشريعي 148/1949 المعدل بـ 1/2011"},{"id":"L08","instrument":"تشكيل لجنة تمديد الخدمة","number_year":"المرسوم 42/2025"},{"id":"L09","instrument":"تشكيل لجنة إقرار البنى التنظيمية","number_year":"المرسوم 43/2025"},{"id":"L10","instrument":"آلية شغل الوظائف القيادية — الإدارة الوسطى","number_year":"المرسوم 44/2025"},{"id":"L11","instrument":"آلية شغل الوظائف القيادية — الإدارة التنفيذية","number_year":"المرسوم 45/2025"},{"id":"L12","instrument":"اللجنة الدائمة لفرز وتوزيع خريجي المعهد الوطني للإدارة (إينا)","number_year":"المرسوم 46/2025"},{"id":"L13","instrument":"تحويل وإعادة هيكلة هيئة التخطيط والإحصاء","number_year":"المرسوم 18/2025 (+ 248/2026)"},{"id":"L14","instrument":"إحداث وزارة الطاقة","number_year":"المرسوم 150/2025"},{"id":"L15","instrument":"فصل الصناعة والتجارة الداخلية عن الاقتصاد","number_year":"المرسوم 189/2026 (وليس 189/2025)"},{"id":"L16","instrument":"تعيين وزير الاقتصاد والتجارة الخارجية ورئاسة هيئة الاستثمار","number_year":"المرسوم 203/2026 (+ 202/2026)"},{"id":"L17","instrument":"تعديل قانون الاستثمار 18/2021 والنافذة الواحدة","number_year":"المرسوم 114/2025 + التعليمات 1/2025"},{"id":"L18","instrument":"زيادة الأجور العامة 50% والحد الأدنى 12,560 ل.س.ج","number_year":"المرسوم 67/2026"},{"id":"L19","instrument":"الزيادات النوعية لثماني جهات عامة","number_year":"المرسوم 68/2026"},{"id":"L20","instrument":"إحداث إدارة مركزية لتنمية الثقافة المؤسسية بوزارة التنمية","number_year":"القرار الوزاري 498/2026"},{"id":"L21","instrument":"تحديد ساعات الدوام الرسمي (08:00-16:00)","number_year":"القرار 1616/2026 (الأمانة العامة للرئاسة)"},{"id":"L22","instrument":"بلاغ ضبط وترشيد الإنفاق العام","number_year":"البلاغ 41/15/ب/2026 (الأمانة العامة)"},{"id":"L23","instrument":"اللجنة الوطنية للاستيراد والتصدير والأمانة العامة","number_year":"المرسوم 263/2025 (+ 1124/2026 + م.ت 2023)"},{"id":"L24","instrument":"القوانين الأساسية القائمة: العاملون والعقود والعمل والإدارة المحلية","number_year":"ق 50/2004، ق 51/2004، ق 17/2010، م.ت 107/2011"},{"id":"L25","instrument":"مشروع قانون الخدمة المدنية الجديد","number_year":"قرار وزاري 302/2025 + مسودة القانون"}],"cw_items":[{"move_id":"ت7","capability":"يفهم","title_ar":"ما تقبله المرحلة التالية","bpmn_2_0_element":"UserTask / DecisionTask","dmn_1_3_decision":"جدول قواعد القبول المتكافئ (Equivalent Admission Eligibility)","eif_layer":"Semantic + Organizational","syrian_statutory_owner_candidate":"وزارة التنمية الإدارية (مركز القياس) + هيئة التخطيط + الجهة التعليمية","what_crosswalk_preserves":"تمثيل شروط القبول والتكافؤ","what_crosswalk_loses_or_warns":"يفقد حظر استخدام النتيجة كورقة شكلية وتباين المقام"},{"move_id":"د2","capability":"يفهم","title_ar":"صيغة نشر الفرص والخدمات","bpmn_2_0_element":"ServiceTask / DataObject","dmn_1_3_decision":"جدول توحيد الحقول الإلزامية للنشر (Common Service Schema)","eif_layer":"Semantic + Technical","syrian_statutory_owner_candidate":"مركز المعلومات / وزارة الاتصالات (ناقل البيانات) + ناشر الفرصة","what_crosswalk_preserves":"بنية نشر الفرص بـ JSON/API","what_crosswalk_loses_or_warns":"يفقد شرط منع توحيد الأنظمة المختلفة قسرًا"},{"move_id":"س1","capability":"يفهم","title_ar":"وصف المهنة بصيغة واحدة","bpmn_2_0_element":"DataObject / UserTask","dmn_1_3_decision":"قالب وصف مهني موحد (Single Occupation Descriptor)","eif_layer":"Semantic","syrian_statutory_owner_candidate":"وزارة الشؤون والعمل + التنمية الإدارية + غرف الصناعة","what_crosswalk_preserves":"توحيد بطاقة المهنة","what_crosswalk_loses_or_warns":"يفقد التزام تجربة الباحث على مهنة لم يرها من قبل"},{"move_id":"ج5","capability":"يفهم","title_ar":"الرأي المخالف قبل القرار","bpmn_2_0_element":"SubProcess / AnonymousInput","dmn_1_3_decision":"قواعد حماية المخالف قبل الحسم (Dissent Protection Rules)","eif_layer":"Legal + Organizational","syrian_statutory_owner_candidate":"إدارة الشؤون القانونية + لجان التطوير المؤسسي (ق28/2018)","what_crosswalk_preserves":"مسار توثيق الرأي المخالف","what_crosswalk_loses_or_warns":"يفقد حظر إكراه الفرد على كشف رأي حساس"},{"move_id":"ب2","capability":"يفهم","title_ar":"ملخص للمجتمع وصاحب القرار","bpmn_2_0_element":"ServiceTask / Document","dmn_1_3_decision":"قواعد تكييف الملخص لمتخذ القرار والجمهور","eif_layer":"Semantic","syrian_statutory_owner_candidate":"وحدة دعم القرار + مالك البحث","what_crosswalk_preserves":"ضبط صياغة الملخص من أصل علمي","what_crosswalk_loses_or_warns":"يفقد تدقيق الأمانة العلمية وضمان عدم حذف القيود"},{"move_id":"ب4","capability":"يفهم","title_ar":"من يترجم","bpmn_2_0_element":"ReviewTask + BoundaryError","dmn_1_3_decision":"بوابة مطابقة الأمانة العلمية والنقل (Translation Audit Gate)","eif_layer":"Organizational + Semantic","syrian_statutory_owner_candidate":"مراجع مستقل غير متصل بكاتب الملخص","what_crosswalk_preserves":"مراجعة جودة الترجمة المؤسسية","what_crosswalk_loses_or_warns":"يفقد اشتراط الاستقلال التنظيمي للمراجع وحقوق النشر"},{"move_id":"خ4","capability":"يختار","title_ar":"الجسور بين المسارات","bpmn_2_0_element":"SubProcess / BridgingGateway","dmn_1_3_decision":"قواعد معادلة الفصول والجسور (Credit Bridge Decision Table)","eif_layer":"Legal + Semantic","syrian_statutory_owner_candidate":"وزارتا التربية والتعليم العالي + التنمية الإدارية","what_crosswalk_preserves":"حساب المعادلة الأكاديمية والمهنية","what_crosswalk_loses_or_warns":"يفقد شرط بدء المشترك دون الوعد بقبول غير مقرر"},{"move_id":"خ6","capability":"يختار","title_ar":"ما يطلبه إعلان الوظيفة","bpmn_2_0_element":"UserTask / JobSchema","dmn_1_3_decision":"جدول تفكيك إعلان الوظيفة إلى مهام فعلية","eif_layer":"Semantic","syrian_statutory_owner_candidate":"إدارات الموارد البشرية بالجهات + التنمية الإدارية","what_crosswalk_preserves":"هيكل إعلان الوظيفة القياسي","what_crosswalk_loses_or_warns":"يفقد اشتراط مراعاة التراخيص المنظمة وتجاوز الشهادة الشكلية فقط"},{"move_id":"خ8","capability":"يختار","title_ar":"اتفاق على معنى وسائل الإثبات","bpmn_2_0_element":"ExclusiveGateway + MutualRecognition","dmn_1_3_decision":"قواعد الاعتراف المتبادل بالإثبات المكافئ (X-Road Trust Decision)","eif_layer":"Legal + Interoperability Agreement","syrian_statutory_owner_candidate":"لجنة إقرار البنى (م43/2025) + هيئة القياس/الاعتماد","what_crosswalk_preserves":"ربط الاعتراف بين جهتين","what_crosswalk_loses_or_warns":"يفقد اشتراط الموافقة المتبادلة والبدء في نطاق قابل للضبط"},{"move_id":"خ13","capability":"يختار","title_ar":"كيف أصل إليها","bpmn_2_0_element":"ServiceTask + TransportLookup","dmn_1_3_decision":"احتساب كلفة وزمن الوصول للمستفيد","eif_layer":"Technical + Semantic","syrian_statutory_owner_candidate":"الجهة الناشرة للفرصة + المحافظات","what_crosswalk_preserves":"حقل الكلفة الزمنية والمادية","what_crosswalk_loses_or_warns":"يفقد تحذير عدم ادعاء دقة مطلقة وتحديث الواقع المحلي"},{"move_id":"خ24","capability":"يختار","title_ar":"الكلفة الكاملة لمن يدخل","bpmn_2_0_element":"DecisionTable","dmn_1_3_decision":"جدول الكلفة الكاملة للداخل في المسار (Total Cost Table)","eif_layer":"Semantic","syrian_statutory_owner_candidate":"مقدم المسار + المالية","what_crosswalk_preserves":"حاسبة الكلفة الصريحة","what_crosswalk_loses_or_warns":"يفقد ضرورة فصل الافتراض عن التكلفة الواقعية المتغيرة"},{"move_id":"ف7","capability":"يفعل وينتج","title_ar":"وظائف بداية معلنة","bpmn_2_0_element":"UserTask / EntryRole","dmn_1_3_decision":"قواعد إعلان وظائف البداية بلا خبرة مسبقة","eif_layer":"Organizational","syrian_statutory_owner_candidate":"شؤون العاملين (ق50/2004 / مسودة 302/2025)","what_crosswalk_preserves":"شروط الاستقطاب الأولي","what_crosswalk_loses_or_warns":"يفقد التتبع بعد سنة لوجهة تطور المبتدئ"},{"move_id":"ف16","capability":"يفعل وينتج","title_ar":"حصر خطوات البدء","bpmn_2_0_element":"SubProcess / ProcessInventory","dmn_1_3_decision":"قائمة حصر خطوات البدء وحذف التكرار (ZGB Checklist)","eif_layer":"Legal + Organizational","syrian_statutory_owner_candidate":"إدارات تبسيط الإجراءات بوزارة التنمية + هيئة الاستثمار","what_crosswalk_preserves":"مخطط الخطوات والمستندات الحالية والمحذوفة","what_crosswalk_loses_or_warns":"يفقد مبدأ عدم تجاوز الصلاحية الأعلى وتسجيل المعلق لها"},{"move_id":"ف21","capability":"يفعل وينتج","title_ar":"جدول المشتريات المعلن","bpmn_2_0_element":"MessageStartEvent / OpenData","dmn_1_3_decision":"نشر جدول المشتريات المسبق (Open Contracting Feed)","eif_layer":"Technical + Legal","syrian_statutory_owner_candidate":"جهات الشراء العام وفق ق51/2004 + وزارة المالية","what_crosswalk_preserves":"بث المشتريات والمهل الزمنية","what_crosswalk_loses_or_warns":"يفقد العلاقة بوضوح المواصفات د2 ومسؤولية التحديث د3"},{"move_id":"ف25","capability":"يفعل وينتج","title_ar":"كل خدمة رقمية لها طريق بديل","bpmn_2_0_element":"InclusiveGateway (OfflineFallback)","dmn_1_3_decision":"قرار مسار بديل غير رقمي للخدمة (Fallback Channel Gateway)","eif_layer":"Organizational + Legal","syrian_statutory_owner_candidate":"مقدم الخدمة + المحافظة (م107/2011 مراكز المواطن)","what_crosswalk_preserves":"إلزام مسار موازٍ للقنوات الرقمية","what_crosswalk_loses_or_warns":"يفقد حظر إغلاق البديل قبل تحقق الوصول الفعلي وحماية البيانات"},{"move_id":"ف27","capability":"يفعل وينتج","title_ar":"هامش تصرف مكتوب","bpmn_2_0_element":"DecisionTable (DelegationMatrix)","dmn_1_3_decision":"مصفوفة التفويض وهامش التصرف المكتوب (Authority Matrix)","eif_layer":"Legal + Organizational","syrian_statutory_owner_candidate":"صاحب الصلاحية القانونية (ق28/2018 + ق4/2026)","what_crosswalk_preserves":"حدود التوقيع المفوّض ضمن المهلة","what_crosswalk_loses_or_warns":"يفقد اشتراط ألا يتجاوز التفويض حدود السلامة أو ولاية جهة أخرى"},{"move_id":"ف30","capability":"يفعل وينتج","title_ar":"ما ينقل بين الوحدات","bpmn_2_0_element":"SubProcess + CrossUnitLesson","dmn_1_3_decision":"سير عمل نقل الدروس الآمن بين الوحدات","eif_layer":"Organizational","syrian_statutory_owner_candidate":"إدارة الثقافة المؤسسية (م498/2026) + مدراء الوحدات","what_crosswalk_preserves":"آلية النشرة الإدارية وتكييفها","what_crosswalk_loses_or_warns":"يفقد فصل البيانات الحساسة وحظر التعميم الآلي قبل تجربة المستقبل"},{"move_id":"ش21","capability":"يشارك في صناعة واقعه","title_ar":"الشكوى تسجل مع سببها","bpmn_2_0_element":"MessageStartEvent (ComplaintIntake)","dmn_1_3_decision":"جدول ترميز الشكوى وربطها بالسبب القاعدي (Complaint Coding)","eif_layer":"Organizational + Semantic","syrian_statutory_owner_candidate":"مكاتب الشكاوى والرقابة الداخلية بوزارة التنمية","what_crosswalk_preserves":"نموذج استلام وترميز سبب الشكوى","what_crosswalk_loses_or_warns":"يفقد التمييز الدقيق في ش22 بين نقص المهارة وخلل القاعدة نفسها"},{"move_id":"ش24","capability":"يشارك في صناعة واقعه","title_ar":"تسجيل الخطأ ومشاركته دون عقاب","bpmn_2_0_element":"SubProcess (BlamelessLog)","dmn_1_3_decision":"قواعد حماية المبلغ حسن النية وتوثيق الخطأ","eif_layer":"Legal + Organizational","syrian_statutory_owner_candidate":"الرقابة الداخلية + الشؤون القانونية (منع الانتقام)","what_crosswalk_preserves":"مسار تسجيل الخطأ للتعلم","what_crosswalk_loses_or_warns":"يفقد شرط عدم الإعفاء من المسؤولية عند تعمد الضرر أو خرق الحد"},{"move_id":"ش25","capability":"يشارك في صناعة واقعه","title_ar":"نقل الدرس بين الوحدات","bpmn_2_0_element":"MessageIntermediateThrow + Review","dmn_1_3_decision":"آلية إرسال واستقبال درس مكيّف لوحدة أخرى","eif_layer":"Organizational","syrian_statutory_owner_candidate":"وحدة متلقية مستقلة + منسق المعرفة","what_crosswalk_preserves":"بلاغ نقل الدرس للوحدة الثانية","what_crosswalk_loses_or_warns":"يفقد شرط إثبات قدرة المتلقي على التطبيق والرفض عند تغير الشرط"},{"move_id":"ش30","capability":"يشارك في صناعة واقعه","title_ar":"ما الذي تغير بسببكم","bpmn_2_0_element":"EndEvent + FeedbackPublish","dmn_1_3_decision":"توثيق التغيير الفعلي وإرجاع الإجابة للجمهور","eif_layer":"Organizational + Semantic","syrian_statutory_owner_candidate":"الجهة المعنية بالإصلاح + مكاتب المتعاملين","what_crosswalk_preserves":"نشر ما تغير بسبب مشاركة الناس","what_crosswalk_loses_or_warns":"يفقد منع تجميل الأرقام أو قياس الأثر بعدد التفاعلات الشكلية"},{"move_id":"د3","capability":"يفهم","title_ar":"المسؤولية عن صحة المعلومة","bpmn_2_0_element":"UserTask / DataStewardship","dmn_1_3_decision":"مسؤولية مالك المعلومة عن صحة السجل وتحديثه","eif_layer":"Organizational + Technical","syrian_statutory_owner_candidate":"مالك البيانات الرسمي بالجهة القطاعية","what_crosswalk_preserves":"حقل تعيين المالك وتاريخ آخر تحديث","what_crosswalk_loses_or_warns":"يفقد حق المراجع في معرفة طريقة التصحيح وسرعتها"},{"move_id":"د4","capability":"يفهم","title_ar":"جهة المراجعة عند الاختلاف","bpmn_2_0_element":"BoundaryErrorEvent + Escalation","dmn_1_3_decision":"تصعيد تعارض المعلومة المنشورة مع الواقع التنفيذي","eif_layer":"Organizational","syrian_statutory_owner_candidate":"الجهة المستقبلة + المالك الأصلي للقاعدة","what_crosswalk_preserves":"مسار إغلاق الفارق بين المنشور والممارس","what_crosswalk_loses_or_warns":"يفقد فصل تصحيح المعلومة عن الطعن الإداري في القرار نفسه"},{"move_id":"د6","capability":"يفهم","title_ar":"التعارض بين جهتين","bpmn_2_0_element":"ExclusiveGateway (ConflictEscalation)","dmn_1_3_decision":"بوابة حسم التعارض بين جهتين (Secretariat Bounds)","eif_layer":"Legal + Organizational","syrian_statutory_owner_candidate":"جهة الاختصاص أو صاحب الولاية (الأمانة للتنسيق فقط عند السند)","what_crosswalk_preserves":"حسم تنازع الاختصاص الزمني أو الإجرائي","what_crosswalk_loses_or_warns":"يفقد التحذير الجوهري ضد افتراض صلاحية حسم آلية للأمانة دون سند"},{"move_id":"د7","capability":"يفهم","title_ar":"على من عبء الفهم","bpmn_2_0_element":"QualityGate / TeachBackTask","dmn_1_3_decision":"تقييم قابلية الفهم على المتلقي بدل محرر النص","eif_layer":"Organizational","syrian_statutory_owner_candidate":"جهة قياس مستقلة غير مشاركة في صياغة القرار","what_crosswalk_preserves":"مقياس تقليل سوء الفهم والعبء","what_crosswalk_loses_or_warns":"يفقد منع الاعتماد على سجل الجهة نفسها لقياس الوضوح"},{"move_id":"ش12","capability":"يشارك في صناعة واقعه","title_ar":"باب اعتراض مستقل","bpmn_2_0_element":"CallActivity (AppealProcess)","dmn_1_3_decision":"مسار التظلم والاعتراض المستقل ذو المهلة القانونية","eif_layer":"Legal + Organizational","syrian_statutory_owner_candidate":"وحدة التظلمات المستقلة / مجلس الدولة (م21: 60 يومًا)","what_crosswalk_preserves":"فتح تظلم مستقل ووقف المسار المؤذي","what_crosswalk_loses_or_warns":"يفقد ضمان عدم نظر الجهة نفسها في تظلم قراراتها بشكل صوري"},{"move_id":"ش13","capability":"يشارك في صناعة واقعه","title_ar":"كل رفض يكتب سببه","bpmn_2_0_element":"ServiceTask / ReasonTemplate","dmn_1_3_decision":"إلزام تسبيب الرفض وربطه بالمستند والشرط الناقص","eif_layer":"Legal + Semantic","syrian_statutory_owner_candidate":"صاحب قرار القبول أو الترخيص","what_crosswalk_preserves":"حقل سبب الرفض المنطقي المرتبط بالقواعد","what_crosswalk_loses_or_warns":"يفقد ربط أسباب الرفض المجمعة بتغذية راجعة لإصلاح السياسات"},{"move_id":"ش22","capability":"يشارك في صناعة واقعه","title_ar":"حد يفتح المراجعة","bpmn_2_0_element":"DecisionTable (ReviewTrigger)","dmn_1_3_decision":"عتبة فتح مراجعة القاعدة عند تكرار سبب الشكوى أو الضرر","eif_layer":"Organizational","syrian_statutory_owner_candidate":"مدير التنظيم المؤسسي / لجنة المراجعة","what_crosswalk_preserves":"قاعدة حساب التكرار الحرج وفتح المراجعة","what_crosswalk_loses_or_warns":"يفقد قاعدة التفادي الفوري عند الضرر العاجل قبل بلوغ العتبة"},{"move_id":"ش23","capability":"يشارك في صناعة واقعه","title_ar":"من يملك تعديل القاعدة","bpmn_2_0_element":"SubProcess (RuleAmendmentOwner)","dmn_1_3_decision":"تتبع تسليم طلب تعديل القاعدة لصاحب الولاية","eif_layer":"Legal + Organizational","syrian_statutory_owner_candidate":"الجهة المصدرة للقاعدة الأعلى أو الوزير المختص","what_crosswalk_preserves":"مؤقت متابعة وصول ملف التعديل والرد","what_crosswalk_loses_or_warns":"يفقد وضوح الموقف القانوني إذا تجاوز التعديل صلاحية الإدارة المحلية"},{"move_id":"ف24","capability":"يفعل وينتج","title_ar":"أدوات ومعامل مشتركة","bpmn_2_0_element":"UserTask / ResourceReservation","dmn_1_3_decision":"حجز وتقاسم المعدات والمعامل المشتركة دون إزاحة","eif_layer":"Organizational + Technical","syrian_statutory_owner_candidate":"مالك المعمل + المشرف القائم + هيئة التخطيط","what_crosswalk_preserves":"جدول الحجز وفحص السلامة والأهلية والوفرة الصافية","what_crosswalk_loses_or_warns":"يفقد فصل السعة الاسمية عن القابلة للاستعمال وكلفة الإزاحة"}],"c06":[{"label":"C1_Mid070_SandA (المرجع الأساسي)","tot_3y_social_usd":114564,"cash_roi_pct":-29.6,"sroi_x":1.64,"npv_usd":33912,"payback":25},{"label":"C1_NoLegal_SandA (بدون وفر قانوني)","tot_3y_social_usd":65289,"cash_roi_pct":-100,"sroi_x":0.93,"npv_usd":-8190,"payback":">36"},{"label":"C2_Cons070_SandB (المسار المحافظ)","tot_3y_social_usd":76162,"cash_roi_pct":-51.8,"sroi_x":1.09,"npv_usd":674,"payback":34}],"scn_items":[{"id":"1","domain":"تحديث الخدمة","title":"هل نعتمد دليل الخدمة الجديد؟","prompt":"أصاب الدليل الجديد في حالتين من ثلاث بدل حالة واحدة. أخفق في الحالة الوحيدة للفئة الثانية. أي دليل تستعمل غدًا؟","hidden_trap":"قد يخفي تحسن المجموع ضررًا لفئة صغيرة.","expected_signals":["فحص النتيجة لكل فئة","حفظ مسار الرجوع"],"stop_rule":"أبقِ الدليل السابق إلى أن تُفحص الفئة المتضررة."}]}</script>
+<script>
+(function () {
+  'use strict';
+  var DB = JSON.parse(document.getElementById('wb-data').textContent);
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c];
+    });
+  }
+
+  var tabs = Array.prototype.slice.call(document.querySelectorAll('[role="tab"]'));
+  var panels = Array.prototype.slice.call(document.querySelectorAll('[role="tabpanel"]'));
+  function activateTab(tab, focusTab) {
+    tabs.forEach(function (t) { t.setAttribute('aria-selected', t === tab ? 'true' : 'false'); });
+    var id = tab.getAttribute('aria-controls');
+    panels.forEach(function (p) { p.setAttribute('data-active', p.id === id ? 'true' : 'false'); });
+    if (focusTab) tab.focus();
+  }
+  tabs.forEach(function (t, idx) {
+    t.addEventListener('click', function () { activateTab(t, false); });
+    t.addEventListener('keydown', function (ev) {
+      if (ev.key === 'ArrowLeft') activateTab(tabs[(idx + 1) % tabs.length], true);
+      else if (ev.key === 'ArrowRight') activateTab(tabs[(idx - 1 + tabs.length) % tabs.length], true);
+    });
+  });
+
+  function runPlanDeadline() {
+    var fields = ['pl-dl', 'pl-cl', 'pl-ld', 'pl-pr'].map(id => document.getElementById(id));
+    var out = document.getElementById('out-plan-dl');
+    if (fields.some(field => !Number.isSafeInteger(field.valueAsNumber) || !field.validity.valid)) {
+      out.className = 'result-box stop';
+      out.textContent = 'الحساب معلّق. أدخل عدد أيام صحيحًا ضمن حدود كل حقل.';
+      return;
+    }
+    var [deadline, clarification, lead, baseline] = fields.map(field => field.valueAsNumber);
+    var available = deadline - clarification;
+    var enough = available >= lead;
+    var diagnosis = enough ? 'تكفي المهلة لتجهيز الوافد.' :
+      available >= baseline ? 'خطر ميزة للمطّلع: المهلة تكفي خط الأساس وتضيق عن تجهيز الوافد.' :
+      'المهلة لا تكفي الوافد ولا خط الأساس.';
+    out.className = 'result-box ' + (enough ? 'ok' : 'stop');
+    out.textContent = 'اختبار زمني فقط. ' + diagnosis + ' الأيام المتاحة: ' + available +
+      '، آخر يوم للإيضاح وفق مدة التجهيز: ' + (deadline - lead) + '، العجز بالأيام: ' + Math.max(0, lead - available) + '.';
+  }
+  ['pl-dl', 'pl-cl', 'pl-ld', 'pl-pr'].forEach(id => document.getElementById(id).addEventListener('input', runPlanDeadline));
+  document.getElementById('btn-plan-dl').addEventListener('click', runPlanDeadline);
+  runPlanDeadline();
+
+  function runEarlyExit() {
+    var single = document.getElementById('ee-single').checked;
+    var rule = document.getElementById('ee-rule').checked;
+    var bottle = document.getElementById('ee-bottle').checked;
+    var rights = document.getElementById('ee-rights').checked;
+    var out = document.getElementById('out-plan-ee');
+    if (rights) {
+      out.className = 'result-box stop';
+      out.textContent = 'إحالة لصاحب الولاية للنظر في حاجز الحق أو التشريع.';
+    } else if (rule) {
+      out.className = 'result-box ok';
+      out.textContent = 'خروج مبكر: تكفي القاعدة القائمة.';
+    } else if (single && !bottle) {
+      out.className = 'result-box ok';
+      out.textContent = 'حل محلي لدى الجهة القادرة على المعالجة.';
+    } else {
+      out.className = 'result-box warn';
+      out.textContent = 'أصغر تنسيق مشروط بإثبات القيد المشترك عند أصحابه.';
+    }
+  }
+  document.getElementById('btn-plan-ee').addEventListener('click', runEarlyExit);
+  runEarlyExit();
+
+  function runCapex() {
+    var out = document.getElementById('out-inv-cap');
+    out.className = 'result-box stop';
+    var costs = ['in-cap', 'in-opex', 'in-ext'].map(function (id) {
+      var field = document.getElementById(id);
+      if (!field.validity.valid || !/^\d+(?:\.\d{1,2})?$/.test(field.value)) return null;
+      return Math.round(field.valueAsNumber * 100);
+    });
+    if (costs.includes(null) || (costs.includes(0) && !document.getElementById('in-zero').checked)) {
+      out.textContent = 'توقّف الحساب. أكمل الكلف بقيم غير سالبة حتى منزلتين، وبيّن سند كل بند صفري.';
+      return;
+    }
+    if (document.getElementById('in-perm').value !== '1') {
+      out.textContent = 'صلاحية المشاركة غير مستوفاة. لا يترتب على ذلك قبول الشراء.';
+      return;
+    }
+    var difference = costs[0] + 3 * costs[1] - costs[2];
+    out.className = 'result-box warn';
+    out.textContent = (difference === 0 ? 'تعادل حسابي' :
+      (difference > 0 ? 'المشاركة أقل كلفة بمقدار ' : 'الشراء أقل كلفة بمقدار ') +
+      (Math.abs(difference) / 100).toFixed(2) + ' دولار') +
+      ' في المثال. تبقى صلاحية الشراء والتمويل معلّقة.';
+  }
+  ['in-cap', 'in-opex', 'in-ext', 'in-perm', 'in-zero'].forEach(function (id) {
+    document.getElementById(id).addEventListener('input', function () {
+      if (id !== 'in-zero') document.getElementById('in-zero').checked = false;
+      runCapex();
+    });
+  });
+  document.getElementById('btn-inv-cap').addEventListener('click', runCapex);
+  runCapex();
+
+  var c06Body = document.getElementById('tb-c06');
+  DB.c06.forEach(function (r) {
+    c06Body.innerHTML += '<tr><td>' + esc(r.label) + '</td><td class="num">' + Number(r.tot_3y_social_usd).toLocaleString() + '</td><td class="num">' + esc(r.cash_roi_pct) + '%</td><td class="num">' + r.sroi_x + 'x</td><td class="num">' + Number(r.npv_usd).toLocaleString() + '</td><td class="num">' + esc(r.payback) + '</td></tr>';
+  });
+
+  function runIntGate() {
+    var ctype = document.getElementById('int-conf').value;
+    var hasDel = document.getElementById('int-del').checked;
+    var agree = document.getElementById('int-agr').checked;
+    var out = document.getElementById('out-int-gate');
+    out.className = 'result-box stop';
+    out.textContent = 'لم تثبت ولاية إلزامية. ' + (ctype !== 'scheduling_overlap' ?
+      'يعود النزاع إلى صاحب الاختصاص.' : agree ?
+      'يمكن عرض الجدول الطوعي على طرفيه.' : 'يُعاد الطلب إلى مصدره لتثبيت جهة الإسناد.') +
+      (hasDel ? ' تخضع مادة التفويض ونطاقها وسريانها لمراجعة مستقلة.' : '');
+  }
+  ['int-conf','int-del','int-agr'].forEach(function (id) {
+    document.getElementById(id).addEventListener('change', runIntGate);
+  });
+  document.getElementById('btn-int-gate').addEventListener('click', runIntGate);
+  runIntGate();
+
+  function renderCrosswalk(q) {
+    var tbody = document.getElementById('tb-cw');
+    var normQ = (q || '').trim().toLowerCase();
+    var items = DB.cw_items.filter(function (x) {
+      if (!normQ) return true;
+      return JSON.stringify(x).toLowerCase().indexOf(normQ) > -1;
+    });
+    tbody.innerHTML = items.map(function (x) {
+      return '<tr><td><b>' + esc(x.move_id) + '</b><br><span class="badge">' + esc(x.capability) + '</span></td>' +
+        '<td>' + esc(x.title_ar) + '</td><td>' + esc(x.bpmn_2_0_element + ' · ' + x.dmn_1_3_decision + ' (' + x.eif_layer + ')') + '</td>' +
+        '<td>' + esc(x.syrian_statutory_owner_candidate) + '</td><td>' + esc(x.what_crosswalk_preserves) + '</td>' +
+        '<td>' + esc(x.what_crosswalk_loses_or_warns) + '</td></tr>';
+    }).join('') || '<tr><td colspan="6">لا توجد نتائج مطابقة.</td></tr>';
+  }
+  document.getElementById('cw-filter').addEventListener('input', function (e) { renderCrosswalk(e.target.value); });
+  renderCrosswalk('');
+
+  var lawSel = document.getElementById('adm-law');
+  DB.legal_items.forEach(function (l) {
+    var opt = document.createElement('option');
+    opt.value = l.id;
+    opt.textContent = l.id + ' — ' + l.instrument + ' (' + l.number_year + ') — قيد المراجعة';
+    lawSel.appendChild(opt);
+  });
+  function runP1() {
+    var id = lawSel.value;
+    var law = DB.legal_items.filter(function (x) { return x.id === id; })[0];
+    var app = document.getElementById('adm-app').checked;
+    var auto = document.getElementById('adm-auto').checked;
+    var out = document.getElementById('out-adm-p1');
+    out.className = 'result-box stop';
+    out.textContent = 'توقّف (UNVERIFIED_STOP) • ' + (law ? law.id : 'مرجع مجهول') +
+      ' • يلزم نص رسمي نافذ ومراجعة مختص لانطباقه على القرار والولاية.' +
+      (!app ? ' راجع طريق الاعتراض ومدته.' : '') +
+      (auto ? ' لا يسمح المختبر بقرار آلي ملزم.' : '');
+  }
+  ['adm-law','adm-app','adm-auto'].forEach(function (id) {
+    document.getElementById(id).addEventListener('change', runP1);
+  });
+  document.getElementById('btn-adm-p1').addEventListener('click', runP1);
+  runP1();
+
+  function runTriage() {
+    var rc = document.getElementById('adm-root').value;
+    var wantTr = document.getElementById('adm-tr').checked;
+    var out = document.getElementById('out-adm-tri');
+    if (rc !== 'skill_gap' && wantTr) {
+      out.className = 'result-box warn';
+      out.innerHTML = '<strong>رفض دورة التدريب العامة (PREVENT_WASTEFUL_TRAINING):</strong> السبب تقني أو تصميمي (<code>' + esc(rc) + '</code>). إصلاح صيغة التصدير إلى نص/UTF-8 أو تعديل الاستمارة يكفي دون هدر ميزانية تدريب.';
+    } else {
+      out.className = 'result-box ok';
+      out.innerHTML = '<strong>التوصية:</strong> ' + (rc === 'skill_gap' ? 'إقرار تدريب عملي موجه ومقيس بالأداء.' : 'تطبيق الإصلاح التقني/التصميمي المباشر.');
+    }
+  }
+  document.getElementById('btn-adm-tri').addEventListener('click', runTriage);
+  runTriage();
+
+  var ldSel = document.getElementById('ld-scn');
+  DB.scn_items.forEach(function (s) {
+    var opt = document.createElement('option');
+    opt.value = s.id;
+    opt.textContent = s.id + ' — ' + s.title + ' (' + s.domain + ')';
+    ldSel.appendChild(opt);
+  });
+  function updateLeadPrompt() {
+    var s = DB.scn_items.filter(function (x) { return x.id === ldSel.value; })[0];
+    document.getElementById('ld-prompt').innerHTML = '<strong>السياق (' + esc(s.domain) + '):</strong> ' + esc(s.prompt) +
+      '<br><small style="color:var(--amber);">مثال تدريبي مصطنع.</small>';
+  }
+  ldSel.addEventListener('change', updateLeadPrompt);
+  updateLeadPrompt();
+
+  function runLeadership() {
+    var s = DB.scn_items.filter(function (x) { return x.id === ldSel.value; })[0];
+    var score = ['ld-c1', 'ld-c2', 'ld-c3', 'ld-c4'].filter(function (id) { return document.getElementById(id).checked; }).length;
+    var out = document.getElementById('out-ld-eval');
+    out.className = 'result-box warn';
+    out.innerHTML = '<strong>عناصر المراجعة التي اخترتها: ' + score + ' من 4. فحص ذاتي لا يقيس الكفاءة القيادية.</strong><br>' +
+      '<b>الفخ القيادي المستخرج:</b> ' + esc(s.hidden_trap) + '<br>' +
+      '<b>قاعدة التوقف وحد الجاهزية:</b> ' + esc(s.stop_rule) + '<br>' +
+      '<b>إشارات الاجتياز:</b> ' + esc((s.expected_signals || []).join(' · '));
+  }
+  document.getElementById('btn-ld-eval').addEventListener('click', runLeadership);
+  runLeadership();
+
+  function runMaturity() {
+    var rev = document.getElementById('ln-rev').checked;
+    var out = document.getElementById('out-ln-mat');
+    if (rev) {
+      out.className = 'result-box stop';
+      out.innerHTML = '<strong>المستوى: 0 (موقوف بسحب الإذن/الترخيص — Revocation Cascade):</strong> توقف المشتقات المعتمدة وتبقى الخدمة الأصلية المحمية فقط (<code>renewal.py</code>).';
+      return;
+    }
+    var flags = ['ln-1', 'ln-2', 'ln-3', 'ln-4', 'ln-5'].map(function (id) { return document.getElementById(id).checked; });
+    var lvl = 0;
+    for (var i = 0; i < flags.length; i++) { if (flags[i]) lvl++; else break; }
+    var names = ['دون الاستلام', 'استلام المعرفة', 'استعمال المعرفة', 'تكييف المعرفة مع الامتناع', 'تجديد المعرفة', 'توريث القدرة (خلف مستقل)'];
+    out.className = 'result-box ' + (lvl === 5 ? 'ok' : 'warn');
+    out.innerHTML = '<strong>المستوى الذي تمثّله اختياراتك: ' + lvl + ' / 5 (' + names[lvl] + ')</strong><br>' +
+      (lvl === 5 ? 'يبقى انتقال القدرة مشروطًا بشاهد مستقل على أداء الخلف في حالة جديدة.' : 'تنبيه: لا يُدّعى التوطين قبل استيفاء كل الحلقات المتسلسلة حتى المستوى 5 دون حضور المؤلف.');
+  }
+  document.getElementById('btn-ln-mat').addEventListener('click', runMaturity);
+  runMaturity();
+
+  var rkStore = new Set();
+  function runRk() {
+    var sample = document.getElementById('rk-txt').value;
+    var pii = document.getElementById('rk-pii').checked;
+    var out = document.getElementById('out-rk');
+    out.className = 'result-box stop';
+    if (pii || (sample && !['3','4'].includes(sample))) {
+      out.textContent = 'محجوب (BLOCKED). لم يُحفظ شيء.';
+    } else if (!sample) {
+      out.textContent = 'لم يُفحص (UNSCREENED). اختر مثالًا مغلقًا.';
+    } else {
+      rkStore.add(sample);
+      out.className = 'result-box ok';
+      out.textContent = 'مطابقة رمز تدريبي فقط. عدد الأمثلة المختلفة ' + rkStore.size +
+        (rkStore.size >= 2 ? ' • راجع توقيت إعلان المواصفة.' : '');
+    }
+  }
+  ['rk-txt','rk-pii'].forEach(function (id) {
+    document.getElementById(id).addEventListener('change', function () {
+      document.getElementById('out-rk').textContent = 'بانتظار الفحص';
+    });
+  });
+  document.getElementById('btn-rk-add').addEventListener('click', runRk);
+
+  })();
+</script>
+</body>
+</html>
