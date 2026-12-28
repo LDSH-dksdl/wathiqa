@@ -1,0 +1,15 @@
+{
+  "edition":"نموذج 1","decision_round":3,
+  "receipt":{"issuer":"المعهد عن الجامعة","receiver":"مسؤول فرز البلدية","edition":"نموذج 1","observed":1,"known":2,"expires":3,"accepted":true,"record":"بطاقة تدريب ر1، سؤال المستعمل عن البلاغ الورقي"},
+  "prior":{"س":"صيانة","م":"متابعة"},
+  "observations":[
+    {"id":"ت1","code":"م","destination":"معاينة"},
+    {"id":"ت2","code":"م","destination":"معاينة"}
+  ],
+  "holdout":[
+    {"id":"ف1","group":"ورقي","code":"م","destination":"معاينة"},
+    {"id":"ف2","group":"ورقي","code":"س","destination":"صيانة"},
+    {"id":"ف3","group":"هاتفي","code":"س","destination":"صيانة"},
+    {"id":"ف4","group":"هاتفي","code":"م","destination":"معاينة"}
+  ]
+}

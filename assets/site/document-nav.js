@@ -108,3 +108,15 @@
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',removeGlobalJourney,{once:true});else removeGlobalJourney();
 })();
+
+/* Independent entry for national readiness. */
+(function(){
+ function addReadiness(){
+  var tabs=document.querySelector('#app .vw-bar .vw-tabs');
+  if(!tabs||tabs.querySelector('a[href="national-readiness/"]'))return;
+  var a=document.createElement('a');
+  a.className='vw-btn';a.href='national-readiness/';a.textContent='الجاهزية الوطنية';
+  tabs.insertBefore(a,tabs.querySelector(':scope > .gn-more'));
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',addReadiness,{once:true});else addReadiness();
+})();
