@@ -162,6 +162,17 @@ with sync_playwright() as pw:
                     print('Reader link',anchor.bounding_box())
                     test('reader visible',anchor.is_visible())
                     screen('reader')
+                    anchor.scroll_into_view_if_needed()
+                    screen('navigation')
+                    if mobile:
+                        anchor.tap()
+                    else:
+                        anchor.click()
+                    pg.wait_for_url(base+'national-readiness/')
+                    test('enter from reader',loc('h1#title').inner_text()=='الجاهزية الوطنية')
+                    with pg.expect_download() as package:
+                        loc('a[download]').click()
+                    test('downloadable engines',package.value.path().read_bytes()==(root/'engines.zip').read_bytes())
             print('Existing page JS diagnostics',errors)
         except Exception:
             print('JS errors',errors)
