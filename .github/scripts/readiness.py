@@ -76,7 +76,7 @@ with sync_playwright() as pw:
             ok(str(w)+' '+name,result)
         def goto(path):
             r=pg.goto(base+path,wait_until='domcontentloaded',timeout=45000)
-            test(path,r.ok)
+            test(path,r.ok if r else '#' in path and pg.url==base+path)
         def fit(label):
             test(label+' viewport',pg.evaluate('document.documentElement.scrollWidth <= innerWidth+1'))
         def screen(label):
@@ -143,10 +143,12 @@ with sync_playwright() as pw:
             test('clear',not loc('#f0').input_value())
             test('local interaction',all(x.startswith('blob:') for x in sent))
             goto('national-readiness/lab.html#composition')
+            loc('#composition').wait_for(state='visible')
             test('composition',loc('#composition').is_visible())
             goto('national-readiness/lab.html#orders')
             test('resource schedule',loc('#slots').is_visible())
             goto('national-readiness/lab.html#record')
+            loc('#fields').wait_for(state='visible')
             test('decision form',loc('#fields').is_visible())
             fit('form')
             screen('form')
