@@ -93,7 +93,7 @@ with sync_playwright() as pw:
                     assert path.startswith(urlsplit(base).path)
                     path=path[len(urlsplit(base).path):]
                     test('target '+path,Path(path or '.').exists())
-            loc('a[href="#decision"]').click()
+            loc('.hero a[href="#decision"]').click()
             test('brief',pg.url.endswith('#decision'))
             loc('#decision details summary').first.click()
             test('scenario',loc('#decision details[open]').count()==1)
@@ -111,8 +111,11 @@ with sync_playwright() as pw:
             for i in [1,2,3,0]:
                 loc('#domain').select_option(index=i)
                 test('scenario '+str(i),loc('#results button').count()>0)
+            loc('#roleLimit').fill('12')
+            loc('#resourceLimit').fill('12')
             loc('#demoPlan').click()
             loc('#power').select_option(index=1)
+            print('Stage',loc('#stageReason').inner_text())
             loc('#tryEvidence').click()
             test('stages',loc('#progress span').count()==5)
             loc('#carry').click()
