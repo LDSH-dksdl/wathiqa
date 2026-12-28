@@ -1149,7 +1149,7 @@ setup()
 function openLabSection(){
  const target=location.hash.slice(1)
  if(target==='record')show(3)
- if(target==='composition'){show(0);$('composition').scrollIntoView()}
+ if(['composition','orders'].includes(target)){show(0);$(target).scrollIntoView()}
 }
 window.addEventListener('hashchange',openLabSection)
 openLabSection()

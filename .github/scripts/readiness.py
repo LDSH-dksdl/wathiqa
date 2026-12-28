@@ -85,6 +85,7 @@ with sync_playwright() as pw:
         try:
             goto('national-readiness/')
             fit('hub')
+            test('brief link background',loc('.hero .primary').evaluate('a=>getComputedStyle(a).backgroundColor')=='rgb(239, 209, 145)')
             screen('hub')
             links=loc('main a').evaluate_all('as=>as.map(a=>a.href)')
             if w==1366:
@@ -116,7 +117,9 @@ with sync_playwright() as pw:
             loc('#demoPlan').click()
             loc('#power').select_option(index=1)
             print('Stage',loc('#stageReason').inner_text())
+            loc('#logbook > summary').click()
             loc('#tryEvidence').click()
+            test('stage advanced',loc('#progress .on').count()==2)
             test('stages',loc('#progress span').count()==5)
             loc('#carry').click()
             test('carry',bool(loc('#f0').input_value()))
@@ -141,6 +144,8 @@ with sync_playwright() as pw:
             test('local interaction',all(x.startswith('blob:') for x in sent))
             goto('national-readiness/lab.html#composition')
             test('composition',loc('#composition').is_visible())
+            goto('national-readiness/lab.html#orders')
+            test('resource schedule',loc('#slots').is_visible())
             goto('national-readiness/lab.html#record')
             test('decision form',loc('#fields').is_visible())
             fit('form')
