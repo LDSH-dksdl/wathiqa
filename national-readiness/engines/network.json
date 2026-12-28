@@ -1,0 +1,97 @@
+{
+  "offers": [
+    {
+      "id": "ج1",
+      "institution": "جامعة أ",
+      "role": "research",
+      "slots": [
+        1,
+        2
+      ],
+      "serves": [
+        "أ",
+        "ب"
+      ],
+      "reserved": [],
+      "topics": [
+        "إتاحة"
+      ]
+    },
+    {
+      "id": "م1",
+      "institution": "مركز ب",
+      "role": "review",
+      "slots": [
+        3
+      ],
+      "serves": [
+        "أ",
+        "ب"
+      ],
+      "reserved": [],
+      "topics": [
+        "إتاحة"
+      ]
+    },
+    {
+      "id": "ق1",
+      "institution": "بلدية أ",
+      "role": "receive",
+      "slots": [
+        4
+      ],
+      "serves": [
+        "أ"
+      ],
+      "reserved": [],
+      "topics": [
+        "إتاحة"
+      ]
+    },
+    {
+      "id": "ق2",
+      "institution": "معهد ب",
+      "role": "receive",
+      "slots": [
+        4
+      ],
+      "serves": [
+        "ب"
+      ],
+      "reserved": [],
+      "topics": [
+        "إتاحة"
+      ]
+    }
+  ],
+  "questions": [
+    {
+      "id": "بلاغ",
+      "site": "أ",
+      "owner": "بلدية أ",
+      "topic": "إتاحة",
+      "decision": "تغيير تصنيف بلاغ أم إبقاء الطريق القائم؟",
+      "proposer": "مستعمل الطريق الورقي",
+      "due": 4,
+      "duration": {
+        "research": 2,
+        "review": 1,
+        "receive": 1
+      }
+    },
+    {
+      "id": "تدريب",
+      "site": "ب",
+      "owner": "معهد ب",
+      "topic": "إتاحة",
+      "decision": "اختبار مهمة جديدة قبل تبدل الواجهة؟",
+      "proposer": "باحثة تعرض ساعات غير مستثمرة",
+      "due": 4,
+      "duration": {
+        "research": 2,
+        "review": 1,
+        "receive": 1
+      }
+    }
+  ]
+}
