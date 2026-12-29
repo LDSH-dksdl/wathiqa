@@ -250,21 +250,27 @@
       default: return false;
     }
   }
-  /* مرادفات قطاعية وإجرائية (W24 Candidate Fix): تربط عبارات الجهات الحكومية بمداخل الفهرس المعتمدة */
+  /* المداخل المباشرة بحسب وصف الإجراء. تبقى الأعمال المرتبطة في رتبة تالية. */
+  var appeals = ['move-ش21','move-ش12','move-ش14','move-ش22','move-ش23'];
+  var oversight = ['move-ن4','move-ش27','move-ش26','move-ج5'];
   var SECTOR_SYNONYMS = {
     'توظيف الخريجين': ['move-خ6', 'move-خ7', 'move-خ8', 'move-ف5', 'move-ف7', 'move-س1', 'move-س2', 'move-س4', 'move-س5', 'actor-Z', 'path-مس03'],
     'تشغيل الشباب': ['move-خ6', 'move-ف5', 'move-ف7', 'actor-Z', 'path-مس03'],
-    'النافذه الواحده': ['move-ف15', 'move-خ26', 'move-د2', 'move-د3', 'move-د4'],
-    'تحويل الشكاوي': ['move-ش21', 'move-ش22', 'move-د4', 'move-ش14', 'move-خ17'],
-    'هدر التدريب': ['move-ف2', 'move-ف5', 'move-ف6', 'move-ت3', 'actor-T', 'path-مس05'],
-    'تحديد المواعيد': ['move-خ28', 'move-ف22', 'move-غ23', 'move-ش14', 'move-خ27'],
-    'الرقابه البشريه': ['move-ش24', 'move-ش25', 'move-ش30', 'move-ب3', 'move-ب5']
+    'النافذه الواحده': ['move-ف16','move-ف17','move-ف18','move-خ12'],
+    'تحويل الشكاوي': appeals,
+    'احاله الشكاوي': appeals,
+    'هدر التدريب': ['move-غ11','move-ف9','move-ف2','actor-T'],
+    'تحديد المواعيد': ['move-خ11','move-ش14','move-ف21','move-خ27'],
+    'الرقابه البشريه': oversight,
+    'الاشراف البشري': oversight,
+    'المراجعه البشريه': oversight
   };
   function collectSynonyms(q) {
     var syn = {};
     if (!q) return syn;
     Object.keys(SECTOR_SYNONYMS).forEach(function (phrase) {
-      if (q.indexOf(phrase) > -1 || (phrase.indexOf(q) > -1 && q.length >= 5)) {
+      if ((' ' + q + ' ').indexOf(' ' + phrase + ' ') > -1 ||
+          (q.length >= 5 && phrase.indexOf(q) > -1 && q !== 'البشري' && q !== 'البشريه')) {
         SECTOR_SYNONYMS[phrase].forEach(function (id) { syn[id] = 1; });
       }
     });

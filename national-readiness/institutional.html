@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-b8Ru90Hj85bJhJfZEXup0YnwLlI+XiQGAJbfBmLxdTA='; style-src 'sha256-0kmsvNPuri4nWgjhY/38cWyNQzx38u/ZVEq7HHNxsvo='; base-uri 'none'; form-action 'none'; object-src 'none'">
 <title>تدريب القرار المؤسسي | الوثيقة الجامعة</title>
 <style>
 :root {
@@ -183,11 +184,51 @@ footer {
   margin-block-start: 1.5rem; padding-block-start: 1rem;
   border-block-start: 1px solid var(--border); font-size: .85rem; color: var(--muted);
 }
+.checks-list [hidden]{display:none}
+.hero a{color:inherit}
+.wrap,.grid-2>*,.lesson,.lesson *{min-inline-size:0;overflow-wrap:anywhere}
+.grid-2{grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr))}
+.lesson{scroll-margin-block-start:1rem}
+.lesson summary{cursor:pointer;color:var(--accent-strong);font-weight:700;padding-block:.4rem}
+details.card.lesson{border-inline-start:5px solid var(--accent)}
+.lesson[open]>summary{margin-bottom:.75rem}
+.lesson h3{margin-block:1rem .5rem}
+.lesson a{color:var(--accent-strong);text-underline-offset:.2em}
+.lesson .result-box{white-space:pre-line;line-height:1.9}
+.lesson select,.numbers input[type=number]{display:block;width:100%;margin-block:.35rem;min-inline-size:0}
+.numbers{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,145px),1fr));gap:.8rem;margin-block:1rem}
+.numbers label{display:flex;flex-direction:column;justify-content:space-between;font-size:.9rem}
+.numbers input[type=number]{flex:none;direction:ltr}
+.lesson-actions{display:flex;flex-wrap:wrap;gap:.55rem;margin-block:1rem}
+.lesson-actions .btn+button{background:var(--accent-soft);color:var(--accent-strong)}
+.small-ledger{max-block-size:360px}
+.small-ledger td,.small-ledger th{white-space:nowrap}
+.checks-list label.revoked{border:1px solid #f59e0b;background:#fffbeb}
+.demo-label{color:var(--amber)}
+:focus-visible{outline:3px solid #a35400;outline-offset:3px}
+@media print{
+ body.memo{background:white;font-size:10pt}
+ body.memo :is(header,nav,footer,.lesson-actions,#case a,#case details,#p-plan>.grid-2){display:none}
+ body.memo .wrap{padding:0}
+ body.memo #case{padding:0;border:none;box-shadow:none}
+ body.memo #case>.grid-2{grid-template-columns:1fr 1fr}
+ body.memo #case .result-box{break-inside:avoid}
+}
+
+#status{display:inline-block;background:var(--accent-soft);padding:.3rem .7rem;border-radius:.5rem}
+#case .numbers{grid-template-columns:repeat(2,minmax(0,1fr))}
+#case table{min-inline-size:430px}
+#case td:nth-child(2),#case td:nth-child(4){min-width:88px}
+@media(max-width:600px){
+ #case table{min-inline-size:0}#case :is(th,td){padding:.35rem .15rem;font-size:.81rem}
+ #case td:nth-child(2),#case td:nth-child(4){min-width:0}
+}
+@media print{body.memo #case .table-wrap{overflow:visible}body.memo #case table{min-inline-size:0}body.memo #case :is(th,td){padding:.15rem;min-width:0;font-size:8pt}}
 </style>
 </head>
 <body>
 <div class="wrap">
-  <header class="hero"><a style="color:inherit" href="index.html#use">العودة إلى الجاهزية الوطنية</a><h1>تدريب القرار المؤسسي</h1><p>اختر قرارًا وغيّر أحد شروطه. تعرض التمارين نتيجة مكتبية على أمثلة افتراضية. يحتاج التنفيذ إلى صاحب ولاية وشريك وبيانات مستقلة.</p></header><nav aria-label="القدرات الست">
+  <header class="hero"><a href="index.html#use">العودة إلى الجاهزية الوطنية</a><h1>تدريب القرار المؤسسي</h1><p>اختر قرارًا وغيّر أحد شروطه. تعرض التمارين نتيجة مكتبية على أمثلة افتراضية. يحتاج التنفيذ إلى صاحب ولاية وشريك وبيانات مستقلة.</p></header><nav aria-label="القدرات الست">
     <div class="tablist" role="tablist">
       <button type="button" class="tab-btn" role="tab" id="t-plan" aria-selected="true" aria-controls="p-plan">1. التخطيط</button>
       <button type="button" class="tab-btn" role="tab" id="t-inv" aria-selected="false" aria-controls="p-inv">2. مراجعة الاستثمار</button>
@@ -200,6 +241,56 @@ footer {
 
   <main>
     <section id="p-plan" class="panel" role="tabpanel" aria-labelledby="t-plan" data-active="true">
+      <details class="card lesson" id="case">
+        <summary>هل نطلب وردية مشتركة أم نكتفي بتعديل الجدول؟</summary>
+        <a id="status" href="#ruling"></a>
+        <p>معهد وورشة يفكّران في تدريب مجموعة على صيانة معدات. جرّب سحب قبول الورشة أو خسارة ساعة إشراف. راقب ما يتغيّر في المذكرة.</p>
+        <p class="subnote">محاكاة تعليمية فقط. لا تُدخل بيانات أشخاص أو أرقام وثائق. تبقى الشواهد والتواقيع عند أصحابها.</p>
+        <div class="grid-2">
+          <div>
+            <h3>١ · حدود التكليف</h3>
+            <p>يبتّ مالك الخدمة في طلب وردية واحدة. ينسّق المعهد ولا يشتري معدات أو يمنح حق توظيف. يسلّم المتعلم مهمة مستقلة بعد شهر، ويحق له الانسحاب.</p>
+            <label>ما الذي سمح به صاحب الولاية في المثال؟
+              <select id="scope"><option value="review">نقد التصور فقط</option><option value="request">إعداد طلب تجربة محدودة</option><option value="expired">انتهى السند قبل التسليم</option><option value="withdrawn">سُحب السند</option></select>
+            </label>
+            <h3>٢ · من يملك الشاهد؟</h3>
+            <div class="checks-list">
+              <label><input id="rights" type="checkbox" checked> أكد مسؤول الحماية حق الانسحاب والاعتراض وإتاحة البديل</label>
+              <label><input id="safety" type="checkbox" checked> تأكد مالك الورشة من أهلية المشرف والسلامة وحماية الخدمة القائمة</label>
+              <label><input id="measure" type="checkbox" checked> راجع مقيّم مستقل الفئتين وموعد القياس وحدود الكلفة والضرر</label>
+            </div>
+            <label>تسليم المهمة إلى الورشة
+              <select id="receipt"><option value="yes">قبول مشروط حتى التسليم</option><option value="unknown">لا جواب بعد</option><option value="no">رفض أو سحب القبول</option></select>
+            </label>
+          </div>
+          <div>
+            <h3>٣ · البدائل وأثرها على الفئتين</h3>
+            <p>نتوقع إتمام المهمة من بين ٢٠ قريبًا و١٠ بعيدين. الأعداد توقعات. عند الضغط نقلّل ساعات الإشراف ونرفع الكلفة.</p>
+            <div class="table-wrap" tabindex="0" role="region" aria-label="توقعات الإتمام والكلفة">
+              <table><thead><tr><th>المسار</th><th>الإتمام</th><th>الكلفة</th><th>تحت الضغط</th><th>الكلفة</th></tr></thead><tbody id="options"></tbody></table>
+            </div>
+            <div class="numbers">
+              <label>ساعات الورشة<input id="supply" type="number" min="0" max="200" value="40"></label>
+              <label>الفاقد عند الضغط<input id="loss" type="number" min="0" max="40" value="4"></label>
+              <label>البعيدون في المشترك عند الضغط<input id="remote" type="number" min="0" max="10" value="6"></label>
+              <label>سقف النقد للمشترك<input id="budget" type="number" min="0" max="1000" value="160"></label>
+            </div>
+            <p>بعد خصم ١٦ ساعة محمية و٨ محجوزة لمبادرة أخرى، نحتاج إلى ١٢ ساعة. أُعطيت مهلة ٢١ يومًا واكتملت الشروط في اليوم ١٠. يلزم ١١ يومًا للتجهيز.</p>
+            <h3>٤ · هل تستحق الزيادة كلفتها؟</h3>
+            <p>نطلب نتيجتين إضافيتين على الأقل مقابل أقوى بديل، دون خسارة أي فئة. السقف ١٥ وحدة لكل نتيجة إضافية. تشمل الكلفة النقد ووقت الطرفين مرة واحدة.</p>
+            <a href="#cash">افحص الفرق بين المنفعة والنقد في مثال استثماري مستقل</a>
+          </div>
+        </div>
+        <h3>٥ · مذكرة القرار</h3>
+        <div class="result-box" id="ruling" tabindex="-1" aria-live="polite"></div>
+        <div class="lesson-actions"><button class="btn" type="button" id="save-memo">حفظ مذكرة التدريب</button><button type="button" class="btn" id="print-memo">طباعة المذكرة</button></div>
+        <details><summary>٦ · كيف تدير الجلسة وتستعيد الخدمة؟</summary>
+          <ol><li>يثبّت صاحب الخدمة الإجراء المعتاد ومتى يكفي التصحيح المحلي. يحدّد ممثل المتضررين من تعجز الأرقام الإجمالية عن إظهاره.</li>
+          <li>يطابق المالي الكلفة والاحتياطي، ويفحص مالك الأصل الأوقات غير المحجوزة. يعرض المنسق الطلب فقط بعد تحقق الشروط. التنفيذ يحتاج قرارًا مستقلًا واختبار الرجوع.</li>
+          <li>عند الضرر يوقف مسؤول الخدمة الجزء المتأثر ويُخطر المشاركين ويعيد الجدول المحمي. يسمع مراجع مستقل الاعتراض ويتحقق من التعافي.</li>
+          <li>بعد إذن وتنفيذ منفصلين يقارن المقيّم الإتمام بعد شهر. افترض أن كل غائب عن المتابعة في المقارن نجح وكل غائب في التجربة لم ينجح. إن احتمل تضرر فئة فلا تعتمد التحسن. يختبر خلف مستقل حالة أخرى ويشرح متى يرفض النقل.</li></ol>
+        </details>
+      </details>
       <div class="grid-2">
         <article class="card">
           <h3>مدقّق عدالة المواعيد والاستحقاق الزمني (Backward Lead-Time)</h3>
@@ -219,6 +310,7 @@ footer {
             <label><input type="checkbox" id="ee-single" checked> تستطيع جهة واحدة المعالجة دون نقل صلاحيات</label>
             <label><input type="checkbox" id="ee-rule" checked> القاعدة الإجرائية القائمة تكفي لوحدها</label>
             <label><input type="checkbox" id="ee-bottle"> يوجد عنق زجاجة مشترك متعدد الجهات</label>
+            <label id="ee-resolution" hidden><input type="checkbox" id="ee-resolved"> أكّد أصحاب القيد أن القاعدة تعالجه كاملًا ضمن صلاحياتهم</label>
             <label><input type="checkbox" id="ee-rights"> يوجد عائق حقوقي أو تشريعي يمس الأفراد</label>
           </div>
           <button type="button" class="btn" id="btn-plan-ee">تقييم مسار المعالجة الكافي</button>
@@ -238,6 +330,8 @@ footer {
           <div class="field-row"><label for="in-perm">صلاحية وإشراف وأمان القائم مستوفاة؟</label>
             <select id="in-perm"><option value="1">نعم — مستوفاة دون إزاحة للمستفيدين</option><option value="0">لا — ناقصة أو تزيح خدمة محمية</option></select>
           </div>
+          <label><input type="checkbox" id="equivalent" checked> نفترض تكافؤ الجودة وحجم الخدمة والموعد</label>
+          <p class="subnote">حساب غير مخصوم لثلاث سنوات. قبل الاستثمار وحّد أفق المقارنة وافحص عمر الأصلين وتوقيت الإحلال والقيمة المتبقية في النهاية واخصم التدفقات. قد تنقلب النتيجة. <a href="#cash">جرّب أثر الخصم على مثال مستقل</a>.</p>
           <label><input type="checkbox" id="in-zero"> في هذا التمرين سند لكل بند صفري في الشراء أو التشغيل أو المشاركة</label>
           <button type="button" class="btn" id="btn-inv-cap">مقارنة البديل خلال 3 سنوات</button>
           <div id="out-inv-cap" class="result-box" aria-live="polite"></div>
@@ -252,11 +346,50 @@ footer {
               <tbody id="tb-c06"></tbody>
             </table>
           </div>
+          <details class="lesson" id="cash">
+            <summary>هل تكفي منفعة الوقت لتغطية الإنفاق؟</summary>
+            <p>ثمانية فروض تدريبية منفصلة عن ميزانية الوردية. يمثل الوقت العام ووقت المراجع قيمة اجتماعية، ولا يمكن دفع الفاتورة بهما. القيم الحالية تخصم صافي تدفقات نهاية كل شهر بمعدل سنوي فعّال ٨٪.</p>
+            <label>اختر الفرض المالي<select id="scenario"></select></label>
+            <p id="finance" aria-live="polite"></p>
+            <details><summary>تتبّع التدفق على ٣٦ شهرًا بالدولار الافتراضي</summary>
+              <div class="table-wrap small-ledger" tabindex="0" role="region" aria-label="التدفقات الشهرية">
+                <table><thead><tr><th>شهر</th><th>تبنٍّ ٪</th><th>كلفة</th><th>وفر نقدي</th><th>وقت عام</th><th>وقت خاص</th><th>صافي النقد</th><th>صافي اجتماعي</th></tr></thead><tbody id="flows"></tbody></table>
+              </div>
+              <p class="subnote">تُعرض التدفقات الشهرية مقربة. صافي المجتمع يشمل صافي النقد وقيمة الوقت. لا تجمع العمودين الصافيين.</p>
+            </details>
+            <a href="#case">العودة إلى مثال الوردية المشتركة</a>
+          </details>
+
         </article>
       </div>
     </section>
 
     <section id="p-int" class="panel" role="tabpanel" aria-labelledby="t-int" data-active="false">
+      <details id="reuse" class="card lesson">
+        <summary>متى يستحق الإعداد المشترك كلفة البحث؟</summary>
+        <p>يحتاج مركزان فحصين مستقلين بجودة واحدة. كلفتا التنفيذ المحلي ٩ و١٣، وتنجز المحطة المتنقلة زيارة واحدة في كل موعد. يمكن مشاركة الإعداد فقط بعد قبول النسخة والمقياس وتوفر الموعدين. لا تُزاح خدمة محمية.</p>
+        <div class="numbers">
+          <label>عقد يغطي المركزين<input type="number" id="bundle" min="1" max="10000" value="17"></label>
+          <label>إعداد واحد<input type="number" id="setup" min="1" max="10000" value="4"></label>
+          <label>حد النقل الأدنى<input type="number" id="low" min="0" max="10000" value="1"></label>
+          <label>حد النقل الأعلى<input type="number" id="high" min="0" max="10000" value="5"></label>
+          <label>كلفة البحث<input type="number" id="fee" min="0" max="10000" value="1"></label>
+          <label>كلفة فرز كل حالة<input type="number" id="screen" min="0" step="0.0001" max="100" value="0.02"></label>
+        </div>
+        <div class="checks-list">
+          <label><input id="accept" type="checkbox" checked> وافق المستلمان على إعادة استعمال الإعداد</label>
+          <label><input id="free" type="checkbox" checked> الموعدان متاحان قبل الأجل</label>
+          <label><input id="known" type="checkbox"> يعمل المقارن بالإعداد المشترك أصلًا</label>
+        </div>
+        <p>الزيارة بوحدتين. قارن بالمحليين والعقد والمزج بين محطة وتنفيذ محلي وبالمحطة بإعدادين. احتسب عبء نقل الإعداد مرة وكلفة الزيارتين كاملتين.</p>
+        <div class="result-box" id="screen-result" aria-live="polite"></div>
+        <details><summary>ما الذي أثبته الفرز على ١٬٢٩٦ تركيبة افتراضية؟</summary>
+          <p>تعادل محرك المحفظة والحل الرياضي الدقيق في أدنى كلفة في جميع التركيبات عند إتاحة البدائل نفسها. أُعطيا خيار المشاركة صراحة. وعند حذفه وحده اتضح فرق إجمالي في ٩٤ تركيبة. بعد وحدة بحث في كل مرة بقيت ٧٨ موجبة و١٦ متعادلة و١٬٢٠٢ سالبة.</p>
+          <p>بتطبيق شرط القبول والموعدين وعتبة النقل الدنيا على الشبكة نفسها، بقي ١٤٤ بحثًا منها ٧٨ موجبة و٢ متعادلة و٦٤ سالبة. مجموعها ٨٠ وحدة قبل الفرز. هذا تحليل لاحق لعدد البحوث المفترضة ولا يثبت وفرًا ميدانيًا أو تفوقًا بشريًا.</p>
+          <p id="screen-cost"></p>
+          <p>يتغير حساب الشبكة هنا بكلفة الفرز وحدها. إذا تطلّب تقدير الحد الأدنى إجراء البحث كاملًا فقد تزول الفائدة. لا تُحسب كلفة الفرز المدفوعة مرتين.</p>
+        </details>
+      </details>
       <div class="grid-2">
         <article class="card">
           <h3>حاجز ولاية الأمانة العامة عند التداخل (Secretariat Mandate Gate)</h3>
@@ -284,7 +417,7 @@ footer {
         </article>
       </div>
       <div class="card">
-        <div class="table-wrap" style="max-block-size: 360px;">
+        <div class="table-wrap small-ledger">
           <table>
             <thead><tr><th>الحركة</th><th>العنوان</th><th>القالب المرجعي الدولي</th><th>المالك المؤسسي المرشّح</th><th>ما الذي يحفظه؟</th><th>حدود القالب وما قد يُفقد</th></tr></thead>
             <tbody id="tb-cw"></tbody>
@@ -306,6 +439,9 @@ footer {
           </div>
           <button type="button" class="btn" id="btn-adm-p1">شغّل بوابة P1 القانونية</button>
           <div id="out-adm-p1" class="result-box" aria-live="polite"></div>
+          <details class="lesson"><summary>الإشراف البشري على ملخص المساعد (P3)</summary>
+          <p>قد يلخّص المساعد نصًا ويغفل قيدًا. افتح الأصل، وطابق النسخة وتاريخ النفاذ والاختصاص وانطباق القيد على الحالة. صحّح الملخص أو ارفضه وسجّل السبب في سجل الجهة قبل الاستناد إليه.</p>
+          <p>الموظف المختص مسؤول عن المراجعة. عند تعذر التحقق أوقف الاستناد وأحِل الأمر لصاحب الولاية. لا يصدر المساعد قرار أهلية أو تفسيرًا ملزمًا. تخضع أي متابعة للصلاحيات وحماية البيانات، ولا يثبت عدد التصحيحات وحده سلامة المراجعة.</p></details>
         </article>
 
         <article class="card">
@@ -355,7 +491,7 @@ footer {
             <label><input type="checkbox" id="ln-3" checked> 3. تكييف الإجراء وتوثيق متى يُمتنع بمثال مضاد</label>
             <label><input type="checkbox" id="ln-4"> 4. تجديد المعرفة بإنتاج سؤال أو إصلاح مُثبت</label>
             <label><input type="checkbox" id="ln-5"> 5. توريث القدرة (اختبار خلف مستقل دون المؤلف)</label>
-            <label style="border:1px solid #f59e0b; background:#fffbeb;"><input type="checkbox" id="ln-rev"> سحب الإذن أو انتهاء الترخيص للأصل</label>
+            <label class="revoked"><input type="checkbox" id="ln-rev"> سحب الإذن أو انتهاء الترخيص للأصل</label>
           </div>
           <button type="button" class="btn" id="btn-ln-mat">حساب درجة النضج</button>
           <div id="out-ln-mat" class="result-box" aria-live="polite"></div>
@@ -388,7 +524,7 @@ footer {
   </footer>
 </div>
 
-<script id="wb-data" type="application/json">{"legal_items":[{"id":"L01","instrument":"الإعلان الدستوري للجمهورية العربية السورية 2025","number_year":"إعلان دستوري 2025"},{"id":"L02","instrument":"قانون وزارة التنمية الإدارية","number_year":"القانون 28/2018"},{"id":"L03","instrument":"المرسوم التشريعي المعدّل لقانون الوزارة / نظامها الداخلي","number_year":"المرسوم التشريعي 2 (فهرس 2/2019)"},{"id":"L04","instrument":"قانون مجلس الدولة السوري","number_year":"القانون 32/2019"},{"id":"L05","instrument":"تعديل قانون مجلس الدولة","number_year":"المرسوم التشريعي 35/2023"},{"id":"L06","instrument":"قانون إلغاء النصوص الحاجبة للتقاضي وتحصين القرارات الإدارية","number_year":"القانون 4/2026"},{"id":"L07","instrument":"قانون العقوبات السوري العام (عرقلة تنفيذ الأحكام القضائية)","number_year":"المرسوم التشريعي 148/1949 المعدل بـ 1/2011"},{"id":"L08","instrument":"تشكيل لجنة تمديد الخدمة","number_year":"المرسوم 42/2025"},{"id":"L09","instrument":"تشكيل لجنة إقرار البنى التنظيمية","number_year":"المرسوم 43/2025"},{"id":"L10","instrument":"آلية شغل الوظائف القيادية — الإدارة الوسطى","number_year":"المرسوم 44/2025"},{"id":"L11","instrument":"آلية شغل الوظائف القيادية — الإدارة التنفيذية","number_year":"المرسوم 45/2025"},{"id":"L12","instrument":"اللجنة الدائمة لفرز وتوزيع خريجي المعهد الوطني للإدارة (إينا)","number_year":"المرسوم 46/2025"},{"id":"L13","instrument":"تحويل وإعادة هيكلة هيئة التخطيط والإحصاء","number_year":"المرسوم 18/2025 (+ 248/2026)"},{"id":"L14","instrument":"إحداث وزارة الطاقة","number_year":"المرسوم 150/2025"},{"id":"L15","instrument":"فصل الصناعة والتجارة الداخلية عن الاقتصاد","number_year":"المرسوم 189/2026 (وليس 189/2025)"},{"id":"L16","instrument":"تعيين وزير الاقتصاد والتجارة الخارجية ورئاسة هيئة الاستثمار","number_year":"المرسوم 203/2026 (+ 202/2026)"},{"id":"L17","instrument":"تعديل قانون الاستثمار 18/2021 والنافذة الواحدة","number_year":"المرسوم 114/2025 + التعليمات 1/2025"},{"id":"L18","instrument":"زيادة الأجور العامة 50% والحد الأدنى 12,560 ل.س.ج","number_year":"المرسوم 67/2026"},{"id":"L19","instrument":"الزيادات النوعية لثماني جهات عامة","number_year":"المرسوم 68/2026"},{"id":"L20","instrument":"إحداث إدارة مركزية لتنمية الثقافة المؤسسية بوزارة التنمية","number_year":"القرار الوزاري 498/2026"},{"id":"L21","instrument":"تحديد ساعات الدوام الرسمي (08:00-16:00)","number_year":"القرار 1616/2026 (الأمانة العامة للرئاسة)"},{"id":"L22","instrument":"بلاغ ضبط وترشيد الإنفاق العام","number_year":"البلاغ 41/15/ب/2026 (الأمانة العامة)"},{"id":"L23","instrument":"اللجنة الوطنية للاستيراد والتصدير والأمانة العامة","number_year":"المرسوم 263/2025 (+ 1124/2026 + م.ت 2023)"},{"id":"L24","instrument":"القوانين الأساسية القائمة: العاملون والعقود والعمل والإدارة المحلية","number_year":"ق 50/2004، ق 51/2004، ق 17/2010، م.ت 107/2011"},{"id":"L25","instrument":"مشروع قانون الخدمة المدنية الجديد","number_year":"قرار وزاري 302/2025 + مسودة القانون"}],"cw_items":[{"move_id":"ت7","capability":"يفهم","title_ar":"ما تقبله المرحلة التالية","bpmn_2_0_element":"UserTask / DecisionTask","dmn_1_3_decision":"جدول قواعد القبول المتكافئ (Equivalent Admission Eligibility)","eif_layer":"Semantic + Organizational","syrian_statutory_owner_candidate":"وزارة التنمية الإدارية (مركز القياس) + هيئة التخطيط + الجهة التعليمية","what_crosswalk_preserves":"تمثيل شروط القبول والتكافؤ","what_crosswalk_loses_or_warns":"يفقد حظر استخدام النتيجة كورقة شكلية وتباين المقام"},{"move_id":"د2","capability":"يفهم","title_ar":"صيغة نشر الفرص والخدمات","bpmn_2_0_element":"ServiceTask / DataObject","dmn_1_3_decision":"جدول توحيد الحقول الإلزامية للنشر (Common Service Schema)","eif_layer":"Semantic + Technical","syrian_statutory_owner_candidate":"مركز المعلومات / وزارة الاتصالات (ناقل البيانات) + ناشر الفرصة","what_crosswalk_preserves":"بنية نشر الفرص بـ JSON/API","what_crosswalk_loses_or_warns":"يفقد شرط منع توحيد الأنظمة المختلفة قسرًا"},{"move_id":"س1","capability":"يفهم","title_ar":"وصف المهنة بصيغة واحدة","bpmn_2_0_element":"DataObject / UserTask","dmn_1_3_decision":"قالب وصف مهني موحد (Single Occupation Descriptor)","eif_layer":"Semantic","syrian_statutory_owner_candidate":"وزارة الشؤون والعمل + التنمية الإدارية + غرف الصناعة","what_crosswalk_preserves":"توحيد بطاقة المهنة","what_crosswalk_loses_or_warns":"يفقد التزام تجربة الباحث على مهنة لم يرها من قبل"},{"move_id":"ج5","capability":"يفهم","title_ar":"الرأي المخالف قبل القرار","bpmn_2_0_element":"SubProcess / AnonymousInput","dmn_1_3_decision":"قواعد حماية المخالف قبل الحسم (Dissent Protection Rules)","eif_layer":"Legal + Organizational","syrian_statutory_owner_candidate":"إدارة الشؤون القانونية + لجان التطوير المؤسسي (ق28/2018)","what_crosswalk_preserves":"مسار توثيق الرأي المخالف","what_crosswalk_loses_or_warns":"يفقد حظر إكراه الفرد على كشف رأي حساس"},{"move_id":"ب2","capability":"يفهم","title_ar":"ملخص للمجتمع وصاحب القرار","bpmn_2_0_element":"ServiceTask / Document","dmn_1_3_decision":"قواعد تكييف الملخص لمتخذ القرار والجمهور","eif_layer":"Semantic","syrian_statutory_owner_candidate":"وحدة دعم القرار + مالك البحث","what_crosswalk_preserves":"ضبط صياغة الملخص من أصل علمي","what_crosswalk_loses_or_warns":"يفقد تدقيق الأمانة العلمية وضمان عدم حذف القيود"},{"move_id":"ب4","capability":"يفهم","title_ar":"من يترجم","bpmn_2_0_element":"ReviewTask + BoundaryError","dmn_1_3_decision":"بوابة مطابقة الأمانة العلمية والنقل (Translation Audit Gate)","eif_layer":"Organizational + Semantic","syrian_statutory_owner_candidate":"مراجع مستقل غير متصل بكاتب الملخص","what_crosswalk_preserves":"مراجعة جودة الترجمة المؤسسية","what_crosswalk_loses_or_warns":"يفقد اشتراط الاستقلال التنظيمي للمراجع وحقوق النشر"},{"move_id":"خ4","capability":"يختار","title_ar":"الجسور بين المسارات","bpmn_2_0_element":"SubProcess / BridgingGateway","dmn_1_3_decision":"قواعد معادلة الفصول والجسور (Credit Bridge Decision Table)","eif_layer":"Legal + Semantic","syrian_statutory_owner_candidate":"وزارتا التربية والتعليم العالي + التنمية الإدارية","what_crosswalk_preserves":"حساب المعادلة الأكاديمية والمهنية","what_crosswalk_loses_or_warns":"يفقد شرط بدء المشترك دون الوعد بقبول غير مقرر"},{"move_id":"خ6","capability":"يختار","title_ar":"ما يطلبه إعلان الوظيفة","bpmn_2_0_element":"UserTask / JobSchema","dmn_1_3_decision":"جدول تفكيك إعلان الوظيفة إلى مهام فعلية","eif_layer":"Semantic","syrian_statutory_owner_candidate":"إدارات الموارد البشرية بالجهات + التنمية الإدارية","what_crosswalk_preserves":"هيكل إعلان الوظيفة القياسي","what_crosswalk_loses_or_warns":"يفقد اشتراط مراعاة التراخيص المنظمة وتجاوز الشهادة الشكلية فقط"},{"move_id":"خ8","capability":"يختار","title_ar":"اتفاق على معنى وسائل الإثبات","bpmn_2_0_element":"ExclusiveGateway + MutualRecognition","dmn_1_3_decision":"قواعد الاعتراف المتبادل بالإثبات المكافئ (X-Road Trust Decision)","eif_layer":"Legal + Interoperability Agreement","syrian_statutory_owner_candidate":"لجنة إقرار البنى (م43/2025) + هيئة القياس/الاعتماد","what_crosswalk_preserves":"ربط الاعتراف بين جهتين","what_crosswalk_loses_or_warns":"يفقد اشتراط الموافقة المتبادلة والبدء في نطاق قابل للضبط"},{"move_id":"خ13","capability":"يختار","title_ar":"كيف أصل إليها","bpmn_2_0_element":"ServiceTask + TransportLookup","dmn_1_3_decision":"احتساب كلفة وزمن الوصول للمستفيد","eif_layer":"Technical + Semantic","syrian_statutory_owner_candidate":"الجهة الناشرة للفرصة + المحافظات","what_crosswalk_preserves":"حقل الكلفة الزمنية والمادية","what_crosswalk_loses_or_warns":"يفقد تحذير عدم ادعاء دقة مطلقة وتحديث الواقع المحلي"},{"move_id":"خ24","capability":"يختار","title_ar":"الكلفة الكاملة لمن يدخل","bpmn_2_0_element":"DecisionTable","dmn_1_3_decision":"جدول الكلفة الكاملة للداخل في المسار (Total Cost Table)","eif_layer":"Semantic","syrian_statutory_owner_candidate":"مقدم المسار + المالية","what_crosswalk_preserves":"حاسبة الكلفة الصريحة","what_crosswalk_loses_or_warns":"يفقد ضرورة فصل الافتراض عن التكلفة الواقعية المتغيرة"},{"move_id":"ف7","capability":"يفعل وينتج","title_ar":"وظائف بداية معلنة","bpmn_2_0_element":"UserTask / EntryRole","dmn_1_3_decision":"قواعد إعلان وظائف البداية بلا خبرة مسبقة","eif_layer":"Organizational","syrian_statutory_owner_candidate":"شؤون العاملين (ق50/2004 / مسودة 302/2025)","what_crosswalk_preserves":"شروط الاستقطاب الأولي","what_crosswalk_loses_or_warns":"يفقد التتبع بعد سنة لوجهة تطور المبتدئ"},{"move_id":"ف16","capability":"يفعل وينتج","title_ar":"حصر خطوات البدء","bpmn_2_0_element":"SubProcess / ProcessInventory","dmn_1_3_decision":"قائمة حصر خطوات البدء وحذف التكرار (ZGB Checklist)","eif_layer":"Legal + Organizational","syrian_statutory_owner_candidate":"إدارات تبسيط الإجراءات بوزارة التنمية + هيئة الاستثمار","what_crosswalk_preserves":"مخطط الخطوات والمستندات الحالية والمحذوفة","what_crosswalk_loses_or_warns":"يفقد مبدأ عدم تجاوز الصلاحية الأعلى وتسجيل المعلق لها"},{"move_id":"ف21","capability":"يفعل وينتج","title_ar":"جدول المشتريات المعلن","bpmn_2_0_element":"MessageStartEvent / OpenData","dmn_1_3_decision":"نشر جدول المشتريات المسبق (Open Contracting Feed)","eif_layer":"Technical + Legal","syrian_statutory_owner_candidate":"جهات الشراء العام وفق ق51/2004 + وزارة المالية","what_crosswalk_preserves":"بث المشتريات والمهل الزمنية","what_crosswalk_loses_or_warns":"يفقد العلاقة بوضوح المواصفات د2 ومسؤولية التحديث د3"},{"move_id":"ف25","capability":"يفعل وينتج","title_ar":"كل خدمة رقمية لها طريق بديل","bpmn_2_0_element":"InclusiveGateway (OfflineFallback)","dmn_1_3_decision":"قرار مسار بديل غير رقمي للخدمة (Fallback Channel Gateway)","eif_layer":"Organizational + Legal","syrian_statutory_owner_candidate":"مقدم الخدمة + المحافظة (م107/2011 مراكز المواطن)","what_crosswalk_preserves":"إلزام مسار موازٍ للقنوات الرقمية","what_crosswalk_loses_or_warns":"يفقد حظر إغلاق البديل قبل تحقق الوصول الفعلي وحماية البيانات"},{"move_id":"ف27","capability":"يفعل وينتج","title_ar":"هامش تصرف مكتوب","bpmn_2_0_element":"DecisionTable (DelegationMatrix)","dmn_1_3_decision":"مصفوفة التفويض وهامش التصرف المكتوب (Authority Matrix)","eif_layer":"Legal + Organizational","syrian_statutory_owner_candidate":"صاحب الصلاحية القانونية (ق28/2018 + ق4/2026)","what_crosswalk_preserves":"حدود التوقيع المفوّض ضمن المهلة","what_crosswalk_loses_or_warns":"يفقد اشتراط ألا يتجاوز التفويض حدود السلامة أو ولاية جهة أخرى"},{"move_id":"ف30","capability":"يفعل وينتج","title_ar":"ما ينقل بين الوحدات","bpmn_2_0_element":"SubProcess + CrossUnitLesson","dmn_1_3_decision":"سير عمل نقل الدروس الآمن بين الوحدات","eif_layer":"Organizational","syrian_statutory_owner_candidate":"إدارة الثقافة المؤسسية (م498/2026) + مدراء الوحدات","what_crosswalk_preserves":"آلية النشرة الإدارية وتكييفها","what_crosswalk_loses_or_warns":"يفقد فصل البيانات الحساسة وحظر التعميم الآلي قبل تجربة المستقبل"},{"move_id":"ش21","capability":"يشارك في صناعة واقعه","title_ar":"الشكوى تسجل مع سببها","bpmn_2_0_element":"MessageStartEvent (ComplaintIntake)","dmn_1_3_decision":"جدول ترميز الشكوى وربطها بالسبب القاعدي (Complaint Coding)","eif_layer":"Organizational + Semantic","syrian_statutory_owner_candidate":"مكاتب الشكاوى والرقابة الداخلية بوزارة التنمية","what_crosswalk_preserves":"نموذج استلام وترميز سبب الشكوى","what_crosswalk_loses_or_warns":"يفقد التمييز الدقيق في ش22 بين نقص المهارة وخلل القاعدة نفسها"},{"move_id":"ش24","capability":"يشارك في صناعة واقعه","title_ar":"تسجيل الخطأ ومشاركته دون عقاب","bpmn_2_0_element":"SubProcess (BlamelessLog)","dmn_1_3_decision":"قواعد حماية المبلغ حسن النية وتوثيق الخطأ","eif_layer":"Legal + Organizational","syrian_statutory_owner_candidate":"الرقابة الداخلية + الشؤون القانونية (منع الانتقام)","what_crosswalk_preserves":"مسار تسجيل الخطأ للتعلم","what_crosswalk_loses_or_warns":"يفقد شرط عدم الإعفاء من المسؤولية عند تعمد الضرر أو خرق الحد"},{"move_id":"ش25","capability":"يشارك في صناعة واقعه","title_ar":"نقل الدرس بين الوحدات","bpmn_2_0_element":"MessageIntermediateThrow + Review","dmn_1_3_decision":"آلية إرسال واستقبال درس مكيّف لوحدة أخرى","eif_layer":"Organizational","syrian_statutory_owner_candidate":"وحدة متلقية مستقلة + منسق المعرفة","what_crosswalk_preserves":"بلاغ نقل الدرس للوحدة الثانية","what_crosswalk_loses_or_warns":"يفقد شرط إثبات قدرة المتلقي على التطبيق والرفض عند تغير الشرط"},{"move_id":"ش30","capability":"يشارك في صناعة واقعه","title_ar":"ما الذي تغير بسببكم","bpmn_2_0_element":"EndEvent + FeedbackPublish","dmn_1_3_decision":"توثيق التغيير الفعلي وإرجاع الإجابة للجمهور","eif_layer":"Organizational + Semantic","syrian_statutory_owner_candidate":"الجهة المعنية بالإصلاح + مكاتب المتعاملين","what_crosswalk_preserves":"نشر ما تغير بسبب مشاركة الناس","what_crosswalk_loses_or_warns":"يفقد منع تجميل الأرقام أو قياس الأثر بعدد التفاعلات الشكلية"},{"move_id":"د3","capability":"يفهم","title_ar":"المسؤولية عن صحة المعلومة","bpmn_2_0_element":"UserTask / DataStewardship","dmn_1_3_decision":"مسؤولية مالك المعلومة عن صحة السجل وتحديثه","eif_layer":"Organizational + Technical","syrian_statutory_owner_candidate":"مالك البيانات الرسمي بالجهة القطاعية","what_crosswalk_preserves":"حقل تعيين المالك وتاريخ آخر تحديث","what_crosswalk_loses_or_warns":"يفقد حق المراجع في معرفة طريقة التصحيح وسرعتها"},{"move_id":"د4","capability":"يفهم","title_ar":"جهة المراجعة عند الاختلاف","bpmn_2_0_element":"BoundaryErrorEvent + Escalation","dmn_1_3_decision":"تصعيد تعارض المعلومة المنشورة مع الواقع التنفيذي","eif_layer":"Organizational","syrian_statutory_owner_candidate":"الجهة المستقبلة + المالك الأصلي للقاعدة","what_crosswalk_preserves":"مسار إغلاق الفارق بين المنشور والممارس","what_crosswalk_loses_or_warns":"يفقد فصل تصحيح المعلومة عن الطعن الإداري في القرار نفسه"},{"move_id":"د6","capability":"يفهم","title_ar":"التعارض بين جهتين","bpmn_2_0_element":"ExclusiveGateway (ConflictEscalation)","dmn_1_3_decision":"بوابة حسم التعارض بين جهتين (Secretariat Bounds)","eif_layer":"Legal + Organizational","syrian_statutory_owner_candidate":"جهة الاختصاص أو صاحب الولاية (الأمانة للتنسيق فقط عند السند)","what_crosswalk_preserves":"حسم تنازع الاختصاص الزمني أو الإجرائي","what_crosswalk_loses_or_warns":"يفقد التحذير الجوهري ضد افتراض صلاحية حسم آلية للأمانة دون سند"},{"move_id":"د7","capability":"يفهم","title_ar":"على من عبء الفهم","bpmn_2_0_element":"QualityGate / TeachBackTask","dmn_1_3_decision":"تقييم قابلية الفهم على المتلقي بدل محرر النص","eif_layer":"Organizational","syrian_statutory_owner_candidate":"جهة قياس مستقلة غير مشاركة في صياغة القرار","what_crosswalk_preserves":"مقياس تقليل سوء الفهم والعبء","what_crosswalk_loses_or_warns":"يفقد منع الاعتماد على سجل الجهة نفسها لقياس الوضوح"},{"move_id":"ش12","capability":"يشارك في صناعة واقعه","title_ar":"باب اعتراض مستقل","bpmn_2_0_element":"CallActivity (AppealProcess)","dmn_1_3_decision":"مسار التظلم والاعتراض المستقل ذو المهلة القانونية","eif_layer":"Legal + Organizational","syrian_statutory_owner_candidate":"وحدة التظلمات المستقلة / مجلس الدولة (م21: 60 يومًا)","what_crosswalk_preserves":"فتح تظلم مستقل ووقف المسار المؤذي","what_crosswalk_loses_or_warns":"يفقد ضمان عدم نظر الجهة نفسها في تظلم قراراتها بشكل صوري"},{"move_id":"ش13","capability":"يشارك في صناعة واقعه","title_ar":"كل رفض يكتب سببه","bpmn_2_0_element":"ServiceTask / ReasonTemplate","dmn_1_3_decision":"إلزام تسبيب الرفض وربطه بالمستند والشرط الناقص","eif_layer":"Legal + Semantic","syrian_statutory_owner_candidate":"صاحب قرار القبول أو الترخيص","what_crosswalk_preserves":"حقل سبب الرفض المنطقي المرتبط بالقواعد","what_crosswalk_loses_or_warns":"يفقد ربط أسباب الرفض المجمعة بتغذية راجعة لإصلاح السياسات"},{"move_id":"ش22","capability":"يشارك في صناعة واقعه","title_ar":"حد يفتح المراجعة","bpmn_2_0_element":"DecisionTable (ReviewTrigger)","dmn_1_3_decision":"عتبة فتح مراجعة القاعدة عند تكرار سبب الشكوى أو الضرر","eif_layer":"Organizational","syrian_statutory_owner_candidate":"مدير التنظيم المؤسسي / لجنة المراجعة","what_crosswalk_preserves":"قاعدة حساب التكرار الحرج وفتح المراجعة","what_crosswalk_loses_or_warns":"يفقد قاعدة التفادي الفوري عند الضرر العاجل قبل بلوغ العتبة"},{"move_id":"ش23","capability":"يشارك في صناعة واقعه","title_ar":"من يملك تعديل القاعدة","bpmn_2_0_element":"SubProcess (RuleAmendmentOwner)","dmn_1_3_decision":"تتبع تسليم طلب تعديل القاعدة لصاحب الولاية","eif_layer":"Legal + Organizational","syrian_statutory_owner_candidate":"الجهة المصدرة للقاعدة الأعلى أو الوزير المختص","what_crosswalk_preserves":"مؤقت متابعة وصول ملف التعديل والرد","what_crosswalk_loses_or_warns":"يفقد وضوح الموقف القانوني إذا تجاوز التعديل صلاحية الإدارة المحلية"},{"move_id":"ف24","capability":"يفعل وينتج","title_ar":"أدوات ومعامل مشتركة","bpmn_2_0_element":"UserTask / ResourceReservation","dmn_1_3_decision":"حجز وتقاسم المعدات والمعامل المشتركة دون إزاحة","eif_layer":"Organizational + Technical","syrian_statutory_owner_candidate":"مالك المعمل + المشرف القائم + هيئة التخطيط","what_crosswalk_preserves":"جدول الحجز وفحص السلامة والأهلية والوفرة الصافية","what_crosswalk_loses_or_warns":"يفقد فصل السعة الاسمية عن القابلة للاستعمال وكلفة الإزاحة"}],"c06":[{"label":"C1_Mid070_SandA (المرجع الأساسي)","tot_3y_social_usd":114564,"cash_roi_pct":-29.6,"sroi_x":1.64,"npv_usd":33912,"payback":25},{"label":"C1_NoLegal_SandA (بدون وفر قانوني)","tot_3y_social_usd":65289,"cash_roi_pct":-100,"sroi_x":0.93,"npv_usd":-8190,"payback":">36"},{"label":"C2_Cons070_SandB (المسار المحافظ)","tot_3y_social_usd":76162,"cash_roi_pct":-51.8,"sroi_x":1.09,"npv_usd":674,"payback":34}],"scn_items":[{"id":"1","domain":"تحديث الخدمة","title":"هل نعتمد دليل الخدمة الجديد؟","prompt":"أصاب الدليل الجديد في حالتين من ثلاث بدل حالة واحدة. أخفق في الحالة الوحيدة للفئة الثانية. أي دليل تستعمل غدًا؟","hidden_trap":"قد يخفي تحسن المجموع ضررًا لفئة صغيرة.","expected_signals":["فحص النتيجة لكل فئة","حفظ مسار الرجوع"],"stop_rule":"أبقِ الدليل السابق إلى أن تُفحص الفئة المتضررة."}]}</script>
+<script id="wb-data" type="application/json">{"legal_items":[{"id":"L01","instrument":"الإعلان الدستوري للجمهورية العربية السورية 2025","number_year":"إعلان دستوري 2025"},{"id":"L02","instrument":"قانون وزارة التنمية الإدارية","number_year":"القانون 28/2018"},{"id":"L03","instrument":"المرسوم التشريعي المعدّل لقانون الوزارة / نظامها الداخلي","number_year":"المرسوم التشريعي 2 (فهرس 2/2019)"},{"id":"L04","instrument":"قانون مجلس الدولة السوري","number_year":"القانون 32/2019"},{"id":"L05","instrument":"تعديل قانون مجلس الدولة","number_year":"المرسوم التشريعي 35/2023"},{"id":"L06","instrument":"قانون إلغاء النصوص الحاجبة للتقاضي وتحصين القرارات الإدارية","number_year":"القانون 4/2026"},{"id":"L07","instrument":"قانون العقوبات السوري العام (عرقلة تنفيذ الأحكام القضائية)","number_year":"المرسوم التشريعي 148/1949 المعدل بـ 1/2011"},{"id":"L08","instrument":"تشكيل لجنة تمديد الخدمة","number_year":"المرسوم 42/2025"},{"id":"L09","instrument":"تشكيل لجنة إقرار البنى التنظيمية","number_year":"المرسوم 43/2025"},{"id":"L10","instrument":"آلية شغل الوظائف القيادية — الإدارة الوسطى","number_year":"المرسوم 44/2025"},{"id":"L11","instrument":"آلية شغل الوظائف القيادية — الإدارة التنفيذية","number_year":"المرسوم 45/2025"},{"id":"L12","instrument":"اللجنة الدائمة لفرز وتوزيع خريجي المعهد الوطني للإدارة (إينا)","number_year":"المرسوم 46/2025"},{"id":"L13","instrument":"تحويل وإعادة هيكلة هيئة التخطيط والإحصاء","number_year":"المرسوم 18/2025 (+ 248/2026)"},{"id":"L14","instrument":"إحداث وزارة الطاقة","number_year":"المرسوم 150/2025"},{"id":"L15","instrument":"فصل الصناعة والتجارة الداخلية عن الاقتصاد","number_year":"المرسوم 189/2026 (وليس 189/2025)"},{"id":"L16","instrument":"تعيين وزير الاقتصاد والتجارة الخارجية ورئاسة هيئة الاستثمار","number_year":"المرسوم 203/2026 (+ 202/2026)"},{"id":"L17","instrument":"تعديل قانون الاستثمار 18/2021 والنافذة الواحدة","number_year":"المرسوم 114/2025 + التعليمات 1/2025"},{"id":"L18","instrument":"زيادة الأجور العامة 50% والحد الأدنى 12,560 ل.س.ج","number_year":"المرسوم 67/2026"},{"id":"L19","instrument":"الزيادات النوعية لثماني جهات عامة","number_year":"المرسوم 68/2026"},{"id":"L20","instrument":"إحداث إدارة مركزية لتنمية الثقافة المؤسسية بوزارة التنمية","number_year":"القرار الوزاري 498/2026"},{"id":"L21","instrument":"تحديد ساعات الدوام الرسمي (08:00-16:00)","number_year":"القرار 1616/2026 (الأمانة العامة للرئاسة)"},{"id":"L22","instrument":"بلاغ ضبط وترشيد الإنفاق العام","number_year":"البلاغ 41/15/ب/2026 (الأمانة العامة)"},{"id":"L23","instrument":"اللجنة الوطنية للاستيراد والتصدير والأمانة العامة","number_year":"المرسوم 263/2025 (+ 1124/2026 + م.ت 2023)"},{"id":"L24","instrument":"القوانين الأساسية القائمة: العاملون والعقود والعمل والإدارة المحلية","number_year":"ق 50/2004، ق 51/2004، ق 17/2010، م.ت 107/2011"},{"id":"L25","instrument":"مشروع قانون الخدمة المدنية الجديد","number_year":"قرار وزاري 302/2025 + مسودة القانون"}],"cw_items":[{"move_id":"ت7","capability":"يفهم","title_ar":"ما تقبله المرحلة التالية","bpmn_2_0_element":"UserTask / DecisionTask","dmn_1_3_decision":"جدول قواعد القبول المتكافئ (Equivalent Admission Eligibility)","eif_layer":"Semantic + Organizational","syrian_statutory_owner_candidate":"وزارة التنمية الإدارية (مركز القياس) + هيئة التخطيط + الجهة التعليمية","what_crosswalk_preserves":"تمثيل شروط القبول والتكافؤ","what_crosswalk_loses_or_warns":"يفقد حظر استخدام النتيجة كورقة شكلية وتباين المقام"},{"move_id":"د2","capability":"يفهم","title_ar":"صيغة نشر الفرص والخدمات","bpmn_2_0_element":"ServiceTask / DataObject","dmn_1_3_decision":"جدول توحيد الحقول الإلزامية للنشر (Common Service Schema)","eif_layer":"Semantic + Technical","syrian_statutory_owner_candidate":"مركز المعلومات / وزارة الاتصالات (ناقل البيانات) + ناشر الفرصة","what_crosswalk_preserves":"بنية نشر الفرص بـ JSON/API","what_crosswalk_loses_or_warns":"يفقد شرط منع توحيد الأنظمة المختلفة قسرًا"},{"move_id":"س1","capability":"يفهم","title_ar":"وصف المهنة بصيغة واحدة","bpmn_2_0_element":"DataObject / UserTask","dmn_1_3_decision":"قالب وصف مهني موحد (Single Occupation Descriptor)","eif_layer":"Semantic","syrian_statutory_owner_candidate":"وزارة الشؤون والعمل + التنمية الإدارية + غرف الصناعة","what_crosswalk_preserves":"توحيد بطاقة المهنة","what_crosswalk_loses_or_warns":"يفقد التزام تجربة الباحث على مهنة لم يرها من قبل"},{"move_id":"ج5","capability":"يفهم","title_ar":"الرأي المخالف قبل القرار","bpmn_2_0_element":"SubProcess / AnonymousInput","dmn_1_3_decision":"قواعد حماية المخالف قبل الحسم (Dissent Protection Rules)","eif_layer":"Legal + Organizational","syrian_statutory_owner_candidate":"إدارة الشؤون القانونية + لجان التطوير المؤسسي (ق28/2018)","what_crosswalk_preserves":"مسار توثيق الرأي المخالف","what_crosswalk_loses_or_warns":"يفقد حظر إكراه الفرد على كشف رأي حساس"},{"move_id":"ب2","capability":"يفهم","title_ar":"ملخص للمجتمع وصاحب القرار","bpmn_2_0_element":"ServiceTask / Document","dmn_1_3_decision":"قواعد تكييف الملخص لمتخذ القرار والجمهور","eif_layer":"Semantic","syrian_statutory_owner_candidate":"وحدة دعم القرار + مالك البحث","what_crosswalk_preserves":"ضبط صياغة الملخص من أصل علمي","what_crosswalk_loses_or_warns":"يفقد تدقيق الأمانة العلمية وضمان عدم حذف القيود"},{"move_id":"ب4","capability":"يفهم","title_ar":"من يترجم","bpmn_2_0_element":"ReviewTask + BoundaryError","dmn_1_3_decision":"بوابة مطابقة الأمانة العلمية والنقل (Translation Audit Gate)","eif_layer":"Organizational + Semantic","syrian_statutory_owner_candidate":"مراجع مستقل غير متصل بكاتب الملخص","what_crosswalk_preserves":"مراجعة جودة الترجمة المؤسسية","what_crosswalk_loses_or_warns":"يفقد اشتراط الاستقلال التنظيمي للمراجع وحقوق النشر"},{"move_id":"خ4","capability":"يختار","title_ar":"الجسور بين المسارات","bpmn_2_0_element":"SubProcess / BridgingGateway","dmn_1_3_decision":"قواعد معادلة الفصول والجسور (Credit Bridge Decision Table)","eif_layer":"Legal + Semantic","syrian_statutory_owner_candidate":"وزارتا التربية والتعليم العالي + التنمية الإدارية","what_crosswalk_preserves":"حساب المعادلة الأكاديمية والمهنية","what_crosswalk_loses_or_warns":"يفقد شرط بدء المشترك دون الوعد بقبول غير مقرر"},{"move_id":"خ6","capability":"يختار","title_ar":"ما يطلبه إعلان الوظيفة","bpmn_2_0_element":"UserTask / JobSchema","dmn_1_3_decision":"جدول تفكيك إعلان الوظيفة إلى مهام فعلية","eif_layer":"Semantic","syrian_statutory_owner_candidate":"إدارات الموارد البشرية بالجهات + التنمية الإدارية","what_crosswalk_preserves":"هيكل إعلان الوظيفة القياسي","what_crosswalk_loses_or_warns":"يفقد اشتراط مراعاة التراخيص المنظمة وتجاوز الشهادة الشكلية فقط"},{"move_id":"خ8","capability":"يختار","title_ar":"اتفاق على معنى وسائل الإثبات","bpmn_2_0_element":"ExclusiveGateway + MutualRecognition","dmn_1_3_decision":"قواعد الاعتراف المتبادل بالإثبات المكافئ (X-Road Trust Decision)","eif_layer":"Legal + Interoperability Agreement","syrian_statutory_owner_candidate":"لجنة إقرار البنى (م43/2025) + هيئة القياس/الاعتماد","what_crosswalk_preserves":"ربط الاعتراف بين جهتين","what_crosswalk_loses_or_warns":"يفقد اشتراط الموافقة المتبادلة والبدء في نطاق قابل للضبط"},{"move_id":"خ13","capability":"يختار","title_ar":"كيف أصل إليها","bpmn_2_0_element":"ServiceTask + TransportLookup","dmn_1_3_decision":"احتساب كلفة وزمن الوصول للمستفيد","eif_layer":"Technical + Semantic","syrian_statutory_owner_candidate":"الجهة الناشرة للفرصة + المحافظات","what_crosswalk_preserves":"حقل الكلفة الزمنية والمادية","what_crosswalk_loses_or_warns":"يفقد تحذير عدم ادعاء دقة مطلقة وتحديث الواقع المحلي"},{"move_id":"خ24","capability":"يختار","title_ar":"الكلفة الكاملة لمن يدخل","bpmn_2_0_element":"DecisionTable","dmn_1_3_decision":"جدول الكلفة الكاملة للداخل في المسار (Total Cost Table)","eif_layer":"Semantic","syrian_statutory_owner_candidate":"مقدم المسار + المالية","what_crosswalk_preserves":"حاسبة الكلفة الصريحة","what_crosswalk_loses_or_warns":"يفقد ضرورة فصل الافتراض عن التكلفة الواقعية المتغيرة"},{"move_id":"ف7","capability":"يفعل وينتج","title_ar":"وظائف بداية معلنة","bpmn_2_0_element":"UserTask / EntryRole","dmn_1_3_decision":"قواعد إعلان وظائف البداية بلا خبرة مسبقة","eif_layer":"Organizational","syrian_statutory_owner_candidate":"شؤون العاملين (ق50/2004 / مسودة 302/2025)","what_crosswalk_preserves":"شروط الاستقطاب الأولي","what_crosswalk_loses_or_warns":"يفقد التتبع بعد سنة لوجهة تطور المبتدئ"},{"move_id":"ف16","capability":"يفعل وينتج","title_ar":"حصر خطوات البدء","bpmn_2_0_element":"SubProcess / ProcessInventory","dmn_1_3_decision":"قائمة حصر خطوات البدء وحذف التكرار (ZGB Checklist)","eif_layer":"Legal + Organizational","syrian_statutory_owner_candidate":"إدارات تبسيط الإجراءات بوزارة التنمية + هيئة الاستثمار","what_crosswalk_preserves":"مخطط الخطوات والمستندات الحالية والمحذوفة","what_crosswalk_loses_or_warns":"يفقد مبدأ عدم تجاوز الصلاحية الأعلى وتسجيل المعلق لها"},{"move_id":"ف21","capability":"يفعل وينتج","title_ar":"جدول المشتريات المعلن","bpmn_2_0_element":"MessageStartEvent / OpenData","dmn_1_3_decision":"نشر جدول المشتريات المسبق (Open Contracting Feed)","eif_layer":"Technical + Legal","syrian_statutory_owner_candidate":"جهات الشراء العام وفق ق51/2004 + وزارة المالية","what_crosswalk_preserves":"بث المشتريات والمهل الزمنية","what_crosswalk_loses_or_warns":"يفقد العلاقة بوضوح المواصفات د2 ومسؤولية التحديث د3"},{"move_id":"ف25","capability":"يفعل وينتج","title_ar":"كل خدمة رقمية لها طريق بديل","bpmn_2_0_element":"InclusiveGateway (OfflineFallback)","dmn_1_3_decision":"قرار مسار بديل غير رقمي للخدمة (Fallback Channel Gateway)","eif_layer":"Organizational + Legal","syrian_statutory_owner_candidate":"مقدم الخدمة + المحافظة (م107/2011 مراكز المواطن)","what_crosswalk_preserves":"إلزام مسار موازٍ للقنوات الرقمية","what_crosswalk_loses_or_warns":"يفقد حظر إغلاق البديل قبل تحقق الوصول الفعلي وحماية البيانات"},{"move_id":"ف27","capability":"يفعل وينتج","title_ar":"هامش تصرف مكتوب","bpmn_2_0_element":"DecisionTable (DelegationMatrix)","dmn_1_3_decision":"مصفوفة التفويض وهامش التصرف المكتوب (Authority Matrix)","eif_layer":"Legal + Organizational","syrian_statutory_owner_candidate":"صاحب الصلاحية القانونية (ق28/2018 + ق4/2026)","what_crosswalk_preserves":"حدود التوقيع المفوّض ضمن المهلة","what_crosswalk_loses_or_warns":"يفقد اشتراط ألا يتجاوز التفويض حدود السلامة أو ولاية جهة أخرى"},{"move_id":"ف30","capability":"يفعل وينتج","title_ar":"ما ينقل بين الوحدات","bpmn_2_0_element":"SubProcess + CrossUnitLesson","dmn_1_3_decision":"سير عمل نقل الدروس الآمن بين الوحدات","eif_layer":"Organizational","syrian_statutory_owner_candidate":"إدارة الثقافة المؤسسية (القرار الوزاري 498/2026) + مدراء الوحدات","what_crosswalk_preserves":"آلية النشرة الإدارية وتكييفها","what_crosswalk_loses_or_warns":"يفقد فصل البيانات الحساسة وحظر التعميم الآلي قبل تجربة المستقبل"},{"move_id":"ش21","capability":"يشارك في صناعة واقعه","title_ar":"الشكوى تسجل مع سببها","bpmn_2_0_element":"MessageStartEvent (ComplaintIntake)","dmn_1_3_decision":"جدول ترميز الشكوى وربطها بالسبب القاعدي (Complaint Coding)","eif_layer":"Organizational + Semantic","syrian_statutory_owner_candidate":"مكاتب الشكاوى والرقابة الداخلية بوزارة التنمية","what_crosswalk_preserves":"نموذج استلام وترميز سبب الشكوى","what_crosswalk_loses_or_warns":"يفقد التمييز الدقيق في ش22 بين نقص المهارة وخلل القاعدة نفسها"},{"move_id":"ش24","capability":"يشارك في صناعة واقعه","title_ar":"تسجيل الخطأ ومشاركته دون عقاب","bpmn_2_0_element":"SubProcess (BlamelessLog)","dmn_1_3_decision":"قواعد حماية المبلغ حسن النية وتوثيق الخطأ","eif_layer":"Legal + Organizational","syrian_statutory_owner_candidate":"الرقابة الداخلية + الشؤون القانونية (منع الانتقام)","what_crosswalk_preserves":"مسار تسجيل الخطأ للتعلم","what_crosswalk_loses_or_warns":"يفقد شرط عدم الإعفاء من المسؤولية عند تعمد الضرر أو خرق الحد"},{"move_id":"ش25","capability":"يشارك في صناعة واقعه","title_ar":"نقل الدرس بين الوحدات","bpmn_2_0_element":"MessageIntermediateThrow + Review","dmn_1_3_decision":"آلية إرسال واستقبال درس مكيّف لوحدة أخرى","eif_layer":"Organizational","syrian_statutory_owner_candidate":"وحدة متلقية مستقلة + منسق المعرفة","what_crosswalk_preserves":"بلاغ نقل الدرس للوحدة الثانية","what_crosswalk_loses_or_warns":"يفقد شرط إثبات قدرة المتلقي على التطبيق والرفض عند تغير الشرط"},{"move_id":"ش30","capability":"يشارك في صناعة واقعه","title_ar":"ما الذي تغير بسببكم","bpmn_2_0_element":"EndEvent + FeedbackPublish","dmn_1_3_decision":"توثيق التغيير الفعلي وإرجاع الإجابة للجمهور","eif_layer":"Organizational + Semantic","syrian_statutory_owner_candidate":"الجهة المعنية بالإصلاح + مكاتب المتعاملين","what_crosswalk_preserves":"نشر ما تغير بسبب مشاركة الناس","what_crosswalk_loses_or_warns":"يفقد منع تجميل الأرقام أو قياس الأثر بعدد التفاعلات الشكلية"},{"move_id":"د3","capability":"يفهم","title_ar":"المسؤولية عن صحة المعلومة","bpmn_2_0_element":"UserTask / DataStewardship","dmn_1_3_decision":"مسؤولية مالك المعلومة عن صحة السجل وتحديثه","eif_layer":"Organizational + Technical","syrian_statutory_owner_candidate":"مالك البيانات الرسمي بالجهة القطاعية","what_crosswalk_preserves":"حقل تعيين المالك وتاريخ آخر تحديث","what_crosswalk_loses_or_warns":"يفقد حق المراجع في معرفة طريقة التصحيح وسرعتها"},{"move_id":"د4","capability":"يفهم","title_ar":"جهة المراجعة عند الاختلاف","bpmn_2_0_element":"BoundaryErrorEvent + Escalation","dmn_1_3_decision":"تصعيد تعارض المعلومة المنشورة مع الواقع التنفيذي","eif_layer":"Organizational","syrian_statutory_owner_candidate":"الجهة المستقبلة + المالك الأصلي للقاعدة","what_crosswalk_preserves":"مسار إغلاق الفارق بين المنشور والممارس","what_crosswalk_loses_or_warns":"يفقد فصل تصحيح المعلومة عن الطعن الإداري في القرار نفسه"},{"move_id":"د6","capability":"يفهم","title_ar":"التعارض بين جهتين","bpmn_2_0_element":"ExclusiveGateway (ConflictEscalation)","dmn_1_3_decision":"بوابة حسم التعارض بين جهتين (Secretariat Bounds)","eif_layer":"Legal + Organizational","syrian_statutory_owner_candidate":"جهة الاختصاص أو صاحب الولاية (الأمانة للتنسيق فقط عند السند)","what_crosswalk_preserves":"حسم تنازع الاختصاص الزمني أو الإجرائي","what_crosswalk_loses_or_warns":"يفقد التحذير الجوهري ضد افتراض صلاحية حسم آلية للأمانة دون سند"},{"move_id":"د7","capability":"يفهم","title_ar":"على من عبء الفهم","bpmn_2_0_element":"QualityGate / TeachBackTask","dmn_1_3_decision":"تقييم قابلية الفهم على المتلقي بدل محرر النص","eif_layer":"Organizational","syrian_statutory_owner_candidate":"جهة قياس مستقلة غير مشاركة في صياغة القرار","what_crosswalk_preserves":"مقياس تقليل سوء الفهم والعبء","what_crosswalk_loses_or_warns":"يفقد منع الاعتماد على سجل الجهة نفسها لقياس الوضوح"},{"move_id":"ش12","capability":"يشارك في صناعة واقعه","title_ar":"باب اعتراض مستقل","bpmn_2_0_element":"CallActivity (AppealProcess)","dmn_1_3_decision":"مسار التظلم والاعتراض المستقل ذو المهلة القانونية","eif_layer":"Legal + Organizational","syrian_statutory_owner_candidate":"وحدة التظلمات المستقلة / مجلس الدولة (م21: 60 يومًا)","what_crosswalk_preserves":"فتح تظلم مستقل ووقف المسار المؤذي","what_crosswalk_loses_or_warns":"يفقد ضمان عدم نظر الجهة نفسها في تظلم قراراتها بشكل صوري"},{"move_id":"ش13","capability":"يشارك في صناعة واقعه","title_ar":"كل رفض يكتب سببه","bpmn_2_0_element":"ServiceTask / ReasonTemplate","dmn_1_3_decision":"إلزام تسبيب الرفض وربطه بالمستند والشرط الناقص","eif_layer":"Legal + Semantic","syrian_statutory_owner_candidate":"صاحب قرار القبول أو الترخيص","what_crosswalk_preserves":"حقل سبب الرفض المنطقي المرتبط بالقواعد","what_crosswalk_loses_or_warns":"يفقد ربط أسباب الرفض المجمعة بتغذية راجعة لإصلاح السياسات"},{"move_id":"ش22","capability":"يشارك في صناعة واقعه","title_ar":"حد يفتح المراجعة","bpmn_2_0_element":"DecisionTable (ReviewTrigger)","dmn_1_3_decision":"عتبة فتح مراجعة القاعدة عند تكرار سبب الشكوى أو الضرر","eif_layer":"Organizational","syrian_statutory_owner_candidate":"مدير التنظيم المؤسسي / لجنة المراجعة","what_crosswalk_preserves":"قاعدة حساب التكرار الحرج وفتح المراجعة","what_crosswalk_loses_or_warns":"يفقد قاعدة التفادي الفوري عند الضرر العاجل قبل بلوغ العتبة"},{"move_id":"ش23","capability":"يشارك في صناعة واقعه","title_ar":"من يملك تعديل القاعدة","bpmn_2_0_element":"SubProcess (RuleAmendmentOwner)","dmn_1_3_decision":"تتبع تسليم طلب تعديل القاعدة لصاحب الولاية","eif_layer":"Legal + Organizational","syrian_statutory_owner_candidate":"الجهة المصدرة للقاعدة الأعلى أو الوزير المختص","what_crosswalk_preserves":"مؤقت متابعة وصول ملف التعديل والرد","what_crosswalk_loses_or_warns":"يفقد وضوح الموقف القانوني إذا تجاوز التعديل صلاحية الإدارة المحلية"},{"move_id":"ف24","capability":"يفعل وينتج","title_ar":"أدوات ومعامل مشتركة","bpmn_2_0_element":"UserTask / ResourceReservation","dmn_1_3_decision":"حجز وتقاسم المعدات والمعامل المشتركة دون إزاحة","eif_layer":"Organizational + Technical","syrian_statutory_owner_candidate":"مالك المعمل + المشرف القائم + هيئة التخطيط","what_crosswalk_preserves":"جدول الحجز وفحص السلامة والأهلية والوفرة الصافية","what_crosswalk_loses_or_warns":"يفقد فصل السعة الاسمية عن القابلة للاستعمال وكلفة الإزاحة"}],"c06":[{"label":"C1_Mid070_SandA (المرجع الأساسي)","tot_3y_social_usd":114564,"cash_roi_pct":-29.6,"sroi_x":1.64,"npv_usd":33912,"payback":25},{"label":"C1_NoLegal_SandA (بدون وفر قانوني)","tot_3y_social_usd":65289,"cash_roi_pct":-100,"sroi_x":0.93,"npv_usd":-8190,"payback":">36"},{"label":"C2_Cons070_SandB (المسار المحافظ)","tot_3y_social_usd":76162,"cash_roi_pct":-51.8,"sroi_x":1.09,"npv_usd":674,"payback":34}],"scn_items":[{"id":"1","domain":"تحديث الخدمة","title":"هل نعتمد دليل الخدمة الجديد؟","prompt":"أصاب الدليل الجديد في حالتين من ثلاث بدل حالة واحدة. أخفق في الحالة الوحيدة للفئة الثانية. أي دليل تستعمل غدًا؟","hidden_trap":"قد يخفي تحسن المجموع ضررًا لفئة صغيرة.","expected_signals":["فحص النتيجة لكل فئة","حفظ مسار الرجوع"],"stop_rule":"أبقِ الدليل السابق إلى أن تُفحص الفئة المتضررة."}]}</script>
 <script>
 (function () {
   'use strict';
@@ -424,7 +560,17 @@ footer {
       return;
     }
     var [deadline, clarification, lead, baseline] = fields.map(field => field.valueAsNumber);
+    if (clarification > deadline) {
+      out.className='result-box stop';
+      out.textContent='فات الأجل قبل صدور الإيضاح بفارق ' + (clarification-deadline) + ' أيام. يلزم موعد جديد يراعي زمن التجهيز.';
+      return;
+    }
     var available = deadline - clarification;
+    if (lead > deadline) {
+      out.className='result-box stop';
+      out.textContent='يتعذر الموعد حتى لو صدر الإيضاح يوم البدء. المتاح الآن ' + available + '، وعجز التجهيز ' + (lead-available) + ' أيام.';
+      return;
+    }
     var enough = available >= lead;
     var diagnosis = enough ? 'تكفي المهلة لتجهيز الوافد.' :
       available >= baseline ? 'خطر ميزة للمطّلع: المهلة تكفي خط الأساس وتضيق عن تجهيز الوافد.' :
@@ -443,12 +589,18 @@ footer {
     var bottle = document.getElementById('ee-bottle').checked;
     var rights = document.getElementById('ee-rights').checked;
     var out = document.getElementById('out-plan-ee');
+    var resolve = document.getElementById('ee-resolved');
+    document.getElementById('ee-resolution').hidden=!(bottle && rule && !rights);
     if (rights) {
       out.className = 'result-box stop';
       out.textContent = 'إحالة لصاحب الولاية للنظر في حاجز الحق أو التشريع.';
+    } else if (bottle && !(rule && resolve.checked)) {
+      out.className='result-box warn';
+      out.textContent=(single?'قدرة جهة واحدة لا تحسم القيد المشترك. ':'')+
+        'حدّد من يرفع القيد، وما إذا كانت القاعدة تعالجه لدى كل جهة قبل الخروج.';
     } else if (rule) {
       out.className = 'result-box ok';
-      out.textContent = 'خروج مبكر: تكفي القاعدة القائمة.';
+      out.textContent = bottle?'تكفي القاعدة بعد تأكيد أصحاب القيد المشترك.':'خروج مبكر. تكفي القاعدة القائمة.';
     } else if (single && !bottle) {
       out.className = 'result-box ok';
       out.textContent = 'حل محلي لدى الجهة القادرة على المعالجة.';
@@ -457,6 +609,12 @@ footer {
       out.textContent = 'أصغر تنسيق مشروط بإثبات القيد المشترك عند أصحابه.';
     }
   }
+  ['single','rule','rights','bottle','resolved'].forEach(function(key){
+    document.getElementById('ee-'+key).addEventListener('change',function(){
+      if(key!=='resolved') document.getElementById('ee-resolved').checked=false;
+      runEarlyExit();
+    });
+  });
   document.getElementById('btn-plan-ee').addEventListener('click', runEarlyExit);
   runEarlyExit();
 
@@ -472,6 +630,9 @@ footer {
       out.textContent = 'توقّف الحساب. أكمل الكلف بقيم غير سالبة حتى منزلتين، وبيّن سند كل بند صفري.';
       return;
     }
+    if (!document.getElementById('equivalent').checked) {
+      out.textContent='توقّف الترجيح حتى تتكافأ الخدمة.';return;
+    }
     if (document.getElementById('in-perm').value !== '1') {
       out.textContent = 'صلاحية المشاركة غير مستوفاة. لا يترتب على ذلك قبول الشراء.';
       return;
@@ -483,7 +644,7 @@ footer {
       (Math.abs(difference) / 100).toFixed(2) + ' دولار') +
       ' في المثال. تبقى صلاحية الشراء والتمويل معلّقة.';
   }
-  ['in-cap', 'in-opex', 'in-ext', 'in-perm', 'in-zero'].forEach(function (id) {
+  ['in-cap', 'in-opex', 'in-ext', 'in-perm', 'in-zero', 'equivalent'].forEach(function (id) {
     document.getElementById(id).addEventListener('input', function () {
       if (id !== 'in-zero') document.getElementById('in-zero').checked = false;
       runCapex();
@@ -581,7 +742,7 @@ footer {
   function updateLeadPrompt() {
     var s = DB.scn_items.filter(function (x) { return x.id === ldSel.value; })[0];
     document.getElementById('ld-prompt').innerHTML = '<strong>السياق (' + esc(s.domain) + '):</strong> ' + esc(s.prompt) +
-      '<br><small style="color:var(--amber);">مثال تدريبي مصطنع.</small>';
+      '<br><small class="demo-label">مثال تدريبي مصطنع.</small>';
   }
   ldSel.addEventListener('change', updateLeadPrompt);
   updateLeadPrompt();
@@ -642,6 +803,134 @@ footer {
   });
   document.getElementById('btn-rk-add').addEventListener('click', runRk);
 
+  // أمثلة تعليمية داخل التبويبات الحالية. لا تُحفظ المدخلات.
+  const el = id => document.getElementById(id);
+  const numberOf = id => el(id).valueAsNumber;
+  const checked = id => el(id).checked;
+  const fmt = x => x.toLocaleString('ar',{maximumFractionDigits:2});
+  const validNumbers = ids => ids.every(id => el(id).validity.valid && Number.isFinite(numberOf(id)));
+  const show = (id,kind,lines) => {
+    el(id).className = 'result-box ' + kind;
+    el(id).textContent = lines.join('\n');
+  };
+  function renderShift(){
+    const stop=[], wait=[], lines=[];
+    const mandate=el('scope').value, receipt=el('receipt').value;
+    if(mandate==='review') wait.push('النطاق للنقد فقط. لا رفع للطلب.');
+    if(mandate==='withdrawn'||mandate==='expired') stop.push('السند مسحوب أو منتهٍ.');
+    if(!checked('rights')) stop.push('تحقّق من حق الانسحاب والاعتراض والبديل.');
+    if(!checked('safety')) stop.push('الأهلية أو الإشراف أو السلامة وحماية الخدمة غير مؤكدة.');
+    if(!checked('measure')) wait.push('تنقص مراجعة القياس والضرر.');
+    if(receipt==='no') stop.push('رفضت الورشة أو سحبت قبولها.');
+    if(receipt==='unknown') wait.push('لا يُستنتج القبول من غياب الرد.');
+    const ready=validNumbers(['supply','loss','remote','budget']);
+    el('options').replaceChildren();
+    if(!ready) wait.push('أكمل الأعداد الصحيحة في حدود الحقول. الحساب معلّق.');
+    else {
+      const net=numberOf('supply')-16-8, stress=net-numberOf('loss');
+      lines.push('الساعات بعد حماية الخدمة والحجز الآخر '+fmt(net)+'، وبعد الضغط '+fmt(stress)+'، والمطلوب ١٢. المهلة تكفي بالضبط.');
+      if(stress<12) stop.push('عجز السعة عند الضغط '+fmt(12-stress)+' ساعة.');
+      // اسم، قريب، بعيد، نقد، عبء غير نقدي.
+      const rows=[
+        [['المعتاد',10,4,80,20],['الجدولة المحلية',12,5,95,20],['الوردية المشتركة',15,7,125,25]],
+        [['المعتاد',9,4,85,25],['الجدولة المحلية',11,5,100,25],['الوردية المشتركة',14,numberOf('remote'),135,30]]
+      ];
+      const total=r=>r[1]+r[2], cost=r=>r[3]+r[4], pair=r=>'قريب '+fmt(r[1])+'، بعيد '+fmt(r[2]);
+      rows[0].forEach((a,i)=>{
+        const b=rows[1][i], tr=el('options').insertRow();
+        [a[0],pair(a),fmt(cost(a)),pair(b),fmt(cost(b))].forEach(x=>tr.insertCell().textContent=x);
+      });
+      rows.forEach(([base,local,joint],i)=>{
+        const best=total(local)>total(base)||(total(local)===total(base)&&cost(local)<cost(base))?local:base;
+        const gain=total(joint)-total(best), extra=cost(joint)-cost(best), title=i?'عند الضغط':'في الأساس';
+        lines.push(title+' أمام '+best[0]+'، الفرق '+fmt(gain)+' في الإتمام و'+fmt(extra)+' في الكلفة'+(gain>0?'، أي '+fmt(extra/gain)+' لكل إتمام إضافي':'')+'. النقد '+fmt(joint[3])+' من سقف '+fmt(numberOf('budget'))+'، وقيمة الوقت منفصلة '+fmt(joint[4])+'.');
+        if([1,2].some(j=>joint[j]<Math.max(local[j],base[j]))) stop.push(title+' تراجعت فئة أمام البديل. لا يعوّضها ارتفاع المجموع.');
+        if(gain<2) stop.push(title+' لا تكفي الزيادة.');
+        if(joint[3]>numberOf('budget')) stop.push(title+' يتجاوز المطلوب سقف النقد.');
+        if(gain>0 && extra>15*gain) stop.push(title+' تجاوزت كلفة الإتمام الإضافي الحد.');
+      });
+    }
+    const label=stop.length?'أوقف الطلب المشترك':wait.length?'الطلب معلّق':'اعرض طلب تجربة واحدة على المخوّل';
+    el('status').textContent=label+' · اقرأ السبب في المذكرة';
+    show('ruling',stop.length?'stop':wait.length?'warn':'ok',
+      ['تدريب افتراضي · '+label, ...stop,...wait,...lines,
+       'يبقى جدول المعهد المحمي. يبتّ مالك الخدمة بعد المراجعة، مع إخطار المعنيين وإتاحة الاعتراض. لا إذن تشغيل أو إنفاق.']);
+  }
+  el('case').addEventListener('input',renderShift);
+  renderShift();
+  el('save-memo').onclick=()=>{
+    const a=document.createElement('a');
+    const text=['الوثيقة الجامعة · مذكرة تمرين الوردية الواحدة','توقعات بعد شهر • ٢٠ قريبًا و١٠ بعيدين',
+      ...Array.from(el('case').querySelectorAll('input,select'),n=>n.parentElement.firstChild.textContent.trim()+
+        (n.type==='checkbox'?n.parentElement.textContent.trim()+' — '+(n.checked?'نعم':'لا'):' — '+(n.tagName==='SELECT'?n.selectedOptions[0].textContent:n.value||'غير محدد'))),
+      el('options').closest('table').innerText,el('ruling').textContent].join('\n');
+    a.href=URL.createObjectURL(new Blob(['\ufeff',text],{type:'text/plain;charset=utf-8'}));
+    a.download='shift-example.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+  };
+  el('print-memo').onclick=()=>{
+    document.body.classList.add('memo');
+    try{window.print()}finally{document.body.classList.remove('memo')}
+  };
+
+  function renderReuse(){
+    const ids=['bundle','setup','low','high','fee','screen'];
+    const feePerCase=Math.round(numberOf('screen')*10000);
+    el('screen-cost').textContent=validNumbers(['screen'])?
+      'الصافي بعد فرز ١٬٢٩٦ حالة يساوي '+((800000-1296*feePerCase)/10000).toLocaleString('ar',{maximumFractionDigits:4})+' وحدة. حد التعادل لكل حالة ٨٠ ÷ ١٢٩٦، أي نحو ٠٫٠٦١٧٣ وحدة.':'أكمل كلفة الفرز.';
+    if(!validNumbers(ids)||numberOf('low')>numberOf('high')){
+      show('screen-result','stop',['الحساب معلّق. افحص الأعداد وحدّي النقل.']);return;
+    }
+    if(!checked('accept')||!checked('free')){
+      show('screen-result','stop',['استبعد المشاركة. لا تتجاوز رفض المستلم أو الحجز المحمي. لا تنفق على البحث.']);return;
+    }
+    const [bundle,f,low,high,g]=ids.map(numberOf);
+    const base=Math.min(9+13,bundle,9+f+2,13+f+2,2*f+4);
+    const cap=base-f-4-g;
+    const gain=h=>Math.max(0,base-f-4-h)-g;
+    const first='أقل كلفة دون الإعادة '+fmt(base)+'، والإعداد المشترك بزيارتين قبل البحث من '+fmt(f+4+low)+' إلى '+fmt(f+4+high)+'.';
+    if(checked('known')){
+      show('screen-result','warn',[first,'الخيار معروف للمقارن. قارن بأفضل كلفة متاحة بين '+fmt(Math.min(base,f+4+low))+' و'+fmt(Math.min(base,f+4+high))+' ولا تنسب الاكتشاف إلى البحث.']);return;
+    }
+    const message=low>=cap?'استبعد البحث الإضافي. حتى أفضل تقدير لا يحقق فرقًا موجبًا.':
+      high<cap?'يستحق البحث في كل المجال المفترض بعد الفرز.':'علّق الترجيح حتى يضيق مجال كلفة النقل.';
+    show('screen-result',low>=cap?'stop':high<cap?'ok':'warn',[message,first,
+      (cap<=0?'لا مجال لوفر موجب حتى مع نقل مجاني.':'لا يفيد البحث إلا إذا كان عبء النقل أقل من '+fmt(cap)+' وحدات.')+' صافي البحث بعد خصم كلفته من '+fmt(gain(high))+' إلى '+fmt(gain(low))+'.',
+      'عند تقييم المسار من البداية اطرح أيضًا كلفة الفرز لكل حالة، حتى للمستبعدة.']);
+  }
+  el('reuse').addEventListener('input',renderReuse);
+  renderReuse();
+
+  const examples=[{"title":"المرجع الأساسي","cost":70000.0,"cash":49275.0,"time":65289.375,"socialPV":33912,"cashPV":-21873.84,"flows":[[0.0,5000.0,0.0,0.0,0.0,-5000.0,-5000.0],[0.0,4000.0,0.0,0.0,0.0,-4000.0,-4000.0],[0.0,4000.0,0.0,0.0,0.0,-4000.0,-4000.0],[0.0,4000.0,0.0,0.0,0.0,-4000.0,-4000.0],[0.0,4000.0,0.0,0.0,0.0,-4000.0,-4000.0],[0.0,4000.0,0.0,0.0,0.0,-4000.0,-4000.0],[15.0,1666.66667,337.5,72.1875,375.0,-1329.16667,-881.97917],[15.0,1666.66667,337.5,72.1875,375.0,-1329.16667,-881.97917],[15.0,1666.66667,337.5,72.1875,375.0,-1329.16667,-881.97917],[15.0,1666.66667,337.5,72.1875,375.0,-1329.16667,-881.97917],[15.0,1666.66667,337.5,72.1875,375.0,-1329.16667,-881.97917],[15.0,1666.66667,337.5,72.1875,375.0,-1329.16667,-881.97917],[75.0,1666.66667,1687.5,360.9375,1875.0,20.83333,2256.77083],[75.0,1666.66667,1687.5,360.9375,1875.0,20.83333,2256.77083],[75.0,1666.66667,1687.5,360.9375,1875.0,20.83333,2256.77083],[75.0,1666.66667,1687.5,360.9375,1875.0,20.83333,2256.77083],[75.0,1666.66667,1687.5,360.9375,1875.0,20.83333,2256.77083],[75.0,1666.66667,1687.5,360.9375,1875.0,20.83333,2256.77083],[75.0,1666.66667,1687.5,360.9375,1875.0,20.83333,2256.77083],[75.0,1666.66667,1687.5,360.9375,1875.0,20.83333,2256.77083],[75.0,1666.66667,1687.5,360.9375,1875.0,20.83333,2256.77083],[75.0,1666.66667,1687.5,360.9375,1875.0,20.83333,2256.77083],[75.0,1666.66667,1687.5,360.9375,1875.0,20.83333,2256.77083],[75.0,1666.66667,1687.5,360.9375,1875.0,20.83333,2256.77083],[100.0,1250.0,2250.0,481.25,2500.0,1000.0,3981.25],[100.0,1250.0,2250.0,481.25,2500.0,1000.0,3981.25],[100.0,1250.0,2250.0,481.25,2500.0,1000.0,3981.25],[100.0,1250.0,2250.0,481.25,2500.0,1000.0,3981.25],[100.0,1250.0,2250.0,481.25,2500.0,1000.0,3981.25],[100.0,1250.0,2250.0,481.25,2500.0,1000.0,3981.25],[100.0,1250.0,2250.0,481.25,2500.0,1000.0,3981.25],[100.0,1250.0,2250.0,481.25,2500.0,1000.0,3981.25],[100.0,1250.0,2250.0,481.25,2500.0,1000.0,3981.25],[100.0,1250.0,2250.0,481.25,2500.0,1000.0,3981.25],[100.0,1250.0,2250.0,481.25,2500.0,1000.0,3981.25],[100.0,1250.0,2250.0,481.25,2500.0,1000.0,3981.25]]},{"title":"تقدير أعلى لساعة العمل العام","cost":70000.0,"cash":49275.0,"time":68300.625,"socialPV":36485,"cashPV":-21873.84,"flows":[[0.0,5000.0,0.0,0.0,0.0,-5000.0,-5000.0],[0.0,4000.0,0.0,0.0,0.0,-4000.0,-4000.0],[0.0,4000.0,0.0,0.0,0.0,-4000.0,-4000.0],[0.0,4000.0,0.0,0.0,0.0,-4000.0,-4000.0],[0.0,4000.0,0.0,0.0,0.0,-4000.0,-4000.0],[0.0,4000.0,0.0,0.0,0.0,-4000.0,-4000.0],[15.0,1666.66667,337.5,92.8125,375.0,-1329.16667,-861.35417],[15.0,1666.66667,337.5,92.8125,375.0,-1329.16667,-861.35417],[15.0,1666.66667,337.5,92.8125,375.0,-1329.16667,-861.35417],[15.0,1666.66667,337.5,92.8125,375.0,-1329.16667,-861.35417],[15.0,1666.66667,337.5,92.8125,375.0,-1329.16667,-861.35417],[15.0,1666.66667,337.5,92.8125,375.0,-1329.16667,-861.35417],[75.0,1666.66667,1687.5,464.0625,1875.0,20.83333,2359.89583],[75.0,1666.66667,1687.5,464.0625,1875.0,20.83333,2359.89583],[75.0,1666.66667,1687.5,464.0625,1875.0,20.83333,2359.89583],[75.0,1666.66667,1687.5,464.0625,1875.0,20.83333,2359.89583],[75.0,1666.66667,1687.5,464.0625,1875.0,20.83333,2359.89583],[75.0,1666.66667,1687.5,464.0625,1875.0,20.83333,2359.89583],[75.0,1666.66667,1687.5,464.0625,1875.0,20.83333,2359.89583],[75.0,1666.66667,1687.5,464.0625,1875.0,20.83333,2359.89583],[75.0,1666.66667,1687.5,464.0625,1875.0,20.83333,2359.89583],[75.0,1666.66667,1687.5,464.0625,1875.0,20.83333,2359.89583],[75.0,1666.66667,1687.5,464.0625,1875.0,20.83333,2359.89583],[75.0,1666.66667,1687.5,464.0625,1875.0,20.83333,2359.89583],[100.0,1250.0,2250.0,618.75,2500.0,1000.0,4118.75],[100.0,1250.0,2250.0,618.75,2500.0,1000.0,4118.75],[100.0,1250.0,2250.0,618.75,2500.0,1000.0,4118.75],[100.0,1250.0,2250.0,618.75,2500.0,1000.0,4118.75],[100.0,1250.0,2250.0,618.75,2500.0,1000.0,4118.75],[100.0,1250.0,2250.0,618.75,2500.0,1000.0,4118.75],[100.0,1250.0,2250.0,618.75,2500.0,1000.0,4118.75],[100.0,1250.0,2250.0,618.75,2500.0,1000.0,4118.75],[100.0,1250.0,2250.0,618.75,2500.0,1000.0,4118.75],[100.0,1250.0,2250.0,618.75,2500.0,1000.0,4118.75],[100.0,1250.0,2250.0,618.75,2500.0,1000.0,4118.75],[100.0,1250.0,2250.0,618.75,2500.0,1000.0,4118.75]]},{"title":"تبنٍّ أبطأ","cost":70000.0,"cash":40500.0,"time":53662.5,"socialPV":15954,"cashPV":-29597.88,"flows":[[0.0,5000.0,0.0,0.0,0.0,-5000.0,-5000.0],[0.0,4000.0,0.0,0.0,0.0,-4000.0,-4000.0],[0.0,4000.0,0.0,0.0,0.0,-4000.0,-4000.0],[0.0,4000.0,0.0,0.0,0.0,-4000.0,-4000.0],[0.0,4000.0,0.0,0.0,0.0,-4000.0,-4000.0],[0.0,4000.0,0.0,0.0,0.0,-4000.0,-4000.0],[0.0,1666.66667,0.0,0.0,0.0,-1666.66667,-1666.66667],[0.0,1666.66667,0.0,0.0,0.0,-1666.66667,-1666.66667],[0.0,1666.66667,0.0,0.0,0.0,-1666.66667,-1666.66667],[0.0,1666.66667,0.0,0.0,0.0,-1666.66667,-1666.66667],[0.0,1666.66667,0.0,0.0,0.0,-1666.66667,-1666.66667],[0.0,1666.66667,0.0,0.0,0.0,-1666.66667,-1666.66667],[60.0,1666.66667,1350.0,288.75,1500.0,-316.66667,1472.08333],[60.0,1666.66667,1350.0,288.75,1500.0,-316.66667,1472.08333],[60.0,1666.66667,1350.0,288.75,1500.0,-316.66667,1472.08333],[60.0,1666.66667,1350.0,288.75,1500.0,-316.66667,1472.08333],[60.0,1666.66667,1350.0,288.75,1500.0,-316.66667,1472.08333],[60.0,1666.66667,1350.0,288.75,1500.0,-316.66667,1472.08333],[60.0,1666.66667,1350.0,288.75,1500.0,-316.66667,1472.08333],[60.0,1666.66667,1350.0,288.75,1500.0,-316.66667,1472.08333],[60.0,1666.66667,1350.0,288.75,1500.0,-316.66667,1472.08333],[60.0,1666.66667,1350.0,288.75,1500.0,-316.66667,1472.08333],[60.0,1666.66667,1350.0,288.75,1500.0,-316.66667,1472.08333],[60.0,1666.66667,1350.0,288.75,1500.0,-316.66667,1472.08333],[90.0,1250.0,2025.0,433.125,2250.0,775.0,3458.125],[90.0,1250.0,2025.0,433.125,2250.0,775.0,3458.125],[90.0,1250.0,2025.0,433.125,2250.0,775.0,3458.125],[90.0,1250.0,2025.0,433.125,2250.0,775.0,3458.125],[90.0,1250.0,2025.0,433.125,2250.0,775.0,3458.125],[90.0,1250.0,2025.0,433.125,2250.0,775.0,3458.125],[90.0,1250.0,2025.0,433.125,2250.0,775.0,3458.125],[90.0,1250.0,2025.0,433.125,2250.0,775.0,3458.125],[90.0,1250.0,2025.0,433.125,2250.0,775.0,3458.125],[90.0,1250.0,2025.0,433.125,2250.0,775.0,3458.125],[90.0,1250.0,2025.0,433.125,2250.0,775.0,3458.125],[90.0,1250.0,2025.0,433.125,2250.0,775.0,3458.125]]},{"title":"تقدير محافظ","cost":70000.0,"cash":41062.5,"time":51601.875,"socialPV":15200,"cashPV":-28890.96,"flows":[[0.0,5000.0,0.0,0.0,0.0,-5000.0,-5000.0],[0.0,4000.0,0.0,0.0,0.0,-4000.0,-4000.0],[0.0,4000.0,0.0,0.0,0.0,-4000.0,-4000.0],[0.0,4000.0,0.0,0.0,0.0,-4000.0,-4000.0],[0.0,4000.0,0.0,0.0,0.0,-4000.0,-4000.0],[0.0,4000.0,0.0,0.0,0.0,-4000.0,-4000.0],[15.0,1666.66667,281.25,72.1875,281.25,-1385.41667,-1031.97917],[15.0,1666.66667,281.25,72.1875,281.25,-1385.41667,-1031.97917],[15.0,1666.66667,281.25,72.1875,281.25,-1385.41667,-1031.97917],[15.0,1666.66667,281.25,72.1875,281.25,-1385.41667,-1031.97917],[15.0,1666.66667,281.25,72.1875,281.25,-1385.41667,-1031.97917],[15.0,1666.66667,281.25,72.1875,281.25,-1385.41667,-1031.97917],[75.0,1666.66667,1406.25,360.9375,1406.25,-260.41667,1506.77083],[75.0,1666.66667,1406.25,360.9375,1406.25,-260.41667,1506.77083],[75.0,1666.66667,1406.25,360.9375,1406.25,-260.41667,1506.77083],[75.0,1666.66667,1406.25,360.9375,1406.25,-260.41667,1506.77083],[75.0,1666.66667,1406.25,360.9375,1406.25,-260.41667,1506.77083],[75.0,1666.66667,1406.25,360.9375,1406.25,-260.41667,1506.77083],[75.0,1666.66667,1406.25,360.9375,1406.25,-260.41667,1506.77083],[75.0,1666.66667,1406.25,360.9375,1406.25,-260.41667,1506.77083],[75.0,1666.66667,1406.25,360.9375,1406.25,-260.41667,1506.77083],[75.0,1666.66667,1406.25,360.9375,1406.25,-260.41667,1506.77083],[75.0,1666.66667,1406.25,360.9375,1406.25,-260.41667,1506.77083],[75.0,1666.66667,1406.25,360.9375,1406.25,-260.41667,1506.77083],[100.0,1250.0,1875.0,481.25,1875.0,625.0,2981.25],[100.0,1250.0,1875.0,481.25,1875.0,625.0,2981.25],[100.0,1250.0,1875.0,481.25,1875.0,625.0,2981.25],[100.0,1250.0,1875.0,481.25,1875.0,625.0,2981.25],[100.0,1250.0,1875.0,481.25,1875.0,625.0,2981.25],[100.0,1250.0,1875.0,481.25,1875.0,625.0,2981.25],[100.0,1250.0,1875.0,481.25,1875.0,625.0,2981.25],[100.0,1250.0,1875.0,481.25,1875.0,625.0,2981.25],[100.0,1250.0,1875.0,481.25,1875.0,625.0,2981.25],[100.0,1250.0,1875.0,481.25,1875.0,625.0,2981.25],[100.0,1250.0,1875.0,481.25,1875.0,625.0,2981.25],[100.0,1250.0,1875.0,481.25,1875.0,625.0,2981.25]]},{"title":"تقدير محافظ وتبنٍّ أبطأ","cost":70000.0,"cash":33750.0,"time":42412.5,"socialPV":674,"cashPV":-35327.65,"flows":[[0.0,5000.0,0.0,0.0,0.0,-5000.0,-5000.0],[0.0,4000.0,0.0,0.0,0.0,-4000.0,-4000.0],[0.0,4000.0,0.0,0.0,0.0,-4000.0,-4000.0],[0.0,4000.0,0.0,0.0,0.0,-4000.0,-4000.0],[0.0,4000.0,0.0,0.0,0.0,-4000.0,-4000.0],[0.0,4000.0,0.0,0.0,0.0,-4000.0,-4000.0],[0.0,1666.66667,0.0,0.0,0.0,-1666.66667,-1666.66667],[0.0,1666.66667,0.0,0.0,0.0,-1666.66667,-1666.66667],[0.0,1666.66667,0.0,0.0,0.0,-1666.66667,-1666.66667],[0.0,1666.66667,0.0,0.0,0.0,-1666.66667,-1666.66667],[0.0,1666.66667,0.0,0.0,0.0,-1666.66667,-1666.66667],[0.0,1666.66667,0.0,0.0,0.0,-1666.66667,-1666.66667],[60.0,1666.66667,1125.0,288.75,1125.0,-541.66667,872.08333],[60.0,1666.66667,1125.0,288.75,1125.0,-541.66667,872.08333],[60.0,1666.66667,1125.0,288.75,1125.0,-541.66667,872.08333],[60.0,1666.66667,1125.0,288.75,1125.0,-541.66667,872.08333],[60.0,1666.66667,1125.0,288.75,1125.0,-541.66667,872.08333],[60.0,1666.66667,1125.0,288.75,1125.0,-541.66667,872.08333],[60.0,1666.66667,1125.0,288.75,1125.0,-541.66667,872.08333],[60.0,1666.66667,1125.0,288.75,1125.0,-541.66667,872.08333],[60.0,1666.66667,1125.0,288.75,1125.0,-541.66667,872.08333],[60.0,1666.66667,1125.0,288.75,1125.0,-541.66667,872.08333],[60.0,1666.66667,1125.0,288.75,1125.0,-541.66667,872.08333],[60.0,1666.66667,1125.0,288.75,1125.0,-541.66667,872.08333],[90.0,1250.0,1687.5,433.125,1687.5,437.5,2558.125],[90.0,1250.0,1687.5,433.125,1687.5,437.5,2558.125],[90.0,1250.0,1687.5,433.125,1687.5,437.5,2558.125],[90.0,1250.0,1687.5,433.125,1687.5,437.5,2558.125],[90.0,1250.0,1687.5,433.125,1687.5,437.5,2558.125],[90.0,1250.0,1687.5,433.125,1687.5,437.5,2558.125],[90.0,1250.0,1687.5,433.125,1687.5,437.5,2558.125],[90.0,1250.0,1687.5,433.125,1687.5,437.5,2558.125],[90.0,1250.0,1687.5,433.125,1687.5,437.5,2558.125],[90.0,1250.0,1687.5,433.125,1687.5,437.5,2558.125],[90.0,1250.0,1687.5,433.125,1687.5,437.5,2558.125],[90.0,1250.0,1687.5,433.125,1687.5,437.5,2558.125]]},{"title":"دون وفر نقدي","cost":70000.0,"cash":0.0,"time":65289.375,"socialPV":-8190,"cashPV":-63976.55,"flows":[[0.0,5000.0,0.0,0.0,0.0,-5000.0,-5000.0],[0.0,4000.0,0.0,0.0,0.0,-4000.0,-4000.0],[0.0,4000.0,0.0,0.0,0.0,-4000.0,-4000.0],[0.0,4000.0,0.0,0.0,0.0,-4000.0,-4000.0],[0.0,4000.0,0.0,0.0,0.0,-4000.0,-4000.0],[0.0,4000.0,0.0,0.0,0.0,-4000.0,-4000.0],[15.0,1666.66667,0.0,72.1875,375.0,-1666.66667,-1219.47917],[15.0,1666.66667,0.0,72.1875,375.0,-1666.66667,-1219.47917],[15.0,1666.66667,0.0,72.1875,375.0,-1666.66667,-1219.47917],[15.0,1666.66667,0.0,72.1875,375.0,-1666.66667,-1219.47917],[15.0,1666.66667,0.0,72.1875,375.0,-1666.66667,-1219.47917],[15.0,1666.66667,0.0,72.1875,375.0,-1666.66667,-1219.47917],[75.0,1666.66667,0.0,360.9375,1875.0,-1666.66667,569.27083],[75.0,1666.66667,0.0,360.9375,1875.0,-1666.66667,569.27083],[75.0,1666.66667,0.0,360.9375,1875.0,-1666.66667,569.27083],[75.0,1666.66667,0.0,360.9375,1875.0,-1666.66667,569.27083],[75.0,1666.66667,0.0,360.9375,1875.0,-1666.66667,569.27083],[75.0,1666.66667,0.0,360.9375,1875.0,-1666.66667,569.27083],[75.0,1666.66667,0.0,360.9375,1875.0,-1666.66667,569.27083],[75.0,1666.66667,0.0,360.9375,1875.0,-1666.66667,569.27083],[75.0,1666.66667,0.0,360.9375,1875.0,-1666.66667,569.27083],[75.0,1666.66667,0.0,360.9375,1875.0,-1666.66667,569.27083],[75.0,1666.66667,0.0,360.9375,1875.0,-1666.66667,569.27083],[75.0,1666.66667,0.0,360.9375,1875.0,-1666.66667,569.27083],[100.0,1250.0,0.0,481.25,2500.0,-1250.0,1731.25],[100.0,1250.0,0.0,481.25,2500.0,-1250.0,1731.25],[100.0,1250.0,0.0,481.25,2500.0,-1250.0,1731.25],[100.0,1250.0,0.0,481.25,2500.0,-1250.0,1731.25],[100.0,1250.0,0.0,481.25,2500.0,-1250.0,1731.25],[100.0,1250.0,0.0,481.25,2500.0,-1250.0,1731.25],[100.0,1250.0,0.0,481.25,2500.0,-1250.0,1731.25],[100.0,1250.0,0.0,481.25,2500.0,-1250.0,1731.25],[100.0,1250.0,0.0,481.25,2500.0,-1250.0,1731.25],[100.0,1250.0,0.0,481.25,2500.0,-1250.0,1731.25],[100.0,1250.0,0.0,481.25,2500.0,-1250.0,1731.25],[100.0,1250.0,0.0,481.25,2500.0,-1250.0,1731.25]]},{"title":"تقدير محافظ دون وفر نقدي","cost":70000.0,"cash":0.0,"time":42412.5,"socialPV":-27974,"cashPV":-63976.55,"flows":[[0.0,5000.0,0.0,0.0,0.0,-5000.0,-5000.0],[0.0,4000.0,0.0,0.0,0.0,-4000.0,-4000.0],[0.0,4000.0,0.0,0.0,0.0,-4000.0,-4000.0],[0.0,4000.0,0.0,0.0,0.0,-4000.0,-4000.0],[0.0,4000.0,0.0,0.0,0.0,-4000.0,-4000.0],[0.0,4000.0,0.0,0.0,0.0,-4000.0,-4000.0],[0.0,1666.66667,0.0,0.0,0.0,-1666.66667,-1666.66667],[0.0,1666.66667,0.0,0.0,0.0,-1666.66667,-1666.66667],[0.0,1666.66667,0.0,0.0,0.0,-1666.66667,-1666.66667],[0.0,1666.66667,0.0,0.0,0.0,-1666.66667,-1666.66667],[0.0,1666.66667,0.0,0.0,0.0,-1666.66667,-1666.66667],[0.0,1666.66667,0.0,0.0,0.0,-1666.66667,-1666.66667],[60.0,1666.66667,0.0,288.75,1125.0,-1666.66667,-252.91667],[60.0,1666.66667,0.0,288.75,1125.0,-1666.66667,-252.91667],[60.0,1666.66667,0.0,288.75,1125.0,-1666.66667,-252.91667],[60.0,1666.66667,0.0,288.75,1125.0,-1666.66667,-252.91667],[60.0,1666.66667,0.0,288.75,1125.0,-1666.66667,-252.91667],[60.0,1666.66667,0.0,288.75,1125.0,-1666.66667,-252.91667],[60.0,1666.66667,0.0,288.75,1125.0,-1666.66667,-252.91667],[60.0,1666.66667,0.0,288.75,1125.0,-1666.66667,-252.91667],[60.0,1666.66667,0.0,288.75,1125.0,-1666.66667,-252.91667],[60.0,1666.66667,0.0,288.75,1125.0,-1666.66667,-252.91667],[60.0,1666.66667,0.0,288.75,1125.0,-1666.66667,-252.91667],[60.0,1666.66667,0.0,288.75,1125.0,-1666.66667,-252.91667],[90.0,1250.0,0.0,433.125,1687.5,-1250.0,870.625],[90.0,1250.0,0.0,433.125,1687.5,-1250.0,870.625],[90.0,1250.0,0.0,433.125,1687.5,-1250.0,870.625],[90.0,1250.0,0.0,433.125,1687.5,-1250.0,870.625],[90.0,1250.0,0.0,433.125,1687.5,-1250.0,870.625],[90.0,1250.0,0.0,433.125,1687.5,-1250.0,870.625],[90.0,1250.0,0.0,433.125,1687.5,-1250.0,870.625],[90.0,1250.0,0.0,433.125,1687.5,-1250.0,870.625],[90.0,1250.0,0.0,433.125,1687.5,-1250.0,870.625],[90.0,1250.0,0.0,433.125,1687.5,-1250.0,870.625],[90.0,1250.0,0.0,433.125,1687.5,-1250.0,870.625],[90.0,1250.0,0.0,433.125,1687.5,-1250.0,870.625]]},{"title":"تعثر التبنّي وانخفاض الوفر","cost":70000.0,"cash":6000.0,"time":7416.0,"socialPV":-52574,"cashPV":-58876.83,"flows":[[0.0,5000.0,0.0,0.0,0.0,-5000.0,-5000.0],[0.0,4000.0,0.0,0.0,0.0,-4000.0,-4000.0],[0.0,4000.0,0.0,0.0,0.0,-4000.0,-4000.0],[0.0,4000.0,0.0,0.0,0.0,-4000.0,-4000.0],[0.0,4000.0,0.0,0.0,0.0,-4000.0,-4000.0],[0.0,4000.0,0.0,0.0,0.0,-4000.0,-4000.0],[0.0,1666.66667,0.0,0.0,0.0,-1666.66667,-1666.66667],[0.0,1666.66667,0.0,0.0,0.0,-1666.66667,-1666.66667],[0.0,1666.66667,0.0,0.0,0.0,-1666.66667,-1666.66667],[0.0,1666.66667,0.0,0.0,0.0,-1666.66667,-1666.66667],[0.0,1666.66667,0.0,0.0,0.0,-1666.66667,-1666.66667],[0.0,1666.66667,0.0,0.0,0.0,-1666.66667,-1666.66667],[50.0,1666.66667,208.33333,70.0,187.5,-1458.33333,-1200.83333],[50.0,1666.66667,208.33333,70.0,187.5,-1458.33333,-1200.83333],[50.0,1666.66667,208.33333,70.0,187.5,-1458.33333,-1200.83333],[50.0,1666.66667,208.33333,70.0,187.5,-1458.33333,-1200.83333],[50.0,1666.66667,208.33333,70.0,187.5,-1458.33333,-1200.83333],[50.0,1666.66667,208.33333,70.0,187.5,-1458.33333,-1200.83333],[50.0,1666.66667,208.33333,70.0,187.5,-1458.33333,-1200.83333],[50.0,1666.66667,208.33333,70.0,187.5,-1458.33333,-1200.83333],[50.0,1666.66667,208.33333,70.0,187.5,-1458.33333,-1200.83333],[50.0,1666.66667,208.33333,70.0,187.5,-1458.33333,-1200.83333],[50.0,1666.66667,208.33333,70.0,187.5,-1458.33333,-1200.83333],[50.0,1666.66667,208.33333,70.0,187.5,-1458.33333,-1200.83333],[70.0,1250.0,291.66667,98.0,262.5,-958.33333,-597.83333],[70.0,1250.0,291.66667,98.0,262.5,-958.33333,-597.83333],[70.0,1250.0,291.66667,98.0,262.5,-958.33333,-597.83333],[70.0,1250.0,291.66667,98.0,262.5,-958.33333,-597.83333],[70.0,1250.0,291.66667,98.0,262.5,-958.33333,-597.83333],[70.0,1250.0,291.66667,98.0,262.5,-958.33333,-597.83333],[70.0,1250.0,291.66667,98.0,262.5,-958.33333,-597.83333],[70.0,1250.0,291.66667,98.0,262.5,-958.33333,-597.83333],[70.0,1250.0,291.66667,98.0,262.5,-958.33333,-597.83333],[70.0,1250.0,291.66667,98.0,262.5,-958.33333,-597.83333],[70.0,1250.0,291.66667,98.0,262.5,-958.33333,-597.83333],[70.0,1250.0,291.66667,98.0,262.5,-958.33333,-597.83333]]}];
+  examples.forEach((v,i)=>el('scenario').add(new Option(v.title,i)));
+  function finance(){
+    const s=examples[+el('scenario').value];
+    el('finance').textContent='على ٣٦ شهرًا تبلغ الكلفة '+fmt(s.cost)+' والوفر النقدي المفترض '+fmt(s.cash)+
+      '، فيما تساوي قيمة الوقت العام والخاص '+fmt(s.time)+'. القيمة الحالية الاجتماعية '+fmt(s.socialPV)+
+      ' والنقدية '+fmt(s.cashPV)+' دولار. '+(s.cashPV<0?'لا يغطي الوفر النقدي الإنفاق.':'');
+    el('flows').replaceChildren();
+    s.flows.forEach((r,i)=>{
+      const tr=el('flows').insertRow();
+      [i+1,...r].forEach(x=>{const td=tr.insertCell();td.textContent=fmt(x);td.dir='ltr';});
+    });
+  }
+  el('scenario').onchange=finance;
+  finance();
+  // الروابط العميقة تفتح التمرين في موضعه وتحفظ مسار لوحة المفاتيح.
+  function openLesson(){
+    const id=location.hash.slice(1);
+    if(!['case','reuse','cash','ruling'].includes(id))return;
+    const target=el(id);
+    activateTab(el(target.closest('.panel').getAttribute('aria-labelledby')),false);
+    target.closest('details').open=true;
+    (target.querySelector('summary')||target).focus({preventScroll:true});
+    target.scrollIntoView({block:'start'});
+  }
+  window.addEventListener('hashchange',openLesson);
+  window.addEventListener('pageshow',openLesson);
+  document.querySelectorAll('a[href^="#"]').forEach(a=>a.addEventListener('click',()=>{
+    if(a.hash===location.hash)openLesson();
+  }));
+  openLesson();
   })();
 </script>
 </body>
