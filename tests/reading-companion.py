@@ -399,15 +399,43 @@ def phone():
     assert state()['messages'][-1]['next']=='explore.html'
     record('mobile reading and explicit correction',width=390)
 
+
+def zoom():
+    # Match the layout viewport at 200% page zoom on a 1366x800 display.
+    p.set_viewport_size(dict(width=683,height=400))
+    load('#sec-12')
+    for opened in [False,True]:
+        open_panel(opened)
+        click('[data-z="+"]')
+        factor=float(L('#pages').get_attribute('data-zoom'))
+        assert factor>1
+        click('.gn-more summary')
+        menu,card=rect('.gn-panel'),rect('#jr-card')
+        apart(menu,card)
+        shot('zoom-'+('open' if opened else 'folded'))
+        click('.gn-panel a[href="./annex/"]')
+        ready()
+        assert '/annex/' in p.url
+        p.go_back(wait_until='domcontentloaded')
+        ready()
+        assert L('#jr-panel').is_visible()==opened
+        assert p.evaluate("document.activeElement.matches('.gn-more summary')")
+        record('2x scale and reader zoom',factor=factor,expanded=opened,menu=menu,card=card)
+    open_panel(False)
+    p.emulate_media(media='print')
+    assert L('#wq-journey').is_hidden()
+    assert L('#pages .page:visible').count()==118
+    record('portrait print',pages=118)
+
 if __name__=='__main__':
     import sys
-    selected=sys.argv[1:] or ['menus','journey','fallback','components','phone']
+    selected=sys.argv[1:] or ['menus','journey','fallback','components','phone','zoom']
     with sync_playwright() as pw:
         for case in selected:
             with tempfile.TemporaryDirectory() as profile:
                 def browser():
                     ctx=pw.chromium.launch_persistent_context(profile,executable_path=shutil.which('chromium'),
-                        viewport=dict(width=1366,height=800),locale='ar',has_touch=(case=='phone'),is_mobile=(case=='phone'))
+                        viewport=dict(width=1366,height=800),locale='ar',device_scale_factor=2 if case=='zoom' else 1,has_touch=(case=='phone'),is_mobile=(case=='phone'))
                     prepare(ctx)
                     return ctx
                 ctx=browser()
@@ -424,6 +452,8 @@ if __name__=='__main__':
                         menus()
                     elif case=='components':
                         components()
+                    elif case=='zoom':
+                        zoom()
                     elif case=='phone':
                         phone()
                     else:
