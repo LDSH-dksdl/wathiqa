@@ -94,7 +94,7 @@ with sync_playwright() as pw:
                     assert path.startswith(urlsplit(base).path)
                     path=path[len(urlsplit(base).path):]
                     test('target '+path,Path(path or '.').exists())
-            loc('.hero a[href="#decision"]').click()
+            loc('.hero a.primary[href="#decision"]').click()
             test('brief',pg.url.endswith('#decision'))
             loc('#decision details summary').first.click()
             test('scenario',loc('#decision details[open]').count()==1)
