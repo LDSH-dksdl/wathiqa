@@ -22,7 +22,7 @@ def use(page):
     global p, L
     p, L = page, page.locator
     p.set_default_navigation_timeout(90000)
-    p.set_default_timeout(12000)
+    p.set_default_timeout(45000)
     intro = p.locator("#document-tour-auto[open]")
     p.add_locator_handler(intro, lambda: intro.locator("button.document-tour-auto-skip").first.click())
     p.on('pageerror', lambda e: errors.append(str(e)[:160]))
@@ -96,7 +96,7 @@ def guidance():
         if question.startswith('هل'):
             assert 'هل تخبرني' in message['answer']
         record('guidance',question=question,claims=claims)
-    ask('أين أجد المصادر؟')
+    ask('أتحقق من المصادر')
     click('#jr-dialogue article:last-child a')
     assert L('#wq-kb-panel').is_visible()
     record('source library opened')

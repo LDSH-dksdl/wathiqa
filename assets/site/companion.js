@@ -334,8 +334,11 @@ function advise(s,question){
   }
   const previous=s.messages.at(-1),here=current?.key;
   if(!mentioned.length && !/[؟?]|هل /.test(q) && /لم افهم|لم استوعب|صعب علي|احتاج مراجعة/.test(q)){
-    const target=steps[here]?here:previous?.next;
-    if(steps[target])claims[target]='review';
+    const prior=Object.keys(previous?.claims||{});
+    const pronoun=/افهمها|استوعبها|افهمه|استوعبه/.test(q);
+    const target=pronoun && prior.length===1 ? prior[0] : steps[here]?here:previous?.next;
+    if(pronoun && prior.length>1)clarify=true;
+    if(!clarify && steps[target])claims[target]='review';
   }
   for(const [key,value] of Object.entries(claims))facts.set(key,{value});
   const done=key=>['read','understood'].includes(facts.get(key)?.value);
@@ -345,7 +348,7 @@ function advise(s,question){
   const start=Math.max(0,path.indexOf(focus)+1);
   const pending=Object.keys(claims).find(review)||path.find(review);
   const deep=/تمكن|ينقص|يكف|اتقن|اختبر/.test(q);
-  const seek=/اين اجد|خذني|افتح|اريد قراءة|اريد ان اقرا|للوصول/.test(q);
+  const seek=(goal==='research' && mentioned.some(([,key])=>key==='#wq-kb-fab')) || /اين اجد|خذني|افتح|اريد قراءة|اريد ان اقرا|للوصول/.test(q);
   let next=(seek&&mentioned.at(-1)?.[1]) || pending ||
     path.slice(start).find(k=>!done(k)) || path.find(k=>!done(k));
   if(/اين كنت|اين توقفت|ارجع|اعود/.test(q)){
