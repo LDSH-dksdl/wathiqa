@@ -245,8 +245,14 @@ function updateNotice(message){
 function paintHist(){
   body.replaceChildren();
   if(!hist.length){bubble('ai-a','<p>أهلًا بك. اسألني عن المشروع ومصادره.</p>');chips()}
+  let question='';
   for(const entry of hist){
-    if(entry.role==='assistant'){bubble('ai-a',render(entry.content));continue}
+    if(entry.role==='assistant'){
+      const answer=bubble('ai-a',render(entry.content));
+      if(question)window.WQ.offerReadingStep(answer,question,entry.content);
+      continue;
+    }
+    question=entry.content;
     const node=document.createElement('div');node.className='ai-m ai-u';
     node.textContent=entry.content;body.appendChild(node);
   }
@@ -523,6 +529,7 @@ function ask(text,viaVoice){
     }catch(error){
       if(question!==questionGeneration||signal.aborted)return '';
       ab.innerHTML=render(acc);
+      window.WQ.offerReadingStep(ab,text,acc);
       bubble('ai-err',esc('لم يُحفظ هذا الرد. '+explain(error)));
     }
     if(!conv&&speakOn)speakP(acc);

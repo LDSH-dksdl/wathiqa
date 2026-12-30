@@ -142,7 +142,7 @@
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',removeGlobalJourney,{once:true});else removeGlobalJourney();
 })();
 
-/* N5: integrate National Readiness inside Decision mode and distinguish discovery/reference owners inside .gn-panel, removing the duplicate global «ماذا أجرّب؟» tab. */
+/* N5: integrate National Readiness inside Decision mode, removing the duplicate global «ماذا أجرّب؟» tab. */
 (function(){
  function mountDecisionBar(){
   var app=document.getElementById('app');
@@ -185,39 +185,9 @@
   window.addEventListener('hashchange',sync);
   sync();
  }
- function mountMenuDistinction(){
-  var panel=document.querySelector('#app .vw-bar .gn-panel');
-  if(!panel||panel.querySelector('.wq-gn-legend'))return;
-  var note=document.createElement('div');
-  note.className='wq-gn-legend';
-  note.setAttribute('role','note');
-  note.setAttribute('aria-label','الفرق بين مكونات الاستكشاف والمراجعة');
-  var lead=document.createElement('a');
-  lead.className='wq-gn-nr';
-  lead.href='national-readiness/';
-  lead.textContent='الجاهزية الوطنية · عرض القرار والبدء العملي';
-  var row=document.createElement('p');
-  row.textContent='الفرق بين المداخل: ';
-  [
-   ['explore.html','مستكشف الحركات (بحث بالحاجة والدور)'],
-   ['references/','مستكشف الوثيقة (فهرس الكائنات والصفحات)'],
-   ['observatory/','المرصد (نتائج الفحص وحدودها)'],
-   ['development/build-record.html','سجل البناء (تاريخ المشروع)']
-  ].forEach(function(item,idx){
-   if(idx>0)row.append(document.createTextNode(' · '));
-   var a=document.createElement('a');
-   a.href=item[0];
-   a.textContent=item[1];
-   row.append(a);
-  });
-  row.append(document.createTextNode(' · ومكتبة المصادر العلمية داخل زر «المصادر» بالوثيقة.'));
-  note.append(lead,row);
-  panel.append(note);
- }
  function init(){
   document.querySelectorAll('#app .vw-bar .vw-tabs > a.vw-btn[href="national-readiness/"]').forEach(function(link){link.remove();});
   mountDecisionBar();
-  mountMenuDistinction();
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
 })();

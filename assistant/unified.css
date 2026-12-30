@@ -112,3 +112,6 @@ header.bar .bar-row:has(.wq-tour-reopen){flex-wrap:wrap}
  body:has(header.bar #nav) #wq-journey.floating.open,body:has(#nav.nav) #wq-journey.floating.open{bottom:146px}
  body:has(#nav.nav) #wq-journey.floating.open ~ #ai-fab,body:has(#nav.nav):has(#wq-journey.floating.open) #ai-fab{bottom:80px!important}
 }
+
+#ai .wq-review-step{display:block;max-width:100%;margin-block:10px 4px;padding:8px 12px;border:1px solid #bb9354;border-radius:12px;background:#fff7e2;color:#074750;font:600 16px/1.65 "IBM Plex Sans Arabic",Tahoma,sans-serif;cursor:pointer;text-align:start;overflow-wrap:anywhere;white-space:normal}
+#ai .wq-review-step:focus-visible{outline:3px solid #1a777c}
