@@ -273,3 +273,14 @@ html[data-gdnav] .sx-bar,html[data-gdnav] .sx-band{display:none!important}
   #app .vw-bar .vw-tabs>.vw-btn,#app .vw-bar .gn-more>summary {font-size:12px;padding:7px 3px}
   #app .vw-bar .gn-panel .gn-nm {font-size:11.5px}
 }
+@media screen {
+  #app .vw-bar .gn-panel .gn-card[href="./annex/"] {--c:#f2c56b}
+  #app .vw-bar .gn-panel .gn-card[href="./annex/"] .gn-nm {background:#0b4149}
+}
+@media screen and (max-width:1120px) {
+  #app .vw-bar .vw-end {flex-direction:row;align-items:center}
+  #app .vw-bar .vw-end .dt-btn {padding:4px 10px}
+  #app .vw-bar .vw-end .dt-t2 {position:static;width:auto;height:auto;clip:auto}
+  #app .vw-bar .vw-end .dt-panel {inset:100% 0 auto;box-sizing:border-box}
+  #ai-tools,#wq-kb-fab {translate:0 var(--reader-fab-shift,0px)}
+}

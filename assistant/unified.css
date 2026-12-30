@@ -95,3 +95,13 @@ body.ai-open{overflow:hidden}
 #pages .wq-reader-return{outline:3px solid #b87e15;outline-offset:3px;background-color:#ffe8a6}
 
 #pages > .page.wq-reader-origin,#pages > .page:has(.wq-reader-return){content-visibility:visible}
+
+/* These are physical screen edges, independent of the language direction. */
+body #ai-fab,body #ai-tools{left:max(12px,env(safe-area-inset-left,0px))!important;right:auto!important}
+body.ai-open #wq-journey.floating{visibility:hidden}
+body header .wq-tour-reopen,body .wq-top .wq-tour-reopen{
+ position:static!important;display:inline-flex;align-items:center;justify-content:center;flex:none;
+ border-radius:24px;padding:5px 13px;border:1px solid #d6b36e;background:#0b4f56;color:#fff;
+ font:bold 14px/1.6 Tahoma,Arial,sans-serif;cursor:pointer;min-height:38px;white-space:nowrap
+}
+body header .wq-tour-reopen:hover,body .wq-top .wq-tour-reopen:hover{background:#06363b}
