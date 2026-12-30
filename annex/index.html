@@ -516,60 +516,43 @@ let mo=new MutationObserver(()=>{decorate()});mo.observe($('card'),{childList:tr
   <div id="ai-convs" class="ai-convs" hidden></div><div class="ai-body" id="ai-body" aria-live="polite"></div>
   <form class="ai-f" id="ai-form"><textarea id="ai-q" rows="1" placeholder="اكتب سؤالك أو تكلّم" aria-label="سؤالك"></textarea><button type="button" class="ai-ic" id="ai-mic" hidden aria-label="إملاء بالصوت" title="إملاء بالصوت"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button><button type="button" class="ai-ic" id="ai-wave" hidden aria-label="محاورة صوتية" title="محاورة صوتية"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 10v4M8 6v12M12 3v18M16 7v10M20 10v4"/></svg></button><button type="submit" id="ai-send">أرسل</button></form>
  </div>
-<button type="button" id="wq-search-toggle" aria-expanded="true">البحث في المصادر دون رمز</button><section id="wq-local" aria-label="البحث في مصادر المشروع"><p>مقاطع من المصادر المتاحة، وليست إجابات مولّدة. لا يُرسل سؤال البحث إلى الخادم.</p><div id="wq-questions"></div><form id="wq-form"><label for="wq-q">ابحث بسؤال أو رمز حركة</label><input id="wq-q" type="search" maxlength="400" required><label for="wq-scope">نطاق البحث</label><select id="wq-scope"><option value="current">الوثيقة والملحق</option><option value="document">الوثيقة</option><option value="annex">الملحق</option><option value="development">سجل البناء</option><option value="all">كل المصادر الحالية</option></select><label class="wq-history"><input id="wq-history" type="checkbox"> شمل المسودات والنسخ السابقة</label><button type="submit">ابحث</button></form><p id="wq-status" role="status" aria-live="polite"></p><div id="wq-results"></div></section></aside><link rel="stylesheet" href="../assistant/unified.css?ui=journey-1"><script type="module" data-wq-unified="annex" src="../assistant/unified.mjs?v=99a6a3cbaca0afb3030863e458a8c8d3e39f31d928b4c51a1a46f24abb5ff8f7&ui=journey-1"></script><link rel="stylesheet" href="tour/tour.css"><script defer src="tour/tour.js?v=20261213-audio-preview-1"></script><script>(()=>{
+<button type="button" id="wq-search-toggle" aria-expanded="true">البحث في المصادر دون رمز</button><section id="wq-local" aria-label="البحث في مصادر المشروع"><p>مقاطع من المصادر المتاحة، وليست إجابات مولّدة. لا يُرسل سؤال البحث إلى الخادم.</p><div id="wq-questions"></div><form id="wq-form"><label for="wq-q">ابحث بسؤال أو رمز حركة</label><input id="wq-q" type="search" maxlength="400" required><label for="wq-scope">نطاق البحث</label><select id="wq-scope"><option value="current">الوثيقة والملحق</option><option value="document">الوثيقة</option><option value="annex">الملحق</option><option value="development">سجل البناء</option><option value="all">كل المصادر الحالية</option></select><label class="wq-history"><input id="wq-history" type="checkbox"> شمل المسودات والنسخ السابقة</label><button type="submit">ابحث</button></form><p id="wq-status" role="status" aria-live="polite"></p><div id="wq-results"></div></section></aside><link rel="stylesheet" href="../assistant/unified.css?ui=journey-1"><script type="module" data-wq-unified="annex" src="../assistant/unified.mjs?v=99a6a3cbaca0afb3030863e458a8c8d3e39f31d928b4c51a1a46f24abb5ff8f7&ui=journey-1"></script><link rel="stylesheet" href="tour/tour.css"><script defer src="tour/tour.js?v=20261213-audio-preview-1"></script><script src="../assets/site/inbox-validator.js"></script>
+<script>(()=>{
 'use strict';
 const byId=id=>document.getElementById(id), take=byId('take-in'),note=byId('file-note'),box=byId('review-fields'),picker=byId('packet-in');
-const versions={"guide":{"permission":"simulation-review","producer":"guide","release":"c62a5beff6001d1ab0fa92083c8b2eb20a73572e","schema":"wq-integration-1","simulation_only":true,"version":"07964d3e9126a1492899ec2e529b15c08420573860d742a82a7ef3beae0bb2c5","withdrawn":false},"inquiry":{"permission":"simulation-review","producer":"inquiry","release":"c62a5beff6001d1ab0fa92083c8b2eb20a73572e","schema":"wq-integration-1","simulation_only":true,"version":"39004396753ee877ecf20b4df9efd508f9254d3e5130bd3e05778b302e4f351f","withdrawn":false}}, allowed={"guide":{"م07":["الخيار ومصدره","عائق الوصول","موافقة المشاركة ونطاقها","طريقة الوصول البديلة","موعد جواب متفق","مآل الإحالة"],"م09":["المورد والموقع","الفترة المتاحة","حدود الاستخدام والمسؤولية","الكلفة والتشغيل والصيانة"],"م11":["نوع التجربة","السند والمخول","الفرضية والنتيجة المرغوبة","خط أساس ومعيار نجاح","حدود الخطر وقاعدة الإيقاف","نتيجة وقيود الدليل"],"م12":["مصدر الدرس ورمزه","السياق والمشكلة","دليل التحقق ونسخته","ما جُرب","ما ظهر من دليل","ما لم ينجح أو بقي مجهولًا","شروط نقل الدرس","تكييف محلي ومآل","حماية الخصوصية"],"م13":["سؤال القرار","النتيجة","دليل مخالف أو تفسير منافس","حدود الثقة والتعميم"],"م14":["مسودة التغيير وسببه","موعد مراجعة ومعيار"]},"inquiry":{"م08":["الإجراء والشرط","الغاية التي يحميها","الخطر عند تغييره","الخيار المقترح"],"م11":["نوع التجربة","الفرضية والنتيجة المرغوبة","خط أساس ومعيار نجاح","حدود الخطر وقاعدة الإيقاف","نتيجة وقيود الدليل"],"م13":["سؤال القرار","مصدر الدليل وتاريخه","طريقة الجمع والعينة","النتيجة","دليل مخالف أو تفسير منافس","حدود الثقة والتعميم","الإفصاح وإعادة النتائج","موعد تحديث المعرفة"],"م14":["مسودة التغيير وسببه","فئات المتأثرين وقنوات الوصول","موعد مراجعة ومعيار"]}};
+const V=window.wqInboxValidator;
 let staged=[],serial=0;
 function reset(){
  ++serial;staged=[];take.disabled=true;box.replaceChildren();note.textContent='';
 }
-function forget(){reset();picker.value='';note.textContent='أُغلقت المراجعة. إن سُحب الإذن فتوقف عن استخدام أي نسخ سابقة وأبلغ حامليها.'}
+function forget(){reset();picker.value='';if(V.clearAllDrafts)V.clearAllDrafts();if(location.hash.includes('&draft=')){try{history.replaceState(null,'','#inbox')}catch{}}note.textContent='أُغلقت المراجعة ومُسحت أي مسودة مؤقتة غير مستهلكة. إن سُحب الإذن فتوقف عن استخدام أي نسخ سابقة وأبلغ حامليها.'}
 byId('drop-in').onclick=forget;
 window.addEventListener('pagehide',forget);
+async function stageValidatedText(rawText,byteLength,token){
+ const q=JSON.parse(rawText);if(token!==serial)return;
+ const v=await V.validateEnvelope(q,byteLength);if(token!==serial)return;
+ const result=[];
+ for(const a of v.forms){
+  const fields=[...document.querySelectorAll('#toolIndex textarea[data-tkey="catalog|'+a.code+'"]')];
+  if(!fields.length||fields.length!==Object.keys(a.values).length)throw Error('dom_mismatch');
+  for(const t of fields){
+   const name=t.labels[0].textContent,val=a.values[name];
+   if(!Object.hasOwn(a.values,name))throw Error('dom_label');
+   if(val===null)continue;
+   result.push([t,val,a.code+' · '+name]);
+  }
+ }
+ if(result.length!==v.entries.length)throw Error('entries_mismatch');
+ for(const [,val,key] of result){const p=document.createElement('p');p.textContent=key+' — '+val;box.append(p)}
+ note.textContent=v.summary;
+ if(!v.reviewOnly){staged=result;take.disabled=false}
+}
 picker.onchange=async e=>{
  reset();const token=serial;
  try{
-  const file=picker.files[0];if(!file||file.size>90000)throw Error();
-  const q=JSON.parse(await file.text());if(token!==serial)return;
-  if(!q||!Array.isArray(q.forms)||q.simulation_only!==true||!q.forms.length||q.forms.length>6)throw Error();
-  const old=q.schema==='wq-review-49.1'&&!Object.hasOwn(q,'producer');
-  const src=old?'guide':q.producer;
-  if(typeof src!=='string'||!Object.hasOwn(versions,src)||!['LOCAL','REVIEW','HOLD'].includes(q.status))throw Error();
-  const spec=versions[src];
-  if(q.release!==spec.release||!old&&Object.keys(spec).some(k=>q[k]!==spec[k]))throw Error();
-  if(!old&&(q.withdrawn!==false||q.permission!=='simulation-review'))throw Error();
-  if(old&&Object.keys(q).some(k=>!['schema','release','simulation_only','status','forms'].includes(k)))throw Error();
-  if(!old&&Object.keys(q).some(k=>!Object.hasOwn(spec,k)&&!['status','forms'].includes(k)&&!(src==='guide'&&k==='lessonAllowed')))throw Error();
-  if(src==='inquiry'){
-   // Sorted at build and emitted in this order. A reordered or modified export must be regenerated.
-   const bytes=new TextEncoder().encode(JSON.stringify(q.forms));
-   const digest=await crypto.subtle.digest('SHA-256',bytes);if(token!==serial)return;
-   if(!["bcd6652fc503be7e364d59f84ea8193c8722a1dee030e23deb3a594b860ffb52","e412891eaf11a08e4ef2397882cd676e054d39b2f618820c3f9d09f629a52159","9cba666750f281ba4417374428ec5af1936a048827b7a630b0078c0e0b07b7dc","089a519e760ef0249bf28e3d3f9dfc182c24e041048b4a219f127702927cdc1d","aa4ea4e4789ef4d1bac223104028e338788af5a25111eaeef7f6c2fcb76fc986","2b8b54dd6e4ecbe69707e0aa921d35c38ae803595d6bdd63938eda8803e00839","48d5e17d2b67dcfaf251884d59715b86b8cf446fd6a142f8e12da19858df01b4","fb0954081de6a72c915f5e4202005180b24a689529a5ee96e54adc1a5f5a903f","eab6f0290954ae4019dbc51dfa7161034e92786e56fda5ed3777a26277ae7703"].includes(Array.from(new Uint8Array(digest),n=>n.toString(16).padStart(2,'0')).join('')))throw Error();
-  }
-  const result=[],keys=new Set(),reviewOnly=old||q.status==='HOLD';
-  for(const a of q.forms){
-   if(!a||typeof a.code!=='string'||!Object.hasOwn(allowed[src],a.code)||keys.has(a.code)||a.draft!==true||!a.values||Array.isArray(a.values))throw Error();
-   keys.add(a.code);
-   const fields=[...document.querySelectorAll('#toolIndex textarea[data-tkey="catalog|'+a.code+'"]')];
-   if(!fields.length||fields.length!==Object.keys(a.values).length)throw Error();
-   let filled=0;
-   for(const t of fields){
-    const name=t.labels[0].textContent,v=a.values[name];
-    if(!Object.hasOwn(a.values,name))throw Error();
-    if(v===null)continue;
-    if(!allowed[src][a.code].includes(name)||typeof v!=='string'||!v.trim()||v.length>1500)throw Error();
-    result.push([t,v,a.code+' · '+name]);filled++;
-   }
-   if(!filled)throw Error();
-  }
-  const required=src==='inquiry'?['م08','م11','م13','م14']:['م07','م09','م11','م13'];
-  if(required.some(k=>!keys.has(k))||src==='inquiry'&&q.status==='LOCAL')throw Error();
-  if(src==='guide'&&!old&&(q.lessonAllowed!==keys.has('م12')||(q.status!=='HOLD')!==keys.has('م14')))throw Error();
-  for(const [,v,key] of result){const p=document.createElement('p');p.textContent=key+' — '+v;box.append(p)}
-  const label=old?'مسودة سابقة دون تعريف موثّق للمنشئ':src==='guide'?'دليل العاملين':'تمرين الاستقصاء من نموذج المرصد';
-  note.textContent=label+' · '+q.schema+(old?'':' · إصدار الأداة ⁦'+q.version.slice(0,12)+'⁩')+' · الأصل ⁦'+q.release+'⁩ · '+q.status+' . '+(reviewOnly?'للقراءة فقط. يتوقف النقل إلى الخانات.':'تطابقت هوية المصدر المعلنة ونسخته. راجع الأصل والإذن الساري وعدم السحب قبل النقل. لا اعتماد أو توقيع إلكتروني هنا.');
-  if(!reviewOnly){staged=result;take.disabled=false}
+  const file=picker.files[0];if(!file||file.size>V.MAX_BYTES)throw Error('size');
+  const txt=await file.text();
+  await stageValidatedText(txt,file.size,token);
  }catch{if(token===serial){reset();note.textContent='تعذرت مطابقة المصدر أو الإصدار أو الحقول أو إذن المراجعة. لم تُنقل أي خانة.'}}
 };
 take.onclick=()=>{
@@ -583,6 +566,22 @@ take.onclick=()=>{
  }
  take.disabled=true;staged=[];box.replaceChildren();picker.value='';
 };
-if(location.hash==='#inbox')byId('inbox').open=true;
+async function loadHashDraft(){
+ const h=location.hash||'';
+ if(h==='#inbox'){byId('inbox').open=true;return}
+ const m=h.match(/^#inbox&draft=([A-Za-z0-9-]+)$/);
+ if(!m)return;
+ byId('inbox').open=true;
+ try{history.replaceState(null,'','#inbox')}catch{}
+ reset();const token=serial;
+ const raw=V.consumeDraft(m[1]);
+ if(!raw){note.textContent='انتهت صلاحية المسودة المؤقتة أو سبق فتحها. أعد الإرسال من صفحة الجاهزية المؤسسية أو استعمل ملف JSON.';return}
+ try{
+  const bytes=new TextEncoder().encode(raw).length;
+  await stageValidatedText(raw,bytes,token);
+ }catch{if(token===serial){reset();note.textContent='تعذرت مطابقة المسودة المؤقتة أو الإصدار أو الحقول أو إذن المراجعة. لم تُنقل أي خانة.'}}
+}
+loadHashDraft();
+window.addEventListener('hashchange',loadHashDraft);
 })();
 </script></body></html>
