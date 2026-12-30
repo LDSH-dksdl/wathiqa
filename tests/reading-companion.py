@@ -93,7 +93,8 @@ def guidance():
         ('قرأت الحزم ولكن لم أفهمها', {'#sec-12':'review'}, False),
         ('لا أظن أنني فهمت الحزم', {'#sec-12':'review'}, True),
         ('قرأت المسار القصير والحزم، لكن لم أفهمها', {'#short':'read','#sec-12':'read'}, True),
-        (Q, {'#short':'read','#sec-12':'read'}, False),
+        ('ما قرأت الحزم، وقرأت الحزم', {'#sec-12':'unread'}, True),
+        ('قرأت المسار القصير ثم الحزم؛ أين أذهب الآن؟ وما الذي لم يكفِ بعد للتمكن؟', {'#short':'read','#sec-12':'read'}, False),
     ]:
         ask(question)
         message=state()['messages'][-1]
@@ -101,8 +102,8 @@ def guidance():
         if needs_clarify:
             assert 'هل تخبرني' in message['answer'], message
         if claims.get('#sec-12') in ('review','unread') and not needs_clarify:
-            assert message['next']=='#sec-12' or '#sec-12' not in claims, message
-        record('guidance',question=question,claims=claims,clarify=needs_clarify)
+            assert message['next']=='#sec-12', message
+        record('guidance',question=question,claims=claims,next=message['next'],clarify=needs_clarify)
     ask('أتحقق من المصادر')
     click('#jr-dialogue article:last-child a')
     assert L('#wq-kb-panel').is_visible()

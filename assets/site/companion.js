@@ -348,7 +348,12 @@ function advise(s,question){
       else if(negReadRe.test(prefix))claim='unread';
       else if(/فهمت|استوعبت/.test(prefix))claim='understood';
       else if(/قرات|انهيت|اطلعت/.test(prefix))claim='read';
-      if(claim)claims[key]=claim;
+      if(claim){
+        const prev=claims[key];
+        if((prev==='unread' && (claim==='read'||claim==='understood')) || ((prev==='read'||prev==='understood') && claim==='unread')){
+          claims[key]='unread';clarify=true;
+        }else claims[key]=claim;
+      }
       const after=clause.slice(index);
       if(/^[^ ]+(?:\s+[^ ]+)?\s+(?:(?:و)?لكن(?:ني)?\s+|الا ان(?:ني)?\s+|غير ان(?:ي|ني)?\s+|و)?(?:(?:لا اظن|لا اعتقد|لست متاكد(?:ا|ة)?)\s+(?:انني|اني|ان)\s+(?:فهمت|استوعبت)|لم (?:افهم|استوعب)|ما فهمت|لا افهم)(?:ها|ه|هما|هم)?(?=\s|$|[.!؟?,،;؛])/.test(after)){
         claims[key]='review';
@@ -374,9 +379,10 @@ function advise(s,question){
   const focus=mentioned.at(-1)?.[1] || (follow?previous.next:here);
   const start=Math.max(0,path.indexOf(focus)+1);
   const pending=Object.keys(claims).find(review)||path.find(review);
+  const unreadTarget=Object.keys(claims).find(k=>claims[k]==='unread'&&path.includes(k));
   const deep=/تمكن|ينقص|يكف|اتقن|اختبر/.test(q);
   const seek=(goal==='research' && mentioned.some(([,key])=>key==='#wq-kb-fab')) || /اين اجد|خذني|افتح|اريد قراءة|اريد ان اقرا|للوصول/.test(q);
-  let next=(seek&&mentioned.at(-1)?.[1]) || pending ||
+  let next=(seek&&mentioned.at(-1)?.[1]) || pending || unreadTarget ||
     path.slice(start).find(k=>!done(k)) || path.find(k=>!done(k));
   if(/اين كنت|اين توقفت|ارجع|اعود/.test(q)){
     const last=s.visits.filter(v=>v.key!==here).sort((a,b)=>b.at-a.at)[0];
