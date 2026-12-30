@@ -6,6 +6,12 @@ on:
       - 'national-readiness/**'
       - '.github/scripts/readiness.py'
       - '.github/workflows/national-readiness.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'national-readiness/**'
+      - '.github/scripts/readiness.py'
+      - '.github/workflows/national-readiness.yml'
 permissions:
   contents: read
 jobs:
