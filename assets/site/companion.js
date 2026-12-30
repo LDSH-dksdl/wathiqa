@@ -73,6 +73,13 @@ function unavailable(error){
     'تعذّر الحفظ على المتصفح. يمكنك متابعة الرحلة مؤقتًا هنا.';
 }
 try {
+  // A new window with an opener may inherit a copy of the opener's tab storage.
+  // Never treat that copy as consent to move the private journey to a second tab.
+  if(window.opener && history.length===1 && sessionStorage.getItem(tabKey) &&
+     performance.getEntriesByType('navigation')[0]?.type==='navigate'){
+    sessionStorage.setItem(tempKey,'1');
+    for(const k of [tabKey,pendingKey,draftKey,openSourcesKey])sessionStorage.removeItem(k);
+  }
   temporary=!!sessionStorage.getItem(tempKey);
   const journey=temporary?null:read(true);
   if(journey){state=journey;tab=true;temporary=false}
@@ -86,12 +93,13 @@ function change(edit, action='edit'){
   const id=state.id;
   const run=()=>{
     if(id!==state.id) return;
-    if(action==='forget' && !saved && !storageWarning){
+    if(action==='forget' && !saved){
       try{sessionStorage.removeItem(tabKey)}catch{if(tab){notice('تعذّر مسح رحلة التبويب.');return}}
       reset();return;
     }
     if(action==='forget'){
-      try {if(saved||!tab)localStorage.removeItem(storeKey);sessionStorage.removeItem(tabKey)}
+      try {if(saved && read()?.id===id)localStorage.removeItem(storeKey);
+        sessionStorage.removeItem(tabKey)}
       catch(e){storageWarning='تعذّر المسح. راجع تخزين الموقع في المتصفح.';render();return}
       reset();
       return;
@@ -102,7 +110,7 @@ function change(edit, action='edit'){
       try {
         const previous=read();
         if(saving && previous && previous.id!==id){
-          if(state.messages.length && !confirm('توجد رحلة محفوظة. هل تفتحها وتترك الحوار المؤقت؟'))return;
+          if((tab || hasProgress()) && !confirm('توجد رحلة مشتركة. هل تفتحها بدل رحلتك الحالية؟ ستفقد التقدم الخاص بهذه الصفحة أو التبويب.'))return;
           state=previous;
         }else if(!saving && previous?.id!==id){
           reset();return;
@@ -142,7 +150,7 @@ function change(edit, action='edit'){
   run();
 }
 function reset(){
-  state=fresh(); saved=false; tab=false;temporary=false;paused=true; storageWarning='';
+  state=fresh(); saved=false; tab=false;paused=true; storageWarning='';
   stopVoice();
   ui('question').value='';
   ui('options').hidden=true;
@@ -154,20 +162,31 @@ function reset(){
   lastSpoken='';
   ui('review').hidden=true;
   ui('summary').value='';
-  setMode(false);
+  externalVoice=null;
   render();
+}
+function hasProgress(){
+  return state.goal || state.messages.length || state.visits.some(v=>v.corrected || v.status!==statuses[0]);
 }
 function sync(){
   if(temporary||paused)return;
   try{
     const data=read(tab);
     if(!saved&&!tab){
-      if(data && !state.messages.length){state=data;saved=true;visit(true);render()}
+      if(data && !hasProgress()){
+        state=data;saved=true;visit(true);render();
+      }
       return;
     }
     if(data?.id!==state.id)reset();
     else {
       if(current && state.visits.some(v=>v.key===current.key)&&!data.visits.some(v=>v.key===current.key))removed=current.key;
+      const retained=new Set(data.messages.map(item=>item.id));
+      if(data.dialogue!==state.dialogue || state.messages.some(m=>!retained.has(m.id))){
+        stopVoice();
+        lastSpoken='';
+        if(data.dialogue!==state.dialogue)discardSummary();
+      }
       state=data;render();
     }
   }catch(e){unavailable(e);render()}
@@ -224,8 +243,8 @@ function position(){
   return point;
 }
 let removed,current,last='',timer,restoring=false,cancelReturn;
-function visit(force=false){
-  if(restoring||document.hidden)return;
+function visit(force=false,leaving=false){
+  if(restoring || (document.hidden && !leaving))return;
   const point=position();
   if(!point)return;
   current=point;
@@ -307,9 +326,8 @@ function returnTo(v){
     resume(v);
   }else if(saved||tab){
     try{
-      const local=voices[ui('speaker').selectedIndex];
-      const voice=voiceMode&&local?.localService?{name:local.voiceURI,rate:ui('rate').value}:null;
-      if(voice||v.status)sessionStorage.setItem(pendingKey,JSON.stringify({id:state.id,key:v.key,voice}));
+      const request={id:state.id,key:v.key,open:!ui('panel').hidden,rate:ui('rate').value};
+      if(voiceMode||v.status)sessionStorage.setItem(pendingKey,JSON.stringify(request));
     }catch{}
   }
 }
@@ -484,7 +502,7 @@ const shadow=container.attachShadow({mode:'open'});
 const ui=id=>shadow.getElementById('jr-'+id);
 const sheet=new CSSStyleSheet();
 sheet.replaceSync(`
-:host{display:block;position:relative;min-width:0;max-width:100%;color:#fff;font:500 17px/1.68 "Journey Arabic","IBM Plex Sans Arabic",Tahoma,Arial,sans-serif;letter-spacing:normal;white-space:normal;text-align:right;--gold:#ffdf99;--muted:#c0dddb;--line:#ffffff2e}
+:host{display:block;position:relative;min-width:0;max-width:100%;color:#fff;font:500 16px/1.68 "Journey Arabic","IBM Plex Sans Arabic",Tahoma,Arial,sans-serif;letter-spacing:normal;white-space:normal;text-align:right;--gold:#ffdf99;--muted:#c0dddb;--line:#ffffff2e}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 :host(.floating){position:fixed;right:max(8px,env(safe-area-inset-right));bottom:24dvh;z-index:61;width:max-content;max-width:calc(100vw - 16px)}
@@ -521,9 +539,9 @@ svg{display:block;flex:none;width:19px;height:19px;fill:none;stroke:currentColor
 #jr-preferences{justify-content:space-between;font-size:16px}
 #jr-preferences select{max-width:100%}
 #jr-preferences button{margin-inline-start:auto}
-#jr-hint{margin:12px 0 5px;padding:12px 16px;background:linear-gradient(110deg,#fffcf2,#f4ead2);border-inline-start:4px solid #dfb360;border-radius:12px;color:#143f43;font-size:17px;line-height:1.65;box-shadow:0 4px 12px #00212829}
+#jr-hint{margin:12px 0 5px;padding:12px 16px;background:linear-gradient(110deg,#fffcf2,#f4ead2);border-inline-start:4px solid #dfb360;border-radius:12px;color:#143f43;font-size:16px;line-height:1.65;box-shadow:0 4px 12px #00212829}
 #jr-hint strong{display:block;color:#805117;font-size:15px;font-weight:700}
-#jr-card #jr-hint a{color:#07545b;width:fit-content;font-size:17px;min-height:30px}
+#jr-card #jr-hint a{color:#07545b;width:fit-content;font-size:16px;min-height:30px}
 #jr-name,#jr-hint strong{font-family:"Noto Kufi Arabic","Journey Arabic","IBM Plex Sans Arabic",Tahoma,sans-serif}
 #jr-name{font-size:16px}
 #jr-audio{font-size:15px;padding:5px 10px 0;gap:5px}
@@ -590,11 +608,12 @@ shadow.innerHTML=`
     <div class="row"><button id="jr-remove">احذف محطتي</button><button id="jr-clearChat">امسح الحوار</button><button id="jr-forget">امسح الكل</button></div>
    </div>
    <div id="jr-resume"></div>
-   <div id="jr-consent"><small>احتفظ برحلتك وحوارك حتى إغلاق التبويب، أو احفظهما هنا حتى المسح.</small>
-    <div class="row"><button id="jr-tab">في هذا التبويب</button><button id="jr-save">احفظ هنا</button><button id="jr-temporary">هذه الصفحة فقط</button></div>
+   <div id="jr-consent"><small>لمتابعة هدفك وحوارك ومواضع القراءة بين التبويبات، احفظها في هذا المتصفح حتى تمسحها.</small>
+    <div class="row"><button id="jr-save" class="gold">احفظ عبر التبويبات</button><button id="jr-tab">في هذا التبويب فقط</button><button id="jr-temporary">هذه الصفحة فقط</button></div>
    </div>
    <div id="jr-hint"></div>
    <div id="jr-sounds" hidden>
+    <small id="jr-voiceInfo"></small>
     <div class="row"><select id="jr-speaker" aria-label="الصوت العربي"></select>
      <select id="jr-rate" aria-label="سرعة النطق"><option value="0.82">متمهّل</option><option value="0.96" selected>معتدل</option><option value="1.12">سريع</option></select>
      <button id="jr-sample">جرّب الصوت</button></div>
@@ -626,7 +645,7 @@ function toggle(open){
   ui('toggle').setAttribute('aria-expanded',String(open));
   ui('name').textContent=slot?'رفيق القراءة':open?'رفيقي · إغلاق':'رفيقي';
   ui('trail').hidden=!slot&&!open;
-  if(!open){stopVoice();externalVoice=null}
+  if(!open){stopVoice();externalVoice=null;notice('')}
   if(slot)history.replaceState({...history.state,journeyOpen:open},'');
   if(open){
     if(byId('ai')?.classList.contains('on'))byId('ai-close')?.click();
@@ -635,7 +654,11 @@ function toggle(open){
     if(state.messages.length)ui('scroll').scrollTop=ui('scroll').scrollHeight;
   }
 }
-ui('toggle').onclick=()=>toggle(ui('panel').hidden);
+ui('toggle').onclick=()=>{
+  const opening=ui('panel').hidden;
+  toggle(opening);
+  if(opening)announce('أهلين فيك. '+guideText());
+};
 shadow.addEventListener('keydown',e=>{
   if(e.key==='Escape'&&!ui('panel').hidden){
     e.stopPropagation();
@@ -662,7 +685,7 @@ function station(v,active=false){
     if(!target){e.preventDefault();return}
     if(target.key.split('#')[0]===route){
       e.preventDefault();
-      announce('نعود إلى '+label(target.key)+'، '+(steps[target.key]?.[1]||'تابع من آخر موضع.'));
+      announce('منرجع سوا على '+label(target.key)+'.');
     }
     returnTo(target);
   };
@@ -692,7 +715,7 @@ function link(key){
     // Flush the position even when navigation beats the scroll debounce.
     visit(true);
     if(path!==route)returnTo({key});
-    else if(steps[key])announce(label(key)+'، '+steps[key][1]);
+    else if(steps[key])announce(spokenSteps[key]);
   };
   if(key==='#wq-kb-fab'){
     if(slot)a.onclick=event=>{event.preventDefault();openSourceLibrary()};
@@ -717,7 +740,7 @@ function message(m){
   row.className='row';q.className='question';q.textContent=m.q;a.textContent=m.answer;
   article.append(q,a);
   if(steps[m.next]||state.visits.some(v=>v.key===m.next))article.append(link(m.next));
-  row.append(button('استمع',e=>speak(m.answer,e.currentTarget)));
+  row.append(button('استمع',e=>speak(voiceReply(m),e.currentTarget)));
   if(!m.summary){const handoffButton=button('انقل السؤال للمساعد',()=>handoff(m.q));handoffButton.className='assistant-handoff';row.append(handoffButton);}
   row.append(button('حذف',()=>{
     stopVoice();
@@ -756,13 +779,13 @@ function render(){
   ui('remove').disabled=!selected;
   ui('consent').hidden=saved||((temporary||tab)&&ui('options').hidden);
   ui('tab').hidden=tab;
-  ui('memory').textContent=saved?'الحفظ مفعّل في هذا المتصفح. الزيارة تُسجّل تلقائيًا، والقراءة والفهم تختارهما أنت.':tab?'تستمر الرحلة والحوار في هذا التبويب حتى إغلاقه.':'الرحلة مؤقتة في هذه الصفحة.';
-  ui('manage').textContent=saved?'رحلتي · محفوظة':tab?'رحلتي · التبويب':'رحلتي';
+  ui('memory').textContent=saved?'تتزامن رحلتك بين تبويبات هذا المتصفح حتى تمسحها. الزيارة تُسجّل تلقائيًا، والقراءة والفهم تختارهما أنت.':tab?'تستمر الرحلة والحوار في هذا التبويب حتى إغلاقه.':'الرحلة مؤقتة في هذه الصفحة.';
+  ui('manage').textContent=saved?'رحلتي · متزامنة':tab?'رحلتي · التبويب':'رحلتي';
   ui('warning').textContent=storageWarning;
   const guide=nextGuide();
   const recent=state.visits.filter(v=>v.key!==key).sort((a,b)=>b.at-a.at)[0];
   const back=ui('resume');
-  back.hidden=key!=='#cover';
+  back.hidden=key!=='#cover' && !(saved && recent && !ui('options').hidden);
   back.replaceChildren();
   if(recent){
     const target=station(recent);
@@ -782,13 +805,17 @@ ui('manage').onclick=()=>{
   const options=ui('options');
   options.hidden=!options.hidden;
   ui('manage').setAttribute('aria-expanded',String(!options.hidden));
-  if(!saved)ui('consent').hidden=options.hidden&&(temporary||tab);
+  render();
+  if(!saved){
+    ui('consent').hidden=options.hidden&&(temporary||tab);
+    if(!options.hidden)ui('scroll').scrollTop=0;
+  }
 };
 ui('save').onclick=async()=>{
   paused=false;
   await change(()=>{},'save');
   visit(true);
-  if(saved)notice('حُفظت الرحلة والحوار على هذا المتصفح.');
+  if(saved)notice('ستجد رحلتك في تبويبات هذا المتصفح.');
   ui('question').focus();
 };
 ui('tab').onclick=async()=>{
@@ -811,7 +838,7 @@ ui('goal').onchange=async e=>{
   const goal=e.target.value;
   notice('');
   await change(s=>{s.goal=goal;s.pending=null});
-  if(goal)announce(goals[goal]+'. '+guideText());
+  if(goal)announce(guideText());
 };
 ui('status').onchange=async e=>{
   const value=e.target.value,key=current.key;
@@ -832,7 +859,7 @@ ui('clearChat').onclick=()=>{
   notice('مُسح حوار الرفيق.');
 };
 ui('forget').onclick=()=>{
-  if(confirm('مسح رحلة الرفيق وحواره على هذا المتصفح؟'))change(()=>{},'forget');
+  if(confirm(saved?'مسح الرحلة والحوار من كل التبويبات المشتركة؟':'مسح الرحلة والحوار هنا؟'))change(()=>{},'forget');
 };
 shadow.querySelector('form').onsubmit=async e=>{
   e.preventDefault();
@@ -852,7 +879,7 @@ shadow.querySelector('form').onsubmit=async e=>{
   });
   if(state.dialogue===conversation){
     const reply=state.messages.at(-1);
-    if(reply)announce(reply.answer);
+    if(reply)announce(voiceReply(reply));
   }
   ui('scroll').scrollTop=ui('scroll').scrollHeight;
   ui('question').focus({preventScroll:true});
@@ -899,7 +926,7 @@ ui('accept').onclick=async()=>{
     s.messages.push({id:s.pending,at:Date.now(),summary:true,q:text,answer,next:guidance.next});
   });
   ui('scroll').scrollTop=ui('scroll').scrollHeight;
-  announce(answer);
+  announce('حفظت خلاصتك. '+guideText());
 };
 document.addEventListener('wq-review-summary',event=>{
   if(typeof event.detail!=='string'||!event.detail.trim())return;
@@ -922,38 +949,73 @@ if(slot){
   else document.addEventListener('wq-assistant-ready',receiveDraft,{once:true});
 }
 
-// Voice belongs to this page only. Ignore any callback after stop or navigation.
-let mic,speech,playing;
+// Keep the mute preference separate from reading data, including page-only journeys.
+const muteKey=storeKey+'.muted';
+const speakerKey=storeKey+'.localVoice';
+let voices=[], voiceMode=true, lastSpoken='', externalVoice=null, awaitInteraction=false;
+let mic, speech, playing, requestNumber=0, releaseVoice;
+function preference(key){
+  try{return localStorage.getItem(key)}catch{return null}
+}
+function setMode(on){
+  voiceMode=on;
+  ui('enable').setAttribute('aria-pressed',String(on));
+  ui('enable').textContent=on?'كتم الصوت':'شغّل الصوت';
+  if(!on){
+    stopVoice();
+    externalVoice=null;
+  }
+}
 function stopVoice(){
+  requestNumber++;
+  awaitInteraction=false;
   const old=mic;
   mic=null;
   try{old?.abort()}catch{}
+  if(old)notice('');
   ui('voice').setAttribute('aria-pressed','false');
   if(speech){
-    ui('stop').hidden=true;
     speech=null;
-    speechSynthesis.cancel();
-    if(playing)playing.textContent='استمع';playing=null;
+    try{speechSynthesis.cancel()}catch{}
   }
-  notice('');
+  releaseVoice?.();
+  releaseVoice=null;
+  ui('stop').hidden=true;
+  if(playing)playing.textContent='استمع';
+  playing=null;
 }
+function activePage(){
+  return !document.hidden && document.hasFocus() && !ui('panel').hidden;
+}
+window.addEventListener('blur',()=>{
+  // Native consent dialogs can deliver a delayed blur after focus has returned.
+  if(!mic){stopVoice();return}
+  const recording=mic;
+  setTimeout(()=>{
+    if(mic===recording && !document.hasFocus()){stopVoice();notice('')}
+  },100);
+});
+window.addEventListener('storage',e=>{
+  if(e.key===muteKey || e.key===null)setMode(preference(muteKey)!=='1');
+  if(e.key===speakerKey)refreshVoices(true);
+});
 ui('voice').onclick=()=>{
-  if(mic){stopVoice();return}
+  if(mic){stopVoice();notice('');return}
   stopVoice();
   const Recognition=window.SpeechRecognition||window.webkitSpeechRecognition;
   if(!Recognition){notice('الإملاء غير متاح. اكتب سؤالك هنا.');return}
-  if(!confirm('قد يرسل المتصفح صوتك لخدمة خارجية لتحويله إلى نص. لا يحتفظ الرفيق بتسجيل. هل تبدأ الإملاء؟'))return;
+  if(!confirm('قد يرسل المتصفح صوتك لخدمة خارجية لتحويله إلى نص. لا يحتفظ الرفيق بتسجيل. هل تبدأ الإملاء؟') || !activePage())return;
   try{
     const recording=mic=new Recognition();
-    recording.lang='ar-SA';
+    recording.lang='ar-SY';
     recording.interimResults=false;
     recording.continuous=false;
     recording.onresult=e=>{
-      if(mic!==recording||document.hidden)return;
+      if(mic!==recording||!activePage())return;
       ui('question').value=e.results[0][0].transcript.slice(0,800);
-      ui('question').focus();stopVoice();
+      ui('question').focus();stopVoice();notice('');
     };
-    recording.onend=()=>{if(mic===recording)stopVoice()};
+    recording.onend=()=>{if(mic===recording){stopVoice();notice('')}};
     recording.onerror=()=>{
       if(mic!==recording)return;
       stopVoice();notice('تعذّر الإملاء. يمكنك كتابة السؤال.');
@@ -963,81 +1025,133 @@ ui('voice').onclick=()=>{
     notice('أستمع… اضغط الميكروفون للإيقاف.');
   }catch{stopVoice();notice('تعذّر الإملاء. يمكنك كتابة السؤال.')}
 };
-let voices=[],voiceMode=false,lastSpoken='',externalVoice=null;
-function refreshVoices(){
-  const select=ui('speaker'),old=select.value;
-  const quality=v=>/premium|enhanced|neural|natural|محسن|طبيعي/i.test(v.name)?1:0;
-  const dialect=v=>/^ar[-_]SY$/i.test(v.lang)?2:0;
-  voices=Array.from(window.speechSynthesis?.getVoices()||[]).filter(v=>/^ar(?:[-_]|$)/i.test(v.lang))
-    .sort((a,b)=>dialect(b)-dialect(a)||quality(b)-quality(a)||Number(b.localService)-Number(a.localService));
-  select.replaceChildren(...voices.map(v=>new Option(v.name+' · '+(/^ar[-_]SY$/i.test(v.lang)?'سوري · ':'')+(v.localService?'محلي':'خارجي'),v.voiceURI)));
-  if(!voices.length)select.add(new Option('لا صوت عربي متاح على هذا الجهاز',''));
-  if(old&&voices.some(v=>v.voiceURI===old))select.value=old;
+// Web Speech exposes no gender field. Automatically use only a known or explicitly
+// labelled female voice. A locale by itself is never evidence of a speaker's identity.
+function suggested(v){
+  return v.localService && /Amany|أماني|أنثى|أنثوي|\bfemale\b|Laila|ليلى|Salma|سلمى|Majedah|Mariam|مريم/i.test(v.name)
+    && !/espeak|robot|compact/i.test(v.name);
 }
-function setMode(on){
-  voiceMode=on;
-  ui('enable').setAttribute('aria-pressed',String(on));
-  ui('enable').textContent=on?'كتم الصوت':'فعّل الصوت';
-  if(!on)externalVoice=null;
+function rank(v){
+  const syrian=/^ar[-_]SY(?:$|[-_])/i.test(v.lang);
+  const enhanced=/premium|enhanced|neural|natural|محسن|طبيعي/i.test(v.name);
+  return (v.localService?8:0)+(suggested(v)?4:0)+(syrian?2:0)+(enhanced?1:0);
 }
-function announce(text){
-  if(voiceMode&&!mic&&!document.hidden)speak(text);
+function selectedVoice(){
+  return voices.find(v=>v.voiceURI===ui('speaker').value);
+}
+function refreshVoices(preferSaved=false){
+  const select=ui('speaker');
+  const old=select.value;
+  const preferred=preference(speakerKey);
+  voices=Array.from(window.speechSynthesis?.getVoices()||[]).filter(v=>v.voiceURI && /^ar(?:[-_]|$)/i.test(v.lang))
+    .sort((a,b)=>rank(b)-rank(a));
+  const local=voices.find(v=>v.localService && v.voiceURI===preferred);
+  const choice=(!preferSaved && voices.find(v=>v.voiceURI===old)) || local || voices.find(suggested);
+  select.replaceChildren(new Option(voices.length?'اختر صوتًا للتجربة':'لا صوت عربي متاح على هذا الجهاز',''));
+  for(const v of voices){
+    select.add(new Option(v.name+' · '+v.lang+' · '+(v.localService?'محلي':'خارجي'),v.voiceURI));
+  }
+  select.value=choice?.voiceURI||'';
+  ui('sample').disabled=!choice;
+  ui('voiceInfo').textContent=choice?'جرّب النبرة قبل متابعة القراءة.':
+    voices.length?'اختر صوتًا من القائمة وجرّبه.':'ثبّت صوتًا عربيًا ضمن أصوات الجهاز ثم أعد فتح ضبط الصوت.';
 }
 function spokenText(text){
   return String(text||'').normalize('NFKC')
-    .replace(/\[ref:[^\]]*\]/gi,'')
-    .replace(/[\u064B-\u065F\u0670]/g,'')
-    .replace(/[\[\]{}*_#<>]/g,'')
-    .replace(/[·←]/g,'، ')
+    .replace(/\[ref:[^\]]*\]|https?:\/\/\S+|#[\w-]+/gi,' ')
+    .replace(/[\u064B-\u065F\u0670\u06D6-\u06EDـ]/g,'')
+    .replace(/[^\p{Script=Arabic}\s،.!؟]/gu,' ')
     .replace(/\s+/g,' ').trim();
 }
 const spokenSteps={
-  '#short':'أهلين فيك، خلّينا نبلّش بالفكرة الأساسية. خطوتك الجاية إنك تحدد السؤال اللي بدك تجاوب عنه، وتربطه بقرار واحد بحياتك.',
-  '#sec-12':'خطوتك الجاية إنك تتعرّف على الحزم السبع، وبعدها تختار الحزمة الأقرب لسؤالك.',
-  '#sec-13':'الحزمة بتحدد مجال العمل. هلق سمّي جهة واحدة، وحدد شو بتقدر تعمل وحدود قدرتها.',
-  'explore.html':'خلّينا نختبر الصلة بين الجهة والحركة المناسبة، واقرأ شو بتحتاج الحركة.',
-  'annex/':'هلق خلّينا نتحقق من شروط الحركة قبل التنفيذ، ونحدد أول إجراء ودليل نجاحه.',
-  'observatory/':'خلّينا نتابع كيف بيراجع المشروع نفسه كلما ظهر دليل جديد، وشو الدليل اللي ممكن يغيّر القرار.',
-  '#decision':'خلّينا نحوّل اختيارك إلى قرار قابل للمراجعة، ونحدد مين بيبدأ ومتى منراجع الأثر.',
-  'references/':'خلّينا نستكشف كائنات الوثيقة ونتتبع صلتها بالموضع داخل المتن.',
-  '#wq-kb-fab':'افتح مكتبة المصادر، واختار إحالة حتى تقارن المصدر باستنتاجك.',
-  'national-readiness/lab.html':'خلّينا نجرّب القرار على مثال افتراضي، ونسمي عائقًا ممكن يغيّر أولوية التدخل.'
+  '#short':'خلينا نبلش بالفكرة الأساسية. شو السؤال اللي ببالك؟',
+  '#sec-12':'تعال نتعرف على الحزم السبع. أي حزمة أقرب لسؤالك؟',
+  '#sec-13':'هلق مين بيقدر يبلش؟ خلينا نختار جهة ونشوف شو بإيدها تعمل.',
+  'explore.html':'خلينا نفتح المستكشف. اختار حركة وشوف شو بتحتاج معها.',
+  'annex/':'من الملحق، اختار أول خطوة. شو لازم يتوفر حتى تنجح؟',
+  'observatory/':'خلينا نشوف بالمرصد شو تغير. أي دليل ممكن يغير رأيك؟',
+  '#decision':'خلينا نحدد مين رح يبلش، وإيمتى منراجع النتيجة.',
+  'references/':'خلينا نلاقي الفكرة بالفهرس ونرجع لمكانها بالوثيقة.',
+  '#wq-kb-fab':'من مكتبة المصادر، اختار إحالة. شو بيقول المصدر نفسه؟',
+  'national-readiness/lab.html':'خلينا نجرب بالمختبر. شو بيصير لو غيرنا شرط واحد؟'
 };
+function voiceReply(m){
+  if(m.referral)return 'بدك شرح أكتر؟ فيك تنقل سؤالك لمساعد الوثيقة وتشوف الدليل.';
+  if(m.answer.startsWith('هل تخبرني'))return 'قصدك إنك قرأت هالجزء، أو بدك تعرف من وين تبلش؟';
+  if(m.next && (m.answer.startsWith('لنعد')||m.answer.startsWith('آخر موضع')))return 'منرجع سوا على '+label(m.next)+'.';
+  if(m.next && m.answer.startsWith('لنراجع'))return 'خد وقتك، منراجع سوا '+label(m.next)+'.';
+  if(m.answer.startsWith('أستطيع توجيه'))return 'فيني ساعدك تختار خطوتك الجاية. وللشرح اسأل مساعد الوثيقة.';
+  const step=spokenSteps[m.next]||'خلينا نكمل من هون.';
+  return m.summary?'حفظت خلاصتك. '+step:step;
+}
 function guideText(){
-  const guide=nextGuide();
-  return spokenSteps[guide.next]||('خطوتك الجاية هي '+label(guide.next)+'. '+spokenText(guide.answer));
+  return voiceReply(nextGuide());
+}
+function announce(text){
+  if(voiceMode && !mic && activePage())speak(text,null,true);
 }
 function announceGuide(){
   const text=guideText();
   if(text!==lastSpoken)announce(text);
 }
-function speak(text,control){
-  if(speech&&control&&playing===control){stopVoice();return}
+function speak(text,control,automatic=false){
+  if(!activePage() || mic)return;
+  if(speech && control && playing===control){stopVoice();return}
+  const phrase=spokenText(text);
+  if(!phrase || (speech && automatic && speech.text===phrase))return;
   stopVoice();
-  const fallback=()=>{setMode(false);notice('لا يتوفر صوت عربي محلي أو سوري في هذا المتصفح. يمكنك تثبيت صوت عربي للنظام أو السماح بصوت خارجي بعد موافقة صريحة، وتبقى القراءة النصية متاحة.')};
-  try{
-    if(!voices.length)refreshVoices();
-    const voice=voices[ui('speaker').selectedIndex];
-    if(!voice)return fallback();
-    if(!voice.localService&&externalVoice!==voice.voiceURI){
-      if(!confirm('يستخدم هذا الصوت خدمة خارجية. هل تسمح بإرسال نص النطق إليها '+(voiceMode?'حتى كتم الصوت أو مغادرة الصفحة؟':'لهذه المرة؟'))){
-        setMode(false);notice('بقي النص هنا. يمكنك اختيار صوت محلي.');return;
+  if(!voices.length)refreshVoices();
+  const voice=selectedVoice();
+  if(!voice){
+    awaitInteraction=automatic;
+    notice(voices.length?'اختر نبرة تناسبك من «ضبط الصوت».':'لم يظهر صوت عربي على جهازك. راجع «ضبط الصوت».');
+    return;
+  }
+  if(!voice.localService && externalVoice!==voice.voiceURI){
+    if(automatic)return;
+    if(!confirm('هذا الصوت خارجي. هل تسمح بإرسال عبارة النطق إلى خدمته '+(voiceMode?'حتى الكتم أو إغلاق الرفيق؟':'لهذه المرة؟')) || !activePage())return;
+    if(voiceMode)externalVoice=voice.voiceURI;
+  }
+  notice('');
+  const ticket=requestNumber;
+  const start=()=>{
+    if(ticket!==requestNumber || !activePage() || mic || (automatic&&!voiceMode))return;
+    return new Promise(resolve=>{
+      releaseVoice=resolve;
+      try{
+        const line=speech=new SpeechSynthesisUtterance(phrase);
+        line.voice=voice;line.lang=voice.lang;line.rate=Number(ui('rate').value);
+        ui('stop').hidden=false;
+        playing=control;
+        if(control)control.textContent='إيقاف';
+        line.onstart=()=>{if(speech===line)lastSpoken=text};
+        line.onend=()=>{
+          if(speech!==line)return;
+          speech=null;
+          stopVoice();
+        };
+        line.onerror=e=>{
+          if(speech!==line)return;
+          line.onend();
+          awaitInteraction=automatic && e.error==='not-allowed';
+          if(!awaitInteraction)notice('تعذّر تشغيل هذا الصوت. جرّب صوتًا آخر من ضبط الصوت.');
+        };
+        speechSynthesis.speak(line);
+      }catch{
+        stopVoice();notice('تعذّر بدء النطق في هذا المتصفح.');
       }
-      if(voiceMode)externalVoice=voice.voiceURI;
-    }
-    const line=speech=new SpeechSynthesisUtterance(spokenText(text));
-    line.voice=voice;line.lang=voice.lang;line.rate=Number(ui('rate').value);
-    ui('stop').hidden=false;
-    lastSpoken=text;playing=control;
-    if(control)control.textContent='إيقاف';
-    line.onend=()=>{if(speech===line){speech=null;playing=null;ui('stop').hidden=true;if(control)control.textContent='استمع'}};
-    line.onerror=()=>{if(speech===line){line.onend();fallback()}};
-    speechSynthesis.speak(line);
-  }catch{stopVoice();fallback()}
+    });
+  };
+  if(navigator.locks){
+    navigator.locks.request(storeKey+'.speaking',{ifAvailable:true},lock=>lock && start())
+      .catch(()=>{if(ticket===requestNumber)stopVoice()});
+  }else start();
 }
 ui('stop').onclick=stopVoice;
 ui('enable').onclick=()=>{
   stopVoice();setMode(!voiceMode);
+  try{localStorage.setItem(muteKey,voiceMode?'0':'1')}
+  catch{notice('تعذّر حفظ اختيار الكتم على الجهاز.')}
   if(voiceMode)announce(guideText());
 };
 ui('settings').onclick=()=>{
@@ -1046,10 +1160,26 @@ ui('settings').onclick=()=>{
   ui('settings').setAttribute('aria-expanded',String(!section.hidden));
   if(!section.hidden){refreshVoices();section.scrollIntoView({block:'nearest'})}
 };
-ui('speaker').onchange=()=>{stopVoice();externalVoice=null};
-ui('sample').onclick=()=>speak('أهلين فيك، خلّينا نبلّش بالفكرة الأساسية. رح رافقك بالقراءة، خطوة خطوة.');
+ui('speaker').onchange=()=>{
+  stopVoice();externalVoice=null;
+  const v=selectedVoice();
+  ui('sample').disabled=!v;
+  try{
+    if(v?.localService)localStorage.setItem(speakerKey,v.voiceURI);
+    else localStorage.removeItem(speakerKey);
+  }catch{}
+  ui('voiceInfo').textContent=v?.localService?'سيُستخدم هذا الصوت المحلي في زياراتك التالية.':'جرّب الصوت قبل المتابعة.';
+};
+ui('sample').onclick=()=>speak('أهلين فيك. أنا رفيقتك بالقراءة. شو رأيك نبلش سوا؟');
 ui('replay').onclick=()=>speak(lastSpoken||guideText());
-window.speechSynthesis?.addEventListener?.('voiceschanged',refreshVoices);
+shadow.addEventListener('click',e=>{
+  if(awaitInteraction && [ui('question'),ui('manage'),ui('save'),ui('tab')].includes(e.target))announce(guideText());
+});
+window.speechSynthesis?.addEventListener?.('voiceschanged',()=>{
+  refreshVoices();
+  if(awaitInteraction && selectedVoice()?.localService && navigator.userActivation?.isActive)announce(guideText());
+});
+setMode(preference(muteKey)!=='1');
 refreshVoices();
 
 function installGuide(){
@@ -1097,8 +1227,14 @@ if(slot)new ResizeObserver(()=>{
   document.documentElement.style.setProperty('--vw-bar-h',slot.closest('header').offsetHeight+'px');
 }).observe(slot.closest('header'));
 document.addEventListener('visibilitychange',()=>{
-  if(document.hidden)stopVoice();
-  else sync();
+  if(document.hidden){
+    stopVoice();
+    // Tab switches can precede the scroll debounce. Record only a changed position.
+    if(saved && current)visit(false,true);
+  }else{
+    sync();
+    schedule();
+  }
 });
 window.addEventListener('pagehide',()=>{
   stopVoice();clearTimeout(timer);
@@ -1111,6 +1247,8 @@ window.addEventListener('pagehide',()=>{
 });
 window.addEventListener('pageshow',e=>{
   if(e.persisted){
+    setMode(preference(muteKey)!=='1');
+    refreshVoices(true);
     sync();
     toggle(!!slot&&!!history.state?.journeyOpen);
   }
@@ -1126,14 +1264,15 @@ try{
   const request=JSON.parse(sessionStorage.getItem(pendingKey));
   if(request?.id===state.id){
     returning=state.visits.find(v=>v.key===request.key&&v.key.split('#')[0]===route);
-    if(request.voice&&request.key.split('#')[0]===route){
-      const onArrival=()=>{
-        if(!voices.some(v=>v.localService&&v.voiceURI===request.voice.name))return;
-        ui('speaker').value=request.voice.name;ui('rate').value=request.voice.rate;
-        toggle(true);setMode(true);
-        announce('أنت الآن في '+label(request.key)+'. '+guideText());
-      };
-      window.addEventListener('load',onArrival,{once:true});
+    if((request.open || request.voice) && request.key.split('#')[0]===route){
+      window.addEventListener('load',()=>{
+        if(request.id!==state.id || wantSources)return;
+        const rate=request.rate||request.voice?.rate;
+        if([...ui('rate').options].some(o=>o.value===rate))ui('rate').value=rate;
+        toggle(true);
+        // Wait for a real interaction on this page before speaking.
+        awaitInteraction=voiceMode;
+      },{once:true});
     }
     sessionStorage.removeItem(pendingKey);
   }
@@ -1154,6 +1293,14 @@ if(slot && wantSources){
   window.addEventListener('load',()=>openSourceLibrary(true),{once:true});
 }else{
   toggle(!!slot&&(!!history.state?.journeyOpen||!!returning));
+}
+// Preserve a saved checkpoint when the same component is opened in another tab.
+// An explicit deep link or a browser history return takes precedence.
+if(!returning && saved && !wantSources && !location.search &&
+   performance.getEntriesByType('navigation')[0]?.type!=='back_forward'){
+  const point=position();
+  const match=point && state.visits.find(v=>v.key===point.key && v.edition===edition);
+  if(match && (!location.hash || location.hash.slice(1)===match.hash))returning=match;
 }
 if(returning){current=returning;resume(returning)}
 else visit();

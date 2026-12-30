@@ -256,6 +256,7 @@ html[data-gdnav] .sx-bar,html[data-gdnav] .sx-band{display:none!important}
   #app .vw-bar {padding:6px 10px;position:relative;transform:none}
   #app .vw-bar > .vw-row:first-child {grid-template-columns:1fr;gap:6px;padding:0}
   #app .vw-bar .vw-tabs,#app .vw-bar .vw-end {width:100%;justify-content:space-between;gap:2px;min-height:0}
+  #app .vw-bar .vw-tabs {justify-content:flex-start;gap:4px}
   #app .vw-bar .vw-tabs:has(.gn-more[open]) {margin-bottom:var(--menu-space)}
   #app .vw-bar .vw-end:has(.dt-panel:not([hidden])) {margin-bottom:var(--tools-space)}
   #app .vw-bar .dt {width:auto;flex:none}
