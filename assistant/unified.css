@@ -105,3 +105,10 @@ body header .wq-tour-reopen,body .wq-top .wq-tour-reopen{
  font:bold 14px/1.6 Tahoma,Arial,sans-serif;cursor:pointer;min-height:38px;white-space:nowrap
 }
 body header .wq-tour-reopen:hover,body .wq-top .wq-tour-reopen:hover{background:#06363b}
+header.bar .bar-row:has(.wq-tour-reopen){flex-wrap:wrap}
+@media (max-width:640px){
+ header.bar .bar-row .wq-tour-reopen{margin-inline-start:auto}
+ body:has(#wq-journey.floating.open) #ai-fab{bottom:max(12px,env(safe-area-inset-bottom))!important}
+ body:has(header.bar #nav) #wq-journey.floating.open,body:has(#nav.nav) #wq-journey.floating.open{bottom:146px}
+ body:has(#nav.nav) #wq-journey.floating.open ~ #ai-fab,body:has(#nav.nav):has(#wq-journey.floating.open) #ai-fab{bottom:80px!important}
+}

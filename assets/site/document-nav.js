@@ -13,7 +13,12 @@
   reserve.observe(menu.querySelector('.gn-panel'));
   reserve.observe(bar.querySelector('.dt-panel'));
   window.addEventListener('pageshow',()=>{
-    if(history.state?.returnMenu)summary.focus({preventScroll:true});
+    if(!history.state?.returnMenu)return;
+    const restore=()=>summary.focus({preventScroll:true});
+    const dialog=document.querySelector('dialog[open]');
+    if(dialog)dialog.addEventListener('close',restore,{once:true});
+    else restore();
+    history.replaceState({...history.state,returnMenu:false},'');
   });
   function close(focus){if(!menu.open)return;menu.open=false;if(focus)summary.focus({preventScroll:true});}
   document.addEventListener('keydown',function(e){if(e.key==='Escape'&&menu.open){close(true);}});

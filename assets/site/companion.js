@@ -23,7 +23,9 @@ const sections = ['','من أين بدأ المشروع','السؤال الأم'
   'قراءة الواقع','أصغر حزمة كافية','الحزم السبع','الجهات ونصيب كل جهة','القدرة',
   'القياس والتعلّم','تجارب العالم','ما ينتجه المشروع','أين يقف المشروع','الخطوة التالية','نضج الفكرة','أسئلة مفتوحة'];
 const modes = {'sec-sp':'المسار القصير','sec-i41':'الفكرة في صفحة','p-dec':'القرار','p-end':'الختام',
-  'part-1':'البداية','part-2':'الأساس','part-3':'الطريقة','part-4':'الحامل','part-5':'أين نقف','part-6':'الملاحق',short:'المسار القصير',decision:'القرار',idea:'الفكرة في صفحة', 'sec-toc':'الفهرس', cover:'الغلاف'};
+  'sec-ob':'عرض المشروع','sec-i1006':'خاتمة','sec-hk':'المعرفة الإنسانية','sec-i1011':'قاموس مبسّط',
+  'sec-i1015':'مثالان يوضّحان الطريقة','sec-ij':'أين تجد وثائق المشروع',
+  'part-1':'الأساس','part-2':'الطريقة','part-3':'الحامل والقياس','part-4':'أين نقف','part-5':'الختام','part-6':'الملاحق',short:'المسار القصير',decision:'القرار',idea:'الفكرة في صفحة', 'sec-toc':'الفهرس', cover:'الغلاف'};
 const rootPath = path => new URL(path || 'index.html', base);
 const label = key => {
   const [path,id] = key.split('#');
@@ -305,7 +307,7 @@ const container=document.createElement('div');
 container.id='wq-journey';
 container.dir='rtl';
 const shadow=container.attachShadow({mode:'open'});
-const ui=id=>shadow.getElementById(id);
+const ui=id=>shadow.getElementById('jr-'+id);
 const sheet=new CSSStyleSheet();
 sheet.replaceSync(`
 :host{display:block;position:relative;min-width:0;max-width:100%;color:#fff;font:500 14px/1.65 "Noto Sans Arabic","Tajawal",Tahoma,Arial,sans-serif;letter-spacing:normal;white-space:normal;text-align:right;--gold:#ffdf99;--muted:#c0dddb;--line:#ffffff2e}
@@ -313,9 +315,9 @@ sheet.replaceSync(`
 [hidden]{display:none!important}
 :host(.floating){position:fixed;right:max(8px,env(safe-area-inset-right));bottom:24dvh;z-index:61;width:max-content;max-width:calc(100vw - 16px)}
 :host(.floating.open){width:376px;bottom:max(90px,15dvh)}
-#card{background:linear-gradient(112deg,#06343b,#0d5156);border:1px solid #dcb77185;border-radius:16px;box-shadow:0 3px 9px #001c2722;overflow:hidden}
-:host(.floating) #card{box-shadow:0 6px 26px #082c3940}
-:host(.floating:not(.open)) #card{border-radius:24px}
+#jr-card{background:linear-gradient(112deg,#06343b,#0d5156);border:1px solid #dcb77185;border-radius:16px;box-shadow:0 3px 9px #001c2722;overflow:hidden}
+:host(.floating) #jr-card{box-shadow:0 6px 26px #082c3940}
+:host(.floating:not(.open)) #jr-card{border-radius:24px}
 button,input,select,a{font:inherit;color:inherit;line-height:1.55;border-radius:9px;min-height:34px}
 button,a,select{cursor:pointer;touch-action:manipulation}
 button,select{background:#ffffff08;border:1px solid var(--line);padding:4px 9px}
@@ -323,30 +325,30 @@ option{background:#07383d;color:white}
 button:hover,a:hover,select:hover{background:#ffffff20}
 button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-offset:-2px}
 svg{display:block;flex:none;width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-.row,#top,#trail,a,button,form{display:flex;align-items:center;gap:6px}
+.row,#jr-top,#jr-trail,a,button,form{display:flex;align-items:center;gap:6px}
 .row{flex-wrap:wrap}
-#top{padding:4px 8px;gap:4px;flex-wrap:wrap}
-#toggle{flex:1 0 auto;padding:2px 3px;border:none;justify-content:space-between;font-weight:700;background:transparent;gap:7px;min-height:36px;color:white}
-#toggle:hover{color:var(--gold)}
-#toggle .seal{width:26px;height:26px;color:var(--gold)}
-#toggle .chev{margin-right:auto;width:15px;color:var(--gold)}
-#toggle[aria-expanded=true] .chev{transform:rotate(180deg)}
-#trail{flex:100 1 36%;min-width:min(100%,125px);overflow-x:auto;scrollbar-width:thin;scrollbar-color:#debd79 transparent;padding:2px;max-width:100%;color:var(--gold)}
-#trail a{white-space:nowrap;min-height:30px;font-size:13px;border:1px solid var(--line);border-radius:18px;text-decoration:none;padding:2px 10px;color:#fff}
-#trail a[aria-current]{background:#ffdf99;color:#103d40;border-color:#ffe8b7;font-weight:700}
-#trail a[aria-current]:before{content:'';border-radius:50%;background:#126464;width:7px;height:7px}
-#panel{border-top:1px solid var(--line);max-height:min(53dvh,460px);display:flex;flex-direction:column;min-height:0}
-:host(.floating) #panel{max-height:58dvh}
-#scroll{overflow:auto;overscroll-behavior:contain;padding:10px 12px;scrollbar-width:thin;scrollbar-color:#82b0ae transparent}
-#options,#dialogue article{padding:9px 0;border-top:1px solid var(--line);margin-top:8px}
-#options .row{margin-top:7px}
-#preferences{justify-content:space-between;font-size:13px}
-#preferences select{max-width:100%}
-#preferences button{margin-inline-start:auto}
-#hint{margin-top:8px;padding:8px 11px;background:#082f3666;border-inline-start:2px solid var(--gold);border-radius:9px}
-#hint a,article a{color:var(--gold);font-weight:bold;text-decoration:underline;text-underline-offset:4px}
-#hint a:hover,article a:hover{text-decoration:none}
-#dialogue{overflow-wrap:anywhere}
+#jr-top{padding:4px 8px;gap:4px;flex-wrap:wrap}
+#jr-toggle{flex:1 0 auto;padding:2px 3px;border:none;justify-content:space-between;font-weight:700;background:transparent;gap:7px;min-height:36px;color:white}
+#jr-toggle:hover{color:var(--gold)}
+#jr-toggle .seal{width:26px;height:26px;color:var(--gold)}
+#jr-toggle .chev{margin-right:auto;width:15px;color:var(--gold)}
+#jr-toggle[aria-expanded=true] .chev{transform:rotate(180deg)}
+#jr-trail{flex:100 1 36%;min-width:min(100%,125px);overflow-x:auto;scrollbar-width:thin;scrollbar-color:#debd79 transparent;padding:2px;max-width:100%;color:var(--gold)}
+#jr-trail a{white-space:nowrap;min-height:30px;font-size:13px;border:1px solid var(--line);border-radius:18px;text-decoration:none;padding:2px 10px;color:#fff}
+#jr-trail a[aria-current]{background:#ffdf99;color:#103d40;border-color:#ffe8b7;font-weight:700}
+#jr-trail a[aria-current]:before{content:'';border-radius:50%;background:#126464;width:7px;height:7px}
+#jr-panel{border-top:1px solid var(--line);max-height:min(53dvh,460px);display:flex;flex-direction:column;min-height:0}
+:host(.floating) #jr-panel{max-height:58dvh}
+#jr-scroll{overflow:auto;overscroll-behavior:contain;padding:10px 12px;scrollbar-width:thin;scrollbar-color:#82b0ae transparent}
+#jr-options,#jr-dialogue article{padding:9px 0;border-top:1px solid var(--line);margin-top:8px}
+#jr-options .row{margin-top:7px}
+#jr-preferences{justify-content:space-between;font-size:13px}
+#jr-preferences select{max-width:100%}
+#jr-preferences button{margin-inline-start:auto}
+#jr-hint{margin-top:8px;padding:8px 11px;background:#082f3666;border-inline-start:2px solid var(--gold);border-radius:9px}
+#jr-hint a,article a{color:var(--gold);font-weight:bold;text-decoration:underline;text-underline-offset:4px}
+#jr-hint a:hover,article a:hover{text-decoration:none}
+#jr-dialogue{overflow-wrap:anywhere}
 article p{margin:4px 0 7px}
 article .question{background:#e2f5ef;color:#143f42;border-radius:12px 12px 2px 12px;padding:6px 10px;width:fit-content;max-width:95%;white-space:pre-wrap}
 article .row{font-size:13px}
@@ -357,47 +359,47 @@ input:focus-visible{outline:3px solid #d39f44}
 form button{height:39px;min-width:38px;justify-content:center}
 .gold{background:var(--gold);color:#163b3f;font-weight:700}
 .gold:hover{background:#ffedc5}
-#voice[aria-pressed=true]{background:#9e4935}
-small,#notice,#warning{color:var(--muted);font-size:13px;display:block}
-#notice:not(:empty),#warning:not(:empty){padding:4px 10px;color:#ffdf99}
-#consent{margin:9px 0 0}
-#consent small{margin-bottom:5px}
-@media(max-width:480px){#top{padding:3px 6px}#toggle{font-size:13px}#trail a{font-size:12px;padding:3px 8px}#scroll{padding:7px 9px}#panel{max-height:54dvh}}
-@media(max-height:500px){:host(.floating.open){bottom:6px}#panel,:host(.floating) #panel{max-height:63dvh}#top{padding:1px 5px}}
+#jr-voice[aria-pressed=true]{background:#9e4935}
+small,#jr-notice,#jr-warning{color:var(--muted);font-size:13px;display:block}
+#jr-notice:not(:empty),#jr-warning:not(:empty){padding:4px 10px;color:#ffdf99}
+#jr-consent{margin:9px 0 0}
+#jr-consent small{margin-bottom:5px}
+@media(max-width:480px){#jr-top{padding:3px 6px}#jr-toggle{font-size:13px}#jr-trail a{font-size:12px;padding:3px 8px}#jr-scroll{padding:7px 9px}#jr-panel{max-height:54dvh}}
+@media(max-height:500px){:host(.floating.open){bottom:6px}#jr-panel,:host(.floating) #jr-panel{max-height:63dvh}#jr-top{padding:1px 5px}}
 @media print{:host{display:none!important}}
 `);
 shadow.adoptedStyleSheets=[sheet];
 const icon=d=>'<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+d+'"/></svg>';
 shadow.innerHTML=`
-<section id="card" aria-label="رفيق رحلة القراءة">
- <div id="top">
-  <button id="toggle" aria-expanded="false" aria-controls="panel">
+<section id="jr-card" aria-label="رفيق رحلة القراءة">
+ <div id="jr-top">
+  <button id="jr-toggle" aria-expanded="false" aria-controls="jr-panel">
    <svg class="seal" aria-hidden="true" viewBox="0 0 32 32"><circle cx="16" cy="16" r="13" stroke-width="1"/><path d="M16 1v4m0 22v4M1 16h4m22 0h4M22 9l-3 10-10 4 4-10z"/><path fill="currentColor" d="M22 9l-6 7-3-3z"/></svg>
-   <span id="name"></span><svg class="chev" aria-hidden="true" viewBox="0 0 20 20"><path d="m4 7 6 6 6-6"/></svg>
+   <span id="jr-name"></span><svg class="chev" aria-hidden="true" viewBox="0 0 20 20"><path d="m4 7 6 6 6-6"/></svg>
   </button>
-  <nav id="trail" aria-label="محطات رحلتي"></nav>
+  <nav id="jr-trail" aria-label="محطات رحلتي"></nav>
  </div>
- <div id="panel" hidden>
-  <div id="scroll">
-   <div id="preferences" class="row">
-    <select aria-label="هدفي" id="goal"><option value="">هدفي…</option></select>
-    <select aria-label="حالتي في هذه المحطة" id="status"></select>
-    <button id="manage" aria-expanded="false" aria-controls="options">رحلتي</button>
+ <div id="jr-panel" hidden>
+  <div id="jr-scroll">
+   <div id="jr-preferences" class="row">
+    <select aria-label="هدفي" id="jr-goal"><option value="">هدفي…</option></select>
+    <select aria-label="حالتي في هذه المحطة" id="jr-status"></select>
+    <button id="jr-manage" aria-expanded="false" aria-controls="jr-options">رحلتي</button>
    </div>
-   <div id="options" hidden>
-    <small id="memory"></small>
-    <div class="row"><button id="remove">احذف محطتي</button><button id="clearChat">امسح الحوار</button><button id="forget">امسح الكل</button></div>
+   <div id="jr-options" hidden>
+    <small id="jr-memory"></small>
+    <div class="row"><button id="jr-remove">احذف محطتي</button><button id="jr-clearChat">امسح الحوار</button><button id="jr-forget">امسح الكل</button></div>
    </div>
-   <div id="consent"><small>هل أحفظ رحلتك وحوارك في هذا المتصفح حتى تمسحهما؟ قد يمحوهما المتصفح، خصوصًا في التصفح الخاص.</small>
-    <div class="row"><button id="save" class="gold">احفظ هنا</button><button id="temporary">لهذه الصفحة فقط</button></div>
+   <div id="jr-consent"><small>هل أحفظ رحلتك وحوارك في هذا المتصفح حتى تمسحهما؟ قد يمحوهما المتصفح، خصوصًا في التصفح الخاص.</small>
+    <div class="row"><button id="jr-save" class="gold">احفظ هنا</button><button id="jr-temporary">لهذه الصفحة فقط</button></div>
    </div>
-   <div id="hint"></div>
-   <div id="dialogue" aria-live="polite"></div>
+   <div id="jr-hint"></div>
+   <div id="jr-dialogue" aria-live="polite"></div>
   </div>
-  <div id="warning" role="status"></div>
-  <div id="notice" role="status"></div>
-  <form><input id="question" autocomplete="off" maxlength="800" aria-label="سؤالي لرفيق القراءة" placeholder="ماذا قرأت؟ وإلى أين بعد؟">
-   <button id="voice" type="button" aria-pressed="false" aria-label="أملِ سؤالك" title="أملِ سؤالك">${icon('M9 5a3 3 0 0 1 6 0v7a3 3 0 0 1-6 0zM5 11a7 7 0 0 0 14 0M12 18v4M8 22h8')}</button>
+  <div id="jr-warning" role="status"></div>
+  <div id="jr-notice" role="status"></div>
+  <form><input id="jr-question" autocomplete="off" maxlength="800" aria-label="سؤالي لرفيق القراءة" placeholder="ماذا قرأت؟ وإلى أين بعد؟">
+   <button id="jr-voice" type="button" aria-pressed="false" aria-label="أملِ سؤالك" title="أملِ سؤالك">${icon('M9 5a3 3 0 0 1 6 0v7a3 3 0 0 1-6 0zM5 11a7 7 0 0 0 14 0M12 18v4M8 22h8')}</button>
    <button class="gold" type="submit" aria-label="اسأل الرفيق">${icon('M21 12H3m8-8-8 8 8 8')}</button>
   </form>
  </div>
@@ -488,7 +490,7 @@ function render(){
   const key=current?.key;
   const selected=state.visits.find(v=>v.key===key);
   const trail=ui('trail');
-  const mark=JSON.stringify([key,state.visits.map(v=>[v.key,v.status])]);
+  const mark=JSON.stringify([key,paused,removed,state.visits.map(v=>[v.key,v.status])]);
   if(mark!==trailMark){
     const focus=shadow.activeElement?.dataset.key;
     trail.replaceChildren();
@@ -496,7 +498,7 @@ function render(){
       if(trail.childElementCount)trail.append('←');
       trail.append(station(v,v.key===key));
     }
-    if(!selected && current)trail.append(station({...current,status:statuses[0]},true));
+    if(!selected && current && !removed && !paused)trail.append(station({...current,status:statuses[0]},true));
     if(focus)[...trail.children].find(a=>a.dataset.key===focus)?.focus({preventScroll:true});
     showCurrent();trailMark=mark;
   }
