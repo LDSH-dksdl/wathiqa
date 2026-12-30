@@ -299,3 +299,26 @@ html[data-gdnav] .sx-bar,html[data-gdnav] .sx-band{display:none!important}
 @media screen {
   html.reader-resizing {overflow-anchor:none}
 }
+
+/* Keep the executive annex and video entry legible within the shared reader cards. */
+#app .vw-bar .gn-panel .gn-card[href="./annex/"]{background:#0b4149;border:1px solid #69b5b6}
+#app .vw-bar .gn-panel .gn-card[href="./annex/"] .gn-nm{background:#0b4149}
+#app .vw-bar .gn-panel .vid-list-btn .gn-nm{right:7px;bottom:7px;padding:4px 8px;font-size:12px;max-width:calc(100% - 14px)}
+
+/* N5: Decision-mode National Readiness bar and single-row functional distinction inside .gn-panel. */
+.wq-n5-bar{box-sizing:border-box;width:min(100% - 24px,980px);margin:14px auto 4px;padding:12px 14px;border:1px solid #b6d0d1;border-inline-start:4px solid #0b4f5c;border-radius:12px;background:#f2f8f8;color:#0e373c;display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;justify-content:space-between;direction:rtl}
+.wq-n5-bar[hidden]{display:none!important}
+.wq-n5-copy{display:flex;flex-direction:column;gap:2px;min-width:0}
+.wq-n5-copy strong{font-size:14.5px;color:#073e44}
+.wq-n5-copy span{font-size:12.5px;color:#35565a;line-height:1.55}
+.wq-n5-links{display:flex;flex-wrap:wrap;gap:6px;align-items:center;min-width:0}
+.wq-n5-links a{display:inline-flex;align-items:center;padding:5px 10px;border-radius:8px;border:1px solid #a8c7c8;background:#fff;color:#0b4f5c;text-decoration:none;font-size:12.5px;font-weight:700;line-height:1.4;max-width:100%}
+.wq-n5-links a:hover,.wq-n5-links a:focus-visible{background:#e3f1f1;border-color:#0b4f5c;outline:none}
+.wq-n5-links a.wq-n5-primary{background:#0b4f5c;color:#fff;border-color:#0b4f5c}
+.wq-n5-links a.wq-n5-primary:hover,.wq-n5-links a.wq-n5-primary:focus-visible{background:#07383f}
+.wq-gn-legend{margin-top:8px;padding:8px 10px;border-top:1px solid rgba(255,255,255,.16);display:flex;flex-direction:column;gap:5px;font-size:12px;line-height:1.55;color:#d6e9ea;direction:rtl;text-align:right}
+.wq-gn-legend a{color:#ffdf99;text-decoration:underline;text-underline-offset:2px}
+.wq-gn-legend .wq-gn-nr{align-self:flex-start;display:inline-flex;padding:4px 10px;border-radius:8px;background:#0e535c;border:1px solid #75b9ba;color:#fff;text-decoration:none;font-weight:700}
+.wq-gn-legend .wq-gn-nr:hover,.wq-gn-legend .wq-gn-nr:focus-visible{background:#126873}
+.wq-gn-legend p{margin:0;color:#cfe4e5}
+@media print{.wq-n5-bar,.wq-gn-legend{display:none!important}}

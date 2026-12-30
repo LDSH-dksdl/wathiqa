@@ -388,6 +388,14 @@ function advise(s,question){
     const last=s.visits.filter(v=>v.key!==here).sort((a,b)=>b.at-a.at)[0];
     if(last)return {q:question,answer:'آخر موضع سابق لك في «'+label(last.key)+'». يمكنك العودة إليه من المسار.',next:last.key};
   }
+  const askStart=/(?:من\s+)?(?:وين|اين)\s+(?:ابدا|البداي[ةه])|(?:كيف|بماذا)\s+ابدا|نقط[ةه]\s+البداي[ةه]|(?:من\s+)?(?:وين|اين)\s+ادخل/.test(q);
+  if(askStart && !mentioned.length && !Object.keys(claims).length && !deep && !follow){
+    const startNext=path.find(k=>!done(k))||path[0];
+    const extra=pending && pending!==startNext?' وبعدها نعود لمراجعة «'+label(pending)+'» التي طلبت مراجعتها.':'';
+    const alt=previous?.next===startNext?' ويمكنك أيضًا فتح «القرار» للانتقال إلى الجاهزية الوطنية أو فتح «مستكشف الحركات» للبحث حسب حاجتك.':'';
+    const startAnswer='إن أردت نقطة البداية المناسبة لهدفك («'+goals[goal]+'»)، فابدأ من «'+label(startNext)+'»: '+steps[startNext][0]+' '+steps[startNext][1]+extra+alt;
+    return {q:question,goal,next:startNext,claims,answer:startAnswer};
+  }
   if(/لماذا|كيف اختبر/.test(q)&&!mentioned.length&&steps[previous?.next])next=previous.next;
   if(!next)next=goal==='research'?'#wq-kb-fab':'national-readiness/lab.html';
   const reason=pending?'لنراجع هذه المحطة. ':Object.keys(claims).length?'بناءً على ما أخبرتني به، ':
@@ -400,7 +408,7 @@ function advise(s,question){
   }
   let answer=reason+steps[next][0]+' '+check;
   if(question && !mentioned.length && !pending && !deep && !follow &&
-    !/هدف|اقرا|قرات|ابدا|اين|اتجه|اذهب|خطو|تطبيق|اطبق|قرار|اتحقق|مسار|اريد|لماذا|التالي|فهم|اراجع/.test(q)){
+    !/هدف|اقرا|قرات|ابدا|اين|وين|اتجه|اذهب|خطو|تطبيق|اطبق|قرار|اتحقق|مسار|اريد|لماذا|التالي|فهم|اراجع/.test(q)){
     answer='أستطيع توجيه رحلتك هنا. '+(byId('ai')?'للبحث في مضمون الوثيقة، انقل سؤالك إلى المساعد أدناه. ':'')+'أقترح أن تبدأ بهذا التمرين. '+check;
   }
   if(clarify)answer='هل تخبرني بما قرأته أم تسأل عن المحطة؟ يمكنك تحديد حالتها بنفسك. '+answer;
@@ -447,6 +455,8 @@ svg{display:block;flex:none;width:19px;height:19px;fill:none;stroke:currentColor
 #jr-scroll{overflow:auto;overscroll-behavior:contain;padding:10px 12px;scrollbar-width:thin;scrollbar-color:#82b0ae transparent}
 #jr-options,#jr-dialogue article{padding:9px 0;border-top:1px solid var(--line);margin-top:8px}
 #jr-options .row{margin-top:7px}
+#jr-manage{background:#ffdf99;color:#06343b;border:2px solid #fff0c8;font-weight:800;box-shadow:0 0 0 1px #07383d}
+#jr-dialogue .assistant-handoff{background:#ffdf99;color:#07383d;border:2px solid #fff0c8;font-weight:800;padding:7px 12px}
 #jr-preferences{justify-content:space-between;font-size:13px}
 #jr-preferences select{max-width:100%}
 #jr-preferences button{margin-inline-start:auto}
@@ -604,7 +614,7 @@ function message(m){
   article.append(q,a);
   if(steps[m.next]||state.visits.some(v=>v.key===m.next))article.append(link(m.next));
   row.append(button('استمع',e=>speak(m.answer,e.currentTarget)));
-  if(byId('ai')&&byId('wq-q'))row.append(button('انقل السؤال للمساعد',()=>handoff(m.q)));
+  if(byId('ai')&&byId('wq-q')){const handoffButton=button('انقل السؤال للمساعد',()=>handoff(m.q));handoffButton.className='assistant-handoff';row.append(handoffButton);}
   row.append(button('حذف',()=>{
     stopVoice();
     change(s=>{s.messages=s.messages.filter(x=>x.id!==m.id)});

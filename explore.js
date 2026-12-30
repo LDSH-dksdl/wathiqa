@@ -19,12 +19,38 @@ function renderResults(){syncPath();matching=moves.filter(isMatch);$('status').t
 function link(text,url){let a=el('a',text);a.href=url;return a;}function route(page,k,v){return page+'#'+new URLSearchParams([[k,v]]).toString();}
 function group(title,values,make,empty){let s=el('div',null,'detailgroup');s.append(el('h3',title));let c=el('div',null,'chips');for(const v of values)c.append(make(v));if(values.length)s.append(c);else s.append(el('p',empty||'لا توجد إحالة مسجلة هنا.','empty'));$('detail-content').append(s);}
 function moveButton(id){let b=el('button',id+' · '+d.moves[id].title);b.type='button';b.onclick=()=>openMove(id,true);return b;}
-function openMove(id,focus){if(!Object.hasOwn(d.moves,id))return;current=id;let m=d.moves[id],w=d.works[m.work];$('detail-title').textContent=id+' · '+m.title;$('detail-content').replaceChildren();let top=el('div',null,'detailhead');top.append(el('p',m.capacity+' · حزمة '+m.bundle+' · '+names[m.bundle]),link('اقرأ بطاقة الحركة في الملحق',route('annex/','move',id)),el('p',null),link('تتبّع مصدر الحركة في سجل البناء',route('development/','trace',id)));$('detail-content').append(top);top.append(link('مَن ينتفع بهذه الحركة؟ افحص العرض والموعد','national-readiness/institutional.html#move='+encodeURIComponent(id)));
+const candidateBridges=[
+ {code:'B1',a:'ت7',b:'ش10',q:'سؤال الإذن والمراجع المستقل؛ شرط قبول المرحلة التالية وتجربة مهنة واحدة — مرشح فحص غير مربوط (لا حافة مثبتة).',links:[['دليل العاملين في الملحق','annex/#worker']]},
+ {code:'B2',a:'ت7',b:'ف33',q:'اختبر فرصة فتح إنتاج بشرط القبول والوقت دون ادعاء وجود نادٍ — مرشح فحص غير مربوط (لا حافة مثبتة).',links:[['افحص في المختبر','national-readiness/lab.html?move=ت7&from=explore#composition']]},
+ {code:'B3',a:'خ10',b:'ف24',q:'كشف تزاحم وشرط خروج المورد والكلفة مع التوقف بلا إذن — مرشح فحص غير مربوط (لا حافة مثبتة).',links:[['التركيب في المختبر','national-readiness/lab.html?move=ف24&from=explore#composition'],['الميدان في المؤسسات','national-readiness/institutional.html#field']]},
+ {code:'B4',a:'خ9',b:'ش15',q:'الرفض والاعتراض دون هوية وفصل القرار عن التظلم؛ وقف عند كشف سر — مرشح فحص غير مربوط (لا حافة مثبتة).',links:[['الاستقصاء في المؤسسات','national-readiness/institutional.html#inquiry'],['صندوق الاستقبال بالملحق','annex/#inbox']]},
+ {code:'B5',a:'ش10',b:'ف33',q:'نقل قاعدة مهنية بعد تحقق المراجع وقبول المستلم؛ لا وظيفة جديدة إذا تكفي القائمة — مرشح فحص غير مربوط (لا حافة مثبتة).',links:[['دليل العاملين في الملحق','annex/#worker'],['الميدان في المؤسسات','national-readiness/institutional.html#field']]},
+ {code:'B6',a:'ش19',b:'غ22',q:'غياب محاولة مجهول وأثر توقيت الوصول مشروط؛ لا نملأ المفقود برقم — مرشح فحص غير مربوط (لا حافة مثبتة).',links:[['صفحة القرار الوطني','national-readiness/#decision'],['جولات المحطة في المختبر','national-readiness/lab.html#orders']]}
+];
+function labMoveUrl(id){return 'national-readiness/lab.html?'+new URLSearchParams([['move',id],['from','explore']]).toString()+'#composition';}
+function openMove(id,focus){if(!Object.hasOwn(d.moves,id))return;current=id;let m=d.moves[id],w=d.works[m.work];$('detail-title').textContent=id+' · '+m.title;$('detail-content').replaceChildren();let top=el('div',null,'detailhead');top.append(el('p',m.capacity+' · حزمة '+m.bundle+' · '+names[m.bundle]),link('اقرأ بطاقة الحركة في الملحق',route('annex/','move',id)),el('p',null),link('تتبّع مصدر الحركة في سجل البناء',route('development/','trace',id)),el('p',null));
+ if(id==='د7'){top.append(link('افحص حالة د7 في المختبر (بلا طرف مسمى أو إسناد)',labMoveUrl(id)));}else{top.append(link('مَن ينتفع بهذه الحركة؟ افحص العرض والموعد','national-readiness/institutional.html#move='+encodeURIComponent(id)),el('p',null),link('جرّب تجديد أو تركيب هذه الحركة في المختبر',labMoveUrl(id)));}
+ top.append(el('p','ظهور علاقة في الفهرس يفتح طريقًا للاستكشاف، ولا يثبت توفر المورد أو الإذن.','relation-note'));
+ $('detail-content').append(top);
  if(id==='د7'){$('detail-content').append(el('p','د7: لا طرف مسمى في الفهرس. العمل مرتبط في البيانات لأغراض التتبع، وليس إسنادًا للتنفيذ. راجع بطاقة الحركة.','muted'));group('العمل المرتبط في الفهرس',[m.work],k=>el('span',k+' · '+d.works[k].title));}else{group('العمل المرتبط في الفهرس',[m.work],k=>link(k+' · '+d.works[k].title,route('annex/','work',k)));group('الأدوات المسندة إلى العمل، لا إلى كل حركة منفردة',w.tools,k=>link(k+' · '+d.tools[k],route('annex/','tool',k)));}
  group('الحركات التي تحتاج إليها هذه الحركة',m.dep,moveButton);
  group('الحركات التي تحتاج إلى هذه الحركة',incoming[id]||[],moveButton);
  group('الأطراف المسماة في فهرس الأطراف',actorsBy[id]||[],k=>link(d.actors[k].label,route('annex/','actor',k)),'لا طرف مسمى لهذه الحركة في الفهرس؛ لا نستنتج طرفًا.');
  group('مسارات الحياة المسجلة',pathsBy[id]||[],([k,r])=>link(d.paths[k].title+' · '+r,route('annex/','path',k)),'لا تظهر الحركة في مسار حياة مسجل؛ لا يعني أنها خارج حياة الناس.');
+ const relatedBridges=candidateBridges.filter(x=>x.a===id||x.b===id);
+ if(relatedBridges.length){
+   const bs=el('div',null,'detailgroup');
+   bs.append(el('h3','مرشحات فحص من المراجعة (غير مربوطة — لا حافة مثبتة)'),el('p','أسئلة فحص مرشحة مستخلصة من مراجعة PR43/57؛ لا تغيّر البيانات المرجعية ولا تعني تكليفًا أو إسنادًا.','muted'));
+   for(const br of relatedBridges){
+     const partner=br.a===id?br.b:br.a;
+     const box=el('p',br.code+' · '+br.a+' × '+br.b+' — '+br.q,'relation-note');
+     const c=el('div',null,'chips');
+     if(Object.hasOwn(d.moves,partner))c.append(moveButton(partner));
+     for(const [lbl,href] of br.links)c.append(link(lbl,href==='national-readiness/lab.html?move='+br.a+'&from=explore#composition'||href==='national-readiness/lab.html?move='+br.b+'&from=explore#composition'?labMoveUrl(id):href));
+     bs.append(box,c);
+   }
+   $('detail-content').append(bs);
+ }
  if(id!=='د7'){
    const next=el('div',null,'detailgroup');
    next.append(el('h3','ما الذي تتيحه هذه الحركة؟'),el('p','ابدأ بمن سيستعمل الناتج. ما الذي يستطيع فعله إذا قَبِله، وما البديل إذا ردّه؟','muted'),link('افحص '+id+' في المسار التطبيقي',route('case-route-12-13.html','move',id)));
