@@ -284,3 +284,13 @@ html[data-gdnav] .sx-bar,html[data-gdnav] .sx-band{display:none!important}
   #app .vw-bar .vw-end .dt-panel {inset:100% 0 auto;box-sizing:border-box}
   #ai-tools,#wq-kb-fab {translate:0 var(--reader-fab-shift,0px)}
 }
+@media screen and (max-width:1120px) {
+  #app .vw-bar .vw-zoom .vw-pct {display:inline-flex;align-items:center;justify-content:center;min-width:42px}
+  #app .vw-bar .vw-zoom {flex-shrink:0}
+}
+@media screen and (max-width:1120px) and (min-height:620px) {
+  #app .vw-bar {position:sticky;top:0;--journey-height:min(50dvh,410px)}
+  #app .vw-bar:has(.gn-more[open],.dt-panel:not([hidden])) {
+    --journey-height:clamp(150px,calc(68dvh - 310px),305px)
+  }
+}

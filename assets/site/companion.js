@@ -48,7 +48,8 @@ const valid = s => s && s.version===1 && typeof s.id==='string' && Array.isArray
 function read(){
   const raw=localStorage.getItem(storeKey);
   if (!raw) return null;
-  const data=JSON.parse(raw);
+  let data;
+  try{data=JSON.parse(raw)}catch{throw Error('version')}
   if (!valid(data)) throw Error('version');
   return data;
 }
@@ -77,21 +78,22 @@ function change(edit, action='edit'){
     }
     const saving=action==='save';
     if(saved || saving){
+      let edited=false;
       try {
         const previous=read();
-        if(saving && previous){
-          state=previous;saved=true;
+        if(saving && previous && previous.id!==id){
+          if(state.messages.length && !confirm('توجد رحلة محفوظة. هل تفتحها وتترك الحوار المؤقت؟'))return;
+          state=previous;
         }else if(!saving && previous?.id!==id){
           reset();return;
-        }else if(previous) state=previous;
+        }else if(previous && !saving)state=previous;
         edit(state);
+        edited=true;
         localStorage.setItem(storeKey,JSON.stringify(state));
         saved=true;storageWarning='';
         if(saving)sessionStorage.removeItem(tempKey);
       } catch(e){
-        if(!saved || e.name!=='QuotaExceededError') {
-          if(e.message!=='version' && e.name!=='QuotaExceededError')edit(state);
-        }
+        if(!edited)edit(state);
         unavailable(e);
       }
     }else edit(state);
@@ -173,7 +175,7 @@ function position(){
     x:document.querySelector('.vw-stage').scrollLeft});
   return point;
 }
-let removed, current, last='', timer, restoring=false;
+let removed,current,last='',timer,restoring=false,cancelReturn;
 function visit(force=false){
   if(restoring||document.hidden)return;
   const point=position();
@@ -201,6 +203,7 @@ function visitURL(v){
   return u.href;
 }
 function resume(v){
+  cancelReturn?.();
   restoring=true;
   const nav=byId('pages');
   if(slot && v.order && v.edition===edition){
@@ -221,12 +224,31 @@ function resume(v){
       document.querySelector('.vw-stage').scrollLeft=v.x||0;
     }
   }
-  function finish(){aborter.abort();restoring=false;schedule()}
+  // The reader can repaginate hundreds of blocks after fonts and images settle.
+  // Align again after load, but relinquish control immediately on reader input.
   const aborter=new AbortController();
-  for(const e of ['pointerdown','wheel','keydown'])window.addEventListener(e,finish,{signal:aborter.signal,passive:true});
-  requestAnimationFrame(()=>requestAnimationFrame(align));
-  setTimeout(align,230);
-  setTimeout(()=>{align();finish()},550);
+  const {signal}=aborter;
+  function finish(){
+    if(signal.aborted)return;
+    aborter.abort();restoring=false;cancelReturn=null;schedule();
+  }
+  cancelReturn=finish;
+  for(const name of ['pointerdown','wheel','keydown','pagehide']){
+    window.addEventListener(name,finish,{signal,passive:true});
+  }
+  const realign=()=>{if(!signal.aborted)align()};
+  requestAnimationFrame(()=>requestAnimationFrame(realign));
+  function settled(){
+    document.fonts.ready.then(()=>{
+      if(signal.aborted)return;
+      requestAnimationFrame(realign);
+      setTimeout(realign,300);
+      setTimeout(()=>{realign();finish()},800);
+    });
+  }
+  if(document.readyState==='complete')settled();
+  else window.addEventListener('load',settled,{once:true,signal});
+  setTimeout(finish,6000);
 }
 function returnTo(v){
   const path=v.key.split('#')[0];
@@ -265,42 +287,76 @@ const topics=[
   [/الملحق/,'annex/'],[/المرصد/,'observatory/'],[/المراجع|المصادر/,'references/'],
   [/المختبر/,'national-readiness/lab.html'],[/صفحة القرار/,'#decision']
 ];
+// Claims in dialogue are reversible context, never synthetic visits. A later
+// manual correction supersedes the earlier turn. Deleting a turn drops its claims.
+function evidence(s){
+  const facts=new Map();
+  for(const m of s.messages){
+    for(const [key,value] of Object.entries(m.claims||{})){
+      if(Object.hasOwn(steps,key))facts.set(key,{value,at:m.at});
+    }
+  }
+  for(const v of s.visits){
+    if(!v.corrected && v.status===statuses[0])continue;
+    if((facts.get(v.key)?.at||0)>(v.corrected||v.at))continue;
+    facts.set(v.key,{value:['visit','read','understood','review'][statuses.indexOf(v.status)]});
+  }
+  return facts;
+}
 function advise(s,question){
   const q=normalize(question);
   const goal=/اطبق|تطبيق|انفذ/.test(q)?'apply':/اتخذ قرار|اصنع قرار/.test(q)?'decide':
     /اتحقق|اوثق/.test(q)?'research':/اريد ان افهم/.test(q)?'learn':s.goal||'learn';
   const path=paths[goal];
   const mentioned=topics.map(([re,k])=>[q.search(re),k]).filter(([i])=>i>=0).sort((a,b)=>a[0]-b[0]);
-  const reported=new Set(),review=new Set();
+  const facts=evidence(s),claims={};
   let prev=0,claim='';
   for(const [i,key] of mentioned){
     const part=q.slice(prev,i);
-    if(/لم |ما فهمت|صعب|اراجع|اشرح|راجع/.test(part))claim='review';
-    else if(/قرات|فهمت|انهيت|اطلعت/.test(part))claim='reported';
+    if(/لم |ما فهمت|صعب|اراجع|اشرح|راجع|لا افهم|لم افهم/.test(part))claim='review';
+    else if(/فهمت|استوعبت/.test(part))claim='understood';
+    else if(/قرات|انهيت|اطلعت/.test(part))claim='read';
     else if(/[؟.]/.test(part))claim='';
-    if(claim==='reported')reported.add(key);
-    if(claim==='review')review.add(key);
+    if(claim)claims[key]=claim;
     prev=i;
   }
-  const done=new Set(s.visits.filter(v=>[statuses[1],statuses[2]].includes(v.status)).map(v=>v.key));
-  for(const key of reported)done.add(key);
-  const previous=s.messages.at(-1);
-  const here=current?.key;
+  const previous=s.messages.at(-1),here=current?.key;
+  if(!mentioned.length && /لم افهم|لم استوعب|صعب علي|احتاج مراجعة/.test(q)){
+    const target=steps[here]?here:previous?.next;
+    if(steps[target])claims[target]='review';
+  }
+  for(const [key,value] of Object.entries(claims))facts.set(key,{value});
+  const done=key=>['read','understood'].includes(facts.get(key)?.value);
+  const review=key=>facts.get(key)?.value==='review';
   const follow=previous && /ثم ماذا|بعدها|بعد ذلك|التالي|وبعد/.test(q);
   const focus=mentioned.at(-1)?.[1] || (follow?previous.next:here);
   const start=Math.max(0,path.indexOf(focus)+1);
-  const pending=path.find(k=>s.visits.some(v=>v.key===k && v.status===statuses[3])&&!reported.has(k));
-  let next=[...review][0] || pending || path.slice(start).find(k=>!done.has(k)) || path.find(k=>!done.has(k));
+  const pending=Object.keys(claims).find(review)||path.find(review);
+  const deep=/تمكن|ينقص|يكف|اتقن|اختبر/.test(q);
+  const seek=/اين اجد|خذني|افتح|اريد قراءة|اريد ان اقرا|للوصول/.test(q);
+  let next=(seek&&mentioned.at(-1)?.[1]) || pending ||
+    path.slice(start).find(k=>!done(k)) || path.find(k=>!done(k));
   if(/اين كنت|اين توقفت|ارجع|اعود/.test(q)){
     const last=s.visits.filter(v=>v.key!==here).sort((a,b)=>b.at-a.at)[0];
     if(last)return {q:question,answer:'آخر موضع سابق لك في «'+label(last.key)+'». يمكنك العودة إليه من المسار.',next:last.key};
   }
   if(/لماذا|كيف اختبر/.test(q)&&!mentioned.length&&steps[previous?.next])next=previous.next;
   if(!next)next=goal==='research'?'references/':'national-readiness/lab.html';
-  const reason=review.size||pending?'لنراجع هذه المحطة. ':reported.size?'بناءً على ما أخبرتني به، ':
-    done.size?'بحسب ما سجّلته، ':s.visits.length>1?'الزيارة وحدها لا تثبت الفهم. ':'';
-  const check=/تمكن|ينقص|يكف|اتقن|اختبر/.test(q)?' لاختبار فهمك، جرّب دون الرجوع إلى النص. ':' ';
-  return {q:question,goal,next,answer:reason+steps[next][0]+check+steps[next][1]};
+  const reason=pending?'لنراجع هذه المحطة. ':Object.keys(claims).length?'بناءً على ما أخبرتني به، ':
+    path.some(done)?'بحسب ما سجّلته، ':'';
+  let check=steps[next][1];
+  if(deep && next==='#sec-13'){
+    check='لا تكفي تسمية الحزم. جرّب ربط حزمة واحدة بجهة قادرة على البدء، ثم بيّن ما تحتاجه من غيرها وكيف ستلاحظ الأثر.';
+  }else if(deep){
+    check='اختبر فهمك دون الرجوع إلى النص. '+check;
+  }
+  let answer=reason+steps[next][0]+' '+check;
+  if(question && !mentioned.length && !pending && !deep && !follow &&
+    !/هدف|اقرا|قرات|ابدا|اين|اتجه|اذهب|خطو|تطبيق|اطبق|قرار|اتحقق|مسار|اريد|لماذا|التالي|فهم|اراجع/.test(q)){
+    answer='أستطيع توجيه رحلتك هنا. '+(byId('ai')?'للبحث في مضمون الوثيقة، انقل سؤالك إلى المساعد أدناه. ':'')+'أقترح أن تبدأ بهذا التمرين. '+check;
+  }
+  return {q:question,goal,next,claims,answer};
+
 }
 
 const container=document.createElement('div');
@@ -337,7 +393,7 @@ svg{display:block;flex:none;width:19px;height:19px;fill:none;stroke:currentColor
 #jr-trail a{white-space:nowrap;min-height:30px;font-size:13px;border:1px solid var(--line);border-radius:18px;text-decoration:none;padding:2px 10px;color:#fff}
 #jr-trail a[aria-current]{background:#ffdf99;color:#103d40;border-color:#ffe8b7;font-weight:700}
 #jr-trail a[aria-current]:before{content:'';border-radius:50%;background:#126464;width:7px;height:7px}
-#jr-panel{border-top:1px solid var(--line);max-height:min(53dvh,460px);display:flex;flex-direction:column;min-height:0}
+#jr-panel{border-top:1px solid var(--line);max-height:var(--journey-height,min(53dvh,460px));display:flex;flex-direction:column;min-height:0}
 :host(.floating) #jr-panel{max-height:58dvh}
 #jr-scroll{overflow:auto;overscroll-behavior:contain;padding:10px 12px;scrollbar-width:thin;scrollbar-color:#82b0ae transparent}
 #jr-options,#jr-dialogue article{padding:9px 0;border-top:1px solid var(--line);margin-top:8px}
@@ -346,7 +402,7 @@ svg{display:block;flex:none;width:19px;height:19px;fill:none;stroke:currentColor
 #jr-preferences select{max-width:100%}
 #jr-preferences button{margin-inline-start:auto}
 #jr-hint{margin-top:8px;padding:8px 11px;background:#082f3666;border-inline-start:2px solid var(--gold);border-radius:9px}
-#jr-hint a,article a{color:var(--gold);font-weight:bold;text-decoration:underline;text-underline-offset:4px}
+#jr-resume a,#jr-hint a,article a{color:var(--gold);font-weight:bold;text-decoration:underline;text-underline-offset:4px}
 #jr-hint a:hover,article a:hover{text-decoration:none}
 #jr-dialogue{overflow-wrap:anywhere}
 article p{margin:4px 0 7px}
@@ -364,7 +420,7 @@ small,#jr-notice,#jr-warning{color:var(--muted);font-size:13px;display:block}
 #jr-notice:not(:empty),#jr-warning:not(:empty){padding:4px 10px;color:#ffdf99}
 #jr-consent{margin:9px 0 0}
 #jr-consent small{margin-bottom:5px}
-@media(max-width:480px){#jr-top{padding:3px 6px}#jr-toggle{font-size:13px}#jr-trail a{font-size:12px;padding:3px 8px}#jr-scroll{padding:7px 9px}#jr-panel{max-height:54dvh}}
+@media(max-width:480px){#jr-top{padding:3px 6px}#jr-toggle{font-size:13px}#jr-trail a{font-size:12px;padding:3px 8px}#jr-scroll{padding:7px 9px}#jr-panel{max-height:var(--journey-height,54dvh)}}
 @media(max-height:500px){:host(.floating.open){bottom:6px}#jr-panel,:host(.floating) #jr-panel{max-height:63dvh}#jr-top{padding:1px 5px}}
 @media print{:host{display:none!important}}
 `);
@@ -393,6 +449,7 @@ shadow.innerHTML=`
    <div id="jr-consent"><small>هل أحفظ رحلتك وحوارك في هذا المتصفح حتى تمسحهما؟ قد يمحوهما المتصفح، خصوصًا في التصفح الخاص.</small>
     <div class="row"><button id="jr-save" class="gold">احفظ هنا</button><button id="jr-temporary">لهذه الصفحة فقط</button></div>
    </div>
+   <div id="jr-resume"></div>
    <div id="jr-hint"></div>
    <div id="jr-dialogue" aria-live="polite"></div>
   </div>
@@ -476,7 +533,7 @@ function message(m){
   article.append(q,a);
   if(steps[m.next]||state.visits.some(v=>v.key===m.next))article.append(link(m.next));
   row.append(button('استمع',e=>speak(m.answer,e.currentTarget)));
-  if(byId('ai'))row.append(button('انقل السؤال للمساعد',()=>handoff(m.q)));
+  if(byId('ai')&&byId('wq-q'))row.append(button('انقل السؤال للمساعد',()=>handoff(m.q)));
   row.append(button('حذف',()=>{
     stopVoice();
     change(s=>{s.messages=s.messages.filter(x=>x.id!==m.id)});
@@ -511,6 +568,15 @@ function render(){
   ui('manage').textContent=saved?'رحلتي · محفوظة':'رحلتي';
   ui('warning').textContent=storageWarning;
   const guide=advise(state,'');
+  const recent=state.visits.filter(v=>v.key!==key).sort((a,b)=>b.at-a.at)[0];
+  const back=ui('resume');
+  back.hidden=key!=='#cover';
+  back.replaceChildren();
+  if(recent){
+    const target=station(recent);
+    target.textContent='تابع من آخر موضع · '+label(recent.key)+' ←';
+    back.append(target);
+  }
   ui('hint').replaceChildren('خطوتك المقترحة · '+guide.answer,link(guide.next));
   const historyMark=JSON.stringify(state.messages.map(m=>m.id));
   if(historyMark!==dialogueMark){
@@ -542,7 +608,7 @@ ui('goal').onchange=e=>{
 };
 ui('status').onchange=e=>{
   const value=e.target.value,key=current.key;
-  change(s=>{const v=s.visits.find(p=>p.key===key);if(v)v.status=value});
+  change(s=>{const v=s.visits.find(p=>p.key===key);if(v){v.status=value;v.corrected=Date.now()}});
 };
 ui('remove').onclick=()=>{
   const key=current.key;
@@ -571,7 +637,7 @@ shadow.querySelector('form').onsubmit=async e=>{
   await change(s=>{
     if(conversation!==s.dialogue)return;
     const m=advise(s,question);
-    s.messages.push({...m,id:uid()});
+    s.messages.push({...m,id:uid(),at:Date.now()});
     if(m.goal)s.goal=m.goal;
   });
   ui('scroll').scrollTop=ui('scroll').scrollHeight;
@@ -585,7 +651,7 @@ function handoff(q){
   const field=byId('ai').classList.contains('wq-pending')?byId('wq-q'):byId('ai-q');
   if(!field)return;
   if(field.id==='wq-q'&&byId('wq-local').hidden)byId('wq-search-toggle').click();
-  if(!field.value)field.value=q;
+  if(!field.value||field.value===q||confirm('هل تستبدل مسودة سؤال المساعد بالسؤال المنقول؟'))field.value=q;
   field.focus();
 }
 

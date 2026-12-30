@@ -230,3 +230,205 @@ def restart(ctx, history):
     pause(700)
     assert state() is None
     record('correction, multi-tab delete and assistant isolation',tabs=2)
+
+def voice_and_fallback(ctx):
+    load('#sec-12')
+    open_panel()
+    click('#jr-save')
+    p.evaluate("""() => {
+      window.starts=window.aborts=window.voiceCount=window.cancelled=0;
+      window.SpeechRecognition=class {
+        start(){window.starts++;window.mockMic=this}
+        abort(){window.aborts++}
+      };
+      window.speechSynthesis.getVoices=()=>[{lang:'ar-SA',localService:true}];
+      window.SpeechSynthesisUtterance=class{constructor(t){this.text=t}};
+      window.speechSynthesis.speak=u=>{window.voiceCount++;window.said=u.text};
+      window.speechSynthesis.cancel=()=>window.cancelled++;
+    }""")
+    p.once('dialog',lambda d:d.dismiss())
+    click('#jr-voice')
+    assert p.evaluate('starts')==0
+    p.once('dialog',lambda d:d.accept())
+    click('#jr-voice')
+    assert p.evaluate('starts')==1
+    p.evaluate("mockMic.onresult({results:[[{transcript:'قرأت الحزم'}]]})")
+    assert L('#jr-question').input_value()=='قرأت الحزم'
+    L('#jr-question').press('Enter')
+    pause()
+    click('#jr-dialogue button:has-text("استمع")')
+    assert p.evaluate('voiceCount')==1 and p.evaluate('said')==state()['messages'][0]['answer']
+    p.keyboard.press('Escape')
+    assert p.evaluate('cancelled')==1
+    assert L('#jr-toggle').evaluate('e=>e.getRootNode().activeElement===e')
+    open_panel()
+    p.once('dialog',lambda d:d.accept())
+    click('#jr-voice')
+    p.evaluate("dispatchEvent(new PageTransitionEvent('pagehide'));mockMic.onresult({results:[[{transcript:'متأخر'}]]})")
+    assert p.evaluate('aborts')==2 and L('#jr-question').input_value()==''
+    p.evaluate("window.SpeechRecognition=window.webkitSpeechRecognition=undefined; speechSynthesis.getVoices=()=>[]")
+    click('#jr-voice')
+    assert 'اكتب' in L('#jr-notice').text_content()
+    click('#jr-dialogue button:has-text("استمع")')
+    assert 'متاحة للقراءة' in L('#jr-notice').text_content()
+    record('simulated voice',consent=True,lateResultIgnored=True,textFallback=True)
+    ctx.set_offline(True)
+    ask()
+    assert state()['messages'][-1]['next']=='#sec-13'
+    click('#jr-dialogue article:last-child a')
+    assert point('#sec-13')['status']=='زرت'
+    click('#jr-trail a[data-key="#sec-12"]')
+    pause(850)
+    assert L('#jr-trail a[aria-current]').get_attribute('data-key')=='#sec-12'
+    ctx.set_offline(False)
+    record('offline guidance and same-document return')
+    open_panel()
+    click('#jr-dialogue article:first-child button:has-text("للمساعد")')
+    assert L('#wq-q').input_value()=='قرأت الحزم'
+    L('#wq-q').fill('الحزم')
+    L('#wq-q').press('Enter')
+    L('#wq-results > *').first.wait_for()
+    click('#ai-close')
+    assert len(state()['messages'])==2
+    record('explicit handoff and original local search')
+    use(ctx.new_page())
+    p.add_init_script("""const realGet=Storage.prototype.getItem;
+    Storage.prototype.getItem=function(k){
+      if(k==='wathiqa.reading-journey')throw new DOMException('disabled','SecurityError');
+      return realGet.call(this,k);
+    }""")
+    load('books/')
+    open_panel()
+    click('#jr-save')
+    ask()
+    assert 'تعذّر الحفظ' in L('#jr-warning').inner_text()
+    assert L('#jr-dialogue article').count()==1
+    record('denied storage, temporary dialogue')
+
+def quota(ctx):
+    # Simulate the documented preview in the browser only. All chat requests end in the fixture.
+    use(ctx.new_page())
+    posts=[]
+    origin='http://127.0.0.1:8765/'
+    def intercept(route):
+        req=route.request
+        if req.url.startswith(origin):
+            if req.url.endswith('assistant/config.json'):
+                return route.fulfill(json={'publicPreview':True,'live':True,'protocol':3})
+            if req.resource_type!='media':
+                return route.fulfill(response=route.fetch(url=BASE+req.url[len(origin):]))
+        if req.url.endswith('/chat'):
+            headers={'Access-Control-Allow-Origin':origin.rstrip('/'),'Access-Control-Allow-Methods':'POST','Access-Control-Allow-Headers':'content-type'}
+            if req.method=='OPTIONS':
+                return route.fulfill(status=204,headers=headers)
+            posts.append(req.post_data_json)
+            return route.fulfill(status=429,headers=headers,json={'error':'cap','limit':12})
+        route.abort()
+    p.route('**/*',intercept)
+    p.goto(origin+'#sec-12',wait_until='domcontentloaded')
+    ready()
+    open_panel()
+    ask('سؤال سابق')
+    ask()
+    click('#jr-dialogue article:last-child button:has-text("للمساعد")')
+    assert not posts and L('#ai-q').input_value()==Q
+    click('#ai-send')
+    L('#ai-body').get_by_text('انتهت حصتك',exact=False).wait_for()
+    assert len(posts)==1 and posts[0]['messages']==[dict(role='user',content=Q)]
+    click('#ai-close')
+    open_panel()
+    ask()
+    assert L('#jr-dialogue article:last-child a').get_attribute('href')=='#sec-13'
+    assert len(posts)==1
+    record('simulated quota 429',messagesSentToFixture=1,automaticRequests=0)
+
+def components():
+    js=Path('assets/site/companion.js').read_text()
+    paths=re.findall(r"'([^']*)': ",js.split('const pages = {')[1].split('};')[0])
+    for width in [320,390,1366]:
+        p.set_viewport_size(dict(width=width,height=800))
+        for path in paths[1:]:
+            if width!=390 and path not in ('annex/','observatory/','development/build-record.html','map.html'):continue
+            load(path)
+            assert p.evaluate('document.documentElement.scrollWidth')<=width+1,path
+            x,y,w,h=rect('#jr-toggle')
+            assert x+w>width-26,(path,x,w)
+            if L('#ai-fab').is_visible():
+                assert rect('#ai-fab')[0]<32,path
+                apart(rect('#ai-fab'),rect('#jr-toggle'))
+            if L('.wq-tour-reopen').count():
+                assert L('.wq-tour-reopen').count()==1
+                assert L('.wq-tour-reopen').inner_text()=='دليل الاستخدام'
+                x,y,w,h=rect('.wq-tour-reopen')
+                assert x>=0 and x+w<=width+1 and y<120,(path,x,y)
+                click('.wq-tour-reopen')
+                assert L('dialog.wq-tour-open[open]').is_visible()
+                p.keyboard.press('Escape')
+                assert p.evaluate("document.activeElement.matches('.wq-tour-reopen')")
+                open_panel()
+                apart(rect('#jr-card'),rect('#ai-fab'))
+                shot(path.split('/')[0]+'-'+str(width))
+                p.keyboard.press('Escape')
+                assert L('#jr-panel').is_hidden()
+            record('component',path=path,width=width)
+
+def phone():
+    p.set_viewport_size(dict(width=390,height=844))
+    load()
+    open_panel()
+    click('#jr-save')
+    click('a.rm-ln[href="#sec-sp"]')
+    pause()
+    assert point('#short')
+    click('#jr-hint a')
+    assert point('#sec-12')
+    ask()
+    assert state()['messages'][-1]['next']=='#sec-13'
+    click('#jr-dialogue article:last-child a')
+    pause()
+    assert point('#sec-13')
+    assert rect('#jr-toggle')[1]>=0
+    shot('mobile-reading')
+    ask('لم أفهم الجهات')
+    assert state()['messages'][-1]['next']=='#sec-13'
+    ask('ماذا بعد؟')
+    assert state()['messages'][-1]['next']=='#sec-13'
+    L('#jr-status').select_option('فهمت')
+    pause()
+    ask('ماذا بعد؟')
+    assert state()['messages'][-1]['next']=='explore.html'
+    record('mobile reading and explicit correction',width=390)
+
+if __name__=='__main__':
+    import sys
+    selected=sys.argv[1:] or ['menus','journey','fallback','components','phone']
+    with sync_playwright() as pw:
+        for case in selected:
+            with tempfile.TemporaryDirectory() as profile:
+                def browser():
+                    ctx=pw.chromium.launch_persistent_context(profile,executable_path=shutil.which('chromium'),
+                        viewport=dict(width=1366,height=800),locale='ar',has_touch=(case=='phone'),is_mobile=(case=='phone'))
+                    prepare(ctx)
+                    return ctx
+                ctx=browser()
+                try:
+                    if case=='journey':
+                        saved=journey(ctx)
+                        ctx.close()
+                        ctx=browser()
+                        restart(ctx,saved)
+                    elif case=='fallback':
+                        voice_and_fallback(ctx)
+                        quota(ctx)
+                    elif case=='menus':
+                        menus()
+                    elif case=='components':
+                        components()
+                    elif case=='phone':
+                        phone()
+                    else:
+                        raise ValueError(case)
+                finally:
+                    ctx.close()
+                assert not errors,errors[:4]
+                record('complete',suite=case)
