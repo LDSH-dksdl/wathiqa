@@ -400,6 +400,18 @@ def phone():
     record('mobile reading and explicit correction',width=390)
 
 
+def anchor():
+    p.set_viewport_size(dict(width=1180,height=756))
+    load('#cover')
+    before=p.evaluate('scrollY')
+    for expanded in [True,False]:
+        open_panel(expanded)
+        header=rect('.vw-bar')
+        cover=rect('#pages #cover')
+        assert abs(p.evaluate('scrollY')-before)<1
+        assert cover[1]>=header[1]+header[3]-1,(header,cover)
+        record('cover position',expanded=expanded,header=header,cover=cover)
+
 def zoom():
     # Match the layout viewport at 200% page zoom on a 1366x800 display.
     p.set_viewport_size(dict(width=683,height=400))
@@ -429,7 +441,7 @@ def zoom():
 
 if __name__=='__main__':
     import sys
-    selected=sys.argv[1:] or ['menus','journey','fallback','components','phone','zoom']
+    selected=sys.argv[1:] or ['menus','journey','fallback','components','phone','zoom','anchor']
     with sync_playwright() as pw:
         for case in selected:
             with tempfile.TemporaryDirectory() as profile:
@@ -452,6 +464,8 @@ if __name__=='__main__':
                         menus()
                     elif case=='components':
                         components()
+                    elif case=='anchor':
+                        anchor()
                     elif case=='zoom':
                         zoom()
                     elif case=='phone':
