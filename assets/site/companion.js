@@ -74,7 +74,7 @@ function unavailable(error){
 }
 try {
   temporary=!!sessionStorage.getItem(tempKey);
-  const journey=read(true);
+  const journey=temporary?null:read(true);
   if(journey){state=journey;tab=true;temporary=false}
   else if (!temporary) {
     const data=read();
@@ -129,7 +129,7 @@ function change(edit, action='edit'){
         edit(state);edited=true;
         sessionStorage.setItem(tabKey,JSON.stringify(state));
         tab=true;temporary=false;storageWarning='';
-        sessionStorage.removeItem(tempKey);
+        if(action==='tab')sessionStorage.removeItem(tempKey);
       }catch(e){
         if(!edited)edit(state);
         if(!tab)temporary=false;
@@ -149,7 +149,7 @@ function reset(){
   ui('manage').setAttribute('aria-expanded','false');
   ui('notice').textContent='مُسحت الرحلة والحوار.';
   try{
-    for(const k of [pendingKey,tempKey,draftKey,openSourcesKey])sessionStorage.removeItem(k);
+    for(const k of [pendingKey,draftKey,openSourcesKey])sessionStorage.removeItem(k);
   }catch{}
   lastSpoken='';
   ui('review').hidden=true;
@@ -797,14 +797,12 @@ ui('tab').onclick=async()=>{
   if(tab){visit(true);notice('ستجد هدفك وحوارك عند التنقل في هذا التبويب.')}
 };
 ui('temporary').onclick=()=>{
-  if(tab){
-    try{
-      sessionStorage.removeItem(tabKey);
-      sessionStorage.removeItem(draftKey);
-      sessionStorage.removeItem(pendingKey);
-    }
-    catch{notice('تعذّر مسح رحلة التبويب.');return}
-  }
+  try{
+    // This tab declines restoration. The flag contains no journey data.
+    sessionStorage.setItem(tempKey,'1');
+    sessionStorage.removeItem(tabKey);
+    for(const k of [draftKey,pendingKey,openSourcesKey])sessionStorage.removeItem(k);
+  }catch{notice('تعذّر تثبيت اختيار الخصوصية في هذا التبويب.');return}
   tab=false;temporary=true;storageWarning='';
   notice('يبقى الحوار في هذه الصفحة فقط.');
   render();ui('question').focus();
