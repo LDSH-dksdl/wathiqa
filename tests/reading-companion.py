@@ -210,6 +210,8 @@ def journey(ctx):
     assert {v['key'] for v in state()['visits']} >= {'annex/','explore.html','observatory/'}
     record('annex to explorer to observatory',messages=3)
     p.evaluate("localStorage.setItem('vw-orientation','portrait');localStorage.setItem('vw-order','ip')")
+    # Compare against the station the reader actually selected after leaving the menu.
+    saved=point('#sec-13')
     click('#jr-trail a[data-key="#sec-13"]')
     ready()
     pause(1400)
