@@ -84,22 +84,50 @@ def guidance():
     load()
     open_panel()
     click('#jr-save')
-    for question,claims in [
-        ('ما قرأت الحزم', {'#sec-12':'unread'}),
-        ('هل قرأت الحزم؟', {}),
-        ('قرأت الحزم لكن لم أفهمها', {'#sec-12':'review'}),
-        (Q, {'#short':'read','#sec-12':'read'}),
+    for question,claims,needs_clarify in [
+        ('ما قرأت الحزم', {'#sec-12':'unread'}, False),
+        ('ما اطلعت على الحزم', {'#sec-12':'unread'}, False),
+        ('هل قرأت الحزم؟', {}, True),
+        ('قرأت الحزم لكن لم أفهمها', {'#sec-12':'review'}, False),
+        ('قرأت الحزم، لكن لم أفهمها', {'#sec-12':'review'}, False),
+        ('قرأت الحزم ولكن لم أفهمها', {'#sec-12':'review'}, False),
+        ('لا أظن أنني فهمت الحزم', {'#sec-12':'review'}, True),
+        ('قرأت المسار القصير والحزم، لكن لم أفهمها', {'#short':'read','#sec-12':'read'}, True),
+        (Q, {'#short':'read','#sec-12':'read'}, False),
     ]:
         ask(question)
         message=state()['messages'][-1]
-        assert message['claims']==claims, message
-        if question.startswith('هل'):
-            assert 'هل تخبرني' in message['answer']
-        record('guidance',question=question,claims=claims)
+        assert message['claims']==claims, (question, message)
+        if needs_clarify:
+            assert 'هل تخبرني' in message['answer'], message
+        if claims.get('#sec-12') in ('review','unread') and not needs_clarify:
+            assert message['next']=='#sec-12' or '#sec-12' not in claims, message
+        record('guidance',question=question,claims=claims,clarify=needs_clarify)
     ask('أتحقق من المصادر')
     click('#jr-dialogue article:last-child a')
     assert L('#wq-kb-panel').is_visible()
     record('source library opened')
+    # Cross-component open from annex & observatory + return to reading position
+    for src_path in ('annex/index.html#move=أ1','observatory/index.html'):
+        load(src_path)
+        open_panel()
+        ask('أتحقق من المصادر')
+        click('#jr-dialogue article:last-child a')
+        p.wait_for_url('**/index.html**',timeout=15000)
+        p.wait_for_selector('#wq-kb-panel:not([hidden])',timeout=15000)
+        assert L('#wq-kb-panel').is_visible(), f'source library hidden from {src_path}'
+        assert not L('#document-tour-auto[open]').count(), f'tour blocked #wq-kb-fab from {src_path}'
+        shot('from-'+src_path.split('/')[0]+'-sources')
+        # Close source library, open companion, verify return station & navigate back
+        click('#wq-kb-close')
+        open_panel()
+        ret_key=src_path.split('#')[0].replace('index.html','')
+        click(f'#jr-trail a[data-key^="{ret_key}"]')
+        p.wait_for_url(f'**/{ret_key}**',timeout=15000)
+        pause(500)
+        if '#move=' in src_path:
+            assert 'move=' in p.url, p.url
+        record('cross-component source library roundtrip',source=src_path,returned_to=p.url)
 
 def menus():
     for w,h in [(1366,800),(390,844),(320,740),(683,400)]:

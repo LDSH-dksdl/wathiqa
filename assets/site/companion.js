@@ -37,6 +37,7 @@ const arabic = n => Number(n).toLocaleString('ar-EG');
 const uid = () => crypto.randomUUID?.() || Date.now().toString(36)+Math.random().toString(36).slice(2);
 const storeKey='wathiqa.reading-journey';
 const pendingKey=storeKey+'.return';
+const openSourcesKey=storeKey+'.openSources';
 const tempKey=storeKey+'.temporary';
 const edition='2026.12';
 const fresh=()=>({version:1,id:uid(),dialogue:uid(),goal:'',visits:[],messages:[]});
@@ -187,7 +188,7 @@ function visit(force=false){
   last=mark;
   if(removed!==point.key)removed=null;
   if(paused||removed){render();return}
-  change(s=>{
+  return change(s=>{
     const found=s.visits.find(v=>v.key===point.key);
     point.at=Date.now();
     if(found) Object.assign(found,point);
@@ -312,33 +313,59 @@ function advise(s,question){
   const path=paths[goal];
   const mentioned=topics.map(([re,k])=>[q.search(re),k]).filter(([i])=>i>=0).sort((a,b)=>a[0]-b[0]);
   const facts=evidence(s),claims={};
-  let clarify=false;
+  let clarify=false,priorTopics=[];
+  const negUnderstand=/(?:(?:و|ف)?(?:لكن(?:ني)?|الا ان(?:ني)?|غير ان(?:ي|ني)?)\s+)?(?:لم (?:افهم|استوعب)|ما فهمت|لا افهم|لست افهم|لا استوعب)(?:ها|ه|هما|هم)?(?=\s|$|[.!؟?,،;؛])/;
+  const doubtRe=/(?:لا اظن|لا اعتقد|لا اتصور|لا احسب|لست متاكد(?:ا|ة)?|اشك|غير متاكد(?:ة)?)(?:\s+(?:انني|اني|باني|ان))?/;
+  const negReadRe=/(?:ما|لم)\s+(?:قرات|اقرا|انه|انهيت|اطلعت|اطلع|تصفحت|اتصفح)/;
+  const reviewRe=/(?:لم (?:افهم|استوعب)|ما فهمت|صعب|اراجع|اشرح|راجع|لا افهم|لست افهم|لا استوعب)/;
   for(const clause of q.match(/[^؛;،,.!?؟]+[؟?]?/g)||[]){
-    const uncertain=/هل |^(?:اين|ماذا|كيف|متى) |[؟?]$/.test(clause.trim());
+    const trimmed=clause.trim();
+    const uncertain=/هل |^(?:اين|ماذا|كيف|متى) |[؟?]$/.test(trimmed);
+    const clauseTopics=topics.map(([re,k])=>[clause.search(re),k]).filter(([i])=>i>=0).sort((a,b)=>a[0]-b[0]);
     let claim='',offset=0;
-    for(const [index,key] of topics.map(([re,k])=>[clause.search(re),k]).filter(([i])=>i>=0).sort((a,b)=>a[0]-b[0])){
+    if(!clauseTopics.length){
+      if(!uncertain && priorTopics.length && (negUnderstand.test(trimmed) || doubtRe.test(trimmed))){
+        const pronoun=/(?:افهم|استوعب|فهمت)(?:ها|ه|هما|هم)|علي|فيها|فيه/.test(trimmed);
+        if(priorTopics.length===1){
+          claims[priorTopics[0]]='review';
+          if(doubtRe.test(trimmed))clarify=true;
+        }else if(pronoun || /لم افهم|لم استوعب|ما فهمت|لا افهم/.test(trimmed)){
+          clarify=true;
+        }
+      }
+      continue;
+    }
+    for(const [index,key] of clauseTopics){
       const prefix=clause.slice(offset,index);
       if(uncertain){
-        if(/قرات|فهمت|انهيت/.test(clause))clarify=true;
+        if(/قرات|فهمت|انهيت|اطلعت/.test(clause))clarify=true;
         continue;
       }
-      if(/لم (?:افهم|استوعب)|ما فهمت|صعب|اراجع|اشرح|راجع|لا افهم/.test(prefix))claim='review';
-      else if(/ما قرات|لم اقرا|لم انه|ما انهيت/.test(prefix))claim='unread';
+      const hasDoubt=doubtRe.test(prefix);
+      if(hasDoubt && /(?:فهمت|استوعبت)/.test(prefix)){claim='review';clarify=true;}
+      else if(hasDoubt && /(?:قرات|انهيت|اطلعت)/.test(prefix)){claim='unread';clarify=true;}
+      else if(reviewRe.test(prefix))claim='review';
+      else if(negReadRe.test(prefix))claim='unread';
       else if(/فهمت|استوعبت/.test(prefix))claim='understood';
       else if(/قرات|انهيت|اطلعت/.test(prefix))claim='read';
       if(claim)claims[key]=claim;
       const after=clause.slice(index);
-      if(/^[^ ]+ (?:لكن(?:ني)? |و)?(?:لم افهم|ما فهمت|لم استوعب)(?:ها|ه)(?:\s|$)/.test(after))claims[key]='review';
+      if(/^[^ ]+(?:\s+[^ ]+)?\s+(?:(?:و)?لكن(?:ني)?\s+|الا ان(?:ني)?\s+|غير ان(?:ي|ني)?\s+|و)?(?:(?:لا اظن|لا اعتقد|لست متاكد(?:ا|ة)?)\s+(?:انني|اني|ان)\s+(?:فهمت|استوعبت)|لم (?:افهم|استوعب)|ما فهمت|لا افهم)(?:ها|ه|هما|هم)?(?=\s|$|[.!؟?,،;؛])/.test(after)){
+        claims[key]='review';
+        if(doubtRe.test(after))clarify=true;
+      }
       offset=index;
     }
+    priorTopics=clauseTopics.map(([,k])=>k);
   }
   const previous=s.messages.at(-1),here=current?.key;
-  if(!mentioned.length && !/[؟?]|هل /.test(q) && /لم افهم|لم استوعب|صعب علي|احتاج مراجعة/.test(q)){
+  if(!mentioned.length && !/[؟?]|هل /.test(q) && (reviewRe.test(q) || doubtRe.test(q) && /(?:فهمت|استوعبت)/.test(q))){
     const prior=Object.keys(previous?.claims||{});
-    const pronoun=/افهمها|استوعبها|افهمه|استوعبه/.test(q);
+    const pronoun=/(?:افهم|استوعب|فهمت)(?:ها|ه|هما|هم)/.test(q);
     const target=pronoun && prior.length===1 ? prior[0] : steps[here]?here:previous?.next;
     if(pronoun && prior.length>1)clarify=true;
     if(!clarify && steps[target])claims[target]='review';
+    if(doubtRe.test(q))clarify=true;
   }
   for(const [key,value] of Object.entries(claims))facts.set(key,{value});
   const done=key=>['read','understood'].includes(facts.get(key)?.value);
@@ -528,6 +555,18 @@ function station(v,active=false){
   };
   return a;
 }
+function openSourceLibrary(dismissAutoTour=false){
+  if(dismissAutoTour){
+    document.querySelector('#document-tour-auto[open] button.document-tour-auto-skip')?.click();
+  }
+  const fab=byId('wq-kb-fab'),panel=byId('wq-kb-panel');
+  if(!fab||!panel)return false;
+  if(panel.hidden){
+    if(!ui('panel').hidden)toggle(false);
+    fab.click();
+  }
+  return !panel.hidden;
+}
 function link(key){
   const old=state.visits.find(v=>v.key===key);
   if(old)return station(old);
@@ -535,7 +574,16 @@ function link(key){
   const [path,id]=key.split('#');
   a.textContent='انتقل إلى '+label(key)+' ←';
   a.href=!path&&slot?'#'+id:rootPath(path)+(id?'#'+id:'');
-  if(key==='#wq-kb-fab' && slot)a.onclick=event=>{event.preventDefault();byId('wq-kb-fab')?.click()};
+  if(key==='#wq-kb-fab'){
+    if(slot)a.onclick=event=>{event.preventDefault();openSourceLibrary()};
+    else a.onclick=async event=>{
+      if(event.ctrlKey||event.metaKey||event.shiftKey||event.altKey||event.button)return;
+      event.preventDefault();
+      try{sessionStorage.setItem(openSourcesKey,'1')}catch{}
+      await visit(true);
+      location.href=a.href;
+    };
+  }
   return a;
 }
 function button(text,action){
@@ -744,7 +792,10 @@ if(byId('ai'))new MutationObserver(()=>{
 }).observe(byId('ai'),{attributes:true,attributeFilter:['class']});
 window.addEventListener('scroll',schedule,{passive:true});
 window.addEventListener('resize',schedule);
-window.addEventListener('hashchange',schedule);
+window.addEventListener('hashchange',()=>{
+  if(slot && location.hash==='#wq-kb-fab')openSourceLibrary();
+  schedule();
+});
 document.addEventListener('click',e=>{if(e.target!==container)schedule()});
 document.querySelector('.vw-stage')?.addEventListener('scroll',schedule,{passive:true});
 // When the mobile header grows beyond the viewport, keep both floating controls
@@ -776,7 +827,23 @@ try{
     sessionStorage.removeItem(pendingKey);
   }
 }catch{}
-toggle(!!slot&&!!history.state?.journeyOpen);
+let wantSources=location.hash==='#wq-kb-fab';
+if(slot){
+  try{
+    if(sessionStorage.getItem(openSourcesKey)==='1'){
+      wantSources=true;
+      sessionStorage.removeItem(openSourcesKey);
+    }
+  }catch{}
+}
+if(slot && wantSources){
+  toggle(false);
+  openSourceLibrary(true);
+  setTimeout(()=>openSourceLibrary(true),0);
+  window.addEventListener('load',()=>openSourceLibrary(true),{once:true});
+}else{
+  toggle(!!slot&&!!history.state?.journeyOpen);
+}
 if(returning){current=returning;resume(returning)}
 else visit();
 render();
