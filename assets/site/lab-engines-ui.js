@@ -229,14 +229,24 @@
       'جرّب تجديد قدرة من الموجود (E06)',
       'يربط 178 حركة مع عقود (المنتج، السياق، المقياس، الإصدار) ويحسب البدائل أو المفقودات أو التعارض مع بصمة مرجعية مطابقة لـ Python.'
     );
+    const scenLabels = {
+      renewal_example: 'مثال المعرفة والمكتبة (renewal-example)',
+      renewal_heat: 'مثال الحرارة والموارد (renewal-heat)',
+      renewal_reuse: 'مثال إعادة الاستخدام والبلدية (renewal-reuse)',
+    };
+    const scenKeys = Object.keys(scenLabels);
     const scenSel = el('select', { id: 'e06-scenario', 'aria-label': 'السيناريو' },
-      el('option', { value: 'renewal_example', text: 'مثال المعرفة والمكتبة (renewal-example)' }),
-      el('option', { value: 'renewal_heat', text: 'مثال الحرارة والموارد (renewal-heat)' }),
-      el('option', { value: 'renewal_reuse', text: 'مثال إعادة الاستخدام والبلدية (renewal-reuse)' })
+      ...scenKeys.map(k => el('option', { value: k, text: scenLabels[k] }))
     );
     const appealChk = el('input', { type: 'checkbox', id: 'e06-appeal', checked: true });
     const permChk = el('input', { type: 'checkbox', id: 'e06-perm', checked: true });
+    const permName = el('span', { id: 'e06-perm-action', class: 'wq-eng-sub' });
     const budgetInp = el('input', { type: 'number', id: 'e06-budget', min: 0, max: 40, value: E.FIXTURES.renewal_example.budget });
+    const syncPermLabel = () => {
+      const acts = E.FIXTURES[scenSel.value].actions || [];
+      const last = acts[acts.length - 1];
+      permName.textContent = last ? `(${last.id}${last.movement ? ' · ' + last.movement : ''})` : '';
+    };
     let customData = null;
     const buildInput = () => {
       if (customData) return customData;
@@ -269,15 +279,92 @@
       }
       node.append(el('p', { class: 'wq-eng-sub', text: 'حد النموذج: ' + r.limitation }));
     });
+    const selectScenario = key => {
+      scenSel.value = key;
+      customData = null;
+      appealChk.checked = true;
+      permChk.checked = true;
+      budgetInp.value = E.FIXTURES[key].budget;
+      syncPermLabel();
+      jsonBox.sync(buildInput());
+      runNow();
+    };
+    const moveParam = new URLSearchParams(location.search).get('move');
+    if (moveParam) {
+      const ctx = el('div', { id: 'lab-move-context', role: 'region', 'aria-label': 'سياق الحركة الواردة من المستكشف' });
+      const validMove = Boolean(E.MOVES && Object.hasOwn(E.MOVES, moveParam));
+      if (!validMove) {
+        ctx.append(
+          el('p', { class: 'wq-eng-status wq-eng-err' },
+            el('strong', { text: 'معرّف غير معروف: ' }),
+            `الحركة «${moveParam}» غير موجودة في سجل الـ178 حركة؛ لم يُفترض أي ارتباط أو مرشح تجديد.`
+          ),
+          el('p', { class: 'wq-eng-sub' },
+            'الأمثلة المعروضة أدناه مستقلة تمامًا. ',
+            el('a', { href: '../explore.html', text: 'العودة إلى مستكشف العلاقات' })
+          )
+        );
+      } else {
+        const moveTitle = E.MOVES[moveParam];
+        const enc = encodeURIComponent(moveParam);
+        const matches = scenKeys.map(k => ({
+          key: k,
+          label: scenLabels[k],
+          actions: (E.FIXTURES[k].actions || []).filter(a => a.movement === moveParam),
+        })).filter(m => m.actions.length > 0);
+        const navLinks = el('p', { class: 'wq-eng-sub' },
+          el('a', { href: `../explore.html#move=${enc}`, text: `العودة إلى ${moveParam} في المستكشف` }),
+          ' · ',
+          el('a', { href: `../annex/#move=${enc}`, text: 'بطاقة الحركة في الملحق' }),
+          ...(moveParam !== 'د7' ? [' · ', el('a', { href: `institutional.html#move=${enc}`, text: 'فحص العرض والموعد في المؤسسات' })] : [])
+        );
+        if (matches.length) {
+          scenSel.value = matches[0].key;
+          budgetInp.value = E.FIXTURES[scenSel.value].budget;
+          jsonBox.sync(buildInput());
+          ctx.append(
+            el('p', { class: 'wq-eng-status' },
+              el('strong', { text: `سياق الحركة: ${moveParam} · ${moveTitle} — ` }),
+              `تطابق مباشر في ${matches.length} ${matches.length === 1 ? 'مثال تجديد' : 'أمثلة تجديد'} ضمن العقود الثلاثة المنشورة.`
+            ),
+            el('div', { class: 'wq-eng-actions' },
+              ...matches.map(m => {
+                const btn = el('button', { type: 'button', text: `${m.label}: ${m.actions.map(a => a.id).join('، ')}` });
+                btn.addEventListener('click', () => selectScenario(m.key));
+                return btn;
+              })
+            ),
+            el('p', { class: 'wq-eng-sub', text: 'حالة المورد والتوقف: قابل للاستكشاف ضمن مثال حسابي مشروط؛ لا يثبت توفر مورد أو إذن أو أثر ميداني.' }),
+            navLinks
+          );
+        } else {
+          ctx.append(
+            el('p', { class: 'wq-eng-status wq-eng-warn' },
+              el('strong', { text: `سياق الحركة: ${moveParam} · ${moveTitle} — ` }),
+              'لا يتوفر مرشح تجديد جاهز للحركة ضمن الأمثلة الثلاثة المحدودة — لم نولّد علاقة بلا شاهد.'
+            ),
+            el('p', { class: 'wq-eng-sub', text: moveParam === 'د7'
+              ? 'د7: لا طرف مسمى في الفهرس؛ لا إسناد للتنفيذ. المثال المعروض أدناه مستقل.'
+              : 'المثال المعروض أدناه مستقل ولم يُربط بهذه الحركة. يمكن للمختص تحرير عقد JSON أو الرجوع لبطاقة الحركة.' }),
+            navLinks
+          );
+        }
+      }
+      box.insertBefore(ctx, body);
+      setTimeout(() => box.scrollIntoView({ block: 'start' }), 60);
+    }
+    syncPermLabel();
     const actions = makeActions();
     bindActions(actions, runNow, () => {
       customData = null; appealChk.checked = true; permChk.checked = true;
       budgetInp.value = E.FIXTURES[scenSel.value].budget;
+      syncPermLabel();
       jsonBox.sync(buildInput()); runNow();
     }, () => out.replaceChildren(makeStatusLine({ status: 'cancelled' }, 'أُلغي تشغيل التجديد.')));
     scenSel.addEventListener('change', () => {
       customData = null;
       budgetInp.value = E.FIXTURES[scenSel.value].budget;
+      syncPermLabel();
       jsonBox.sync(buildInput());
       runNow();
     });
@@ -286,7 +373,7 @@
       el('label', {}, 'السيناريو: ', scenSel),
       el('label', {}, 'الميزانية: ', budgetInp),
       el('label', { class: 'wq-eng-chk' }, appealChk, ' حق الاعتراض سارٍ'),
-      el('label', { class: 'wq-eng-chk' }, permChk, ' إذن الفعل الأخير سارٍ')
+      el('label', { class: 'wq-eng-chk' }, permChk, ' إذن الفعل الأخير سارٍ ', permName)
     ), actions, jsonBox.node);
     host.append(box);
     runNow();

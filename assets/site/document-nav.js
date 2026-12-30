@@ -142,14 +142,82 @@
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',removeGlobalJourney,{once:true});else removeGlobalJourney();
 })();
 
-/* Independent entry for national readiness. */
+/* N5: integrate National Readiness inside Decision mode and distinguish discovery/reference owners inside .gn-panel, removing the duplicate global «ماذا أجرّب؟» tab. */
 (function(){
- function addReadiness(){
-  var tabs=document.querySelector('#app .vw-bar .vw-tabs');
-  if(!tabs||tabs.querySelector('a[href="national-readiness/"]'))return;
-  var a=document.createElement('a');
-  a.className='vw-btn';a.href='national-readiness/';a.textContent='ماذا أجرّب؟';a.title='الجاهزية الوطنية';a.setAttribute('aria-label','ماذا أجرّب؟ · الجاهزية الوطنية');
-  tabs.insertBefore(a,tabs.querySelector(':scope > .gn-more'));
+ function mountDecisionBar(){
+  var app=document.getElementById('app');
+  if(!app)return;
+  var stage=app.querySelector('.vw-stage');
+  if(!stage||document.getElementById('wq-n5-decision-bar'))return;
+  var bar=document.createElement('section');
+  bar.id='wq-n5-decision-bar';
+  bar.className='wq-n5-bar';
+  bar.setAttribute('aria-label','الجاهزية الوطنية ومسارات العمل');
+  var pagesHost=document.getElementById('pages');
+  bar.hidden=!pagesHost||pagesHost.dataset.mode!=='decision';
+  var copy=document.createElement('div');
+  copy.className='wq-n5-copy';
+  var title=document.createElement('strong');
+  title.textContent='من عرض القرار إلى التجربة العملية';
+  var desc=document.createElement('span');
+  desc.textContent='افتح الجاهزية الوطنية أو انتقل مباشرةً إلى المكوّن المناسب دون تعديل المتن الرسمي.';
+  copy.append(title,desc);
+  var links=document.createElement('div');
+  links.className='wq-n5-links';
+  [
+   ['national-readiness/','الجاهزية الوطنية ←','wq-n5-primary'],
+   ['explore.html','مستكشف الحركات (حسب الحاجة)',''],
+   ['national-readiness/lab.html#composition','المختبر (تجربة القيود)',''],
+   ['national-readiness/institutional.html','تمارين القرار المؤسسي',''],
+   ['annex/index.html#inbox','الملحق (التنفيذ والمراجعة)',''],
+   ['observatory/','المرصد (الشواهد والحدود)','']
+  ].forEach(function(item){
+   var a=document.createElement('a');
+   a.href=item[0];
+   a.textContent=item[1];
+   if(item[2])a.className=item[2];
+   links.append(a);
+  });
+  bar.append(copy,links);
+  stage.parentNode.insertBefore(bar,stage);
+  function sync(){bar.hidden=!pagesHost||pagesHost.dataset.mode!=='decision';}
+  if(pagesHost)new MutationObserver(sync).observe(pagesHost,{attributes:true,attributeFilter:['data-mode']});
+  window.addEventListener('hashchange',sync);
+  sync();
  }
- if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',addReadiness,{once:true});else addReadiness();
+ function mountMenuDistinction(){
+  var panel=document.querySelector('#app .vw-bar .gn-panel');
+  if(!panel||panel.querySelector('.wq-gn-legend'))return;
+  var note=document.createElement('div');
+  note.className='wq-gn-legend';
+  note.setAttribute('role','note');
+  note.setAttribute('aria-label','الفرق بين مكونات الاستكشاف والمراجعة');
+  var lead=document.createElement('a');
+  lead.className='wq-gn-nr';
+  lead.href='national-readiness/';
+  lead.textContent='الجاهزية الوطنية · عرض القرار والبدء العملي';
+  var row=document.createElement('p');
+  row.textContent='الفرق بين المداخل: ';
+  [
+   ['explore.html','مستكشف الحركات (بحث بالحاجة والدور)'],
+   ['references/','مستكشف الوثيقة (فهرس الكائنات والصفحات)'],
+   ['observatory/','المرصد (نتائج الفحص وحدودها)'],
+   ['development/build-record.html','سجل البناء (تاريخ المشروع)']
+  ].forEach(function(item,idx){
+   if(idx>0)row.append(document.createTextNode(' · '));
+   var a=document.createElement('a');
+   a.href=item[0];
+   a.textContent=item[1];
+   row.append(a);
+  });
+  row.append(document.createTextNode(' · ومكتبة المصادر العلمية داخل زر «المصادر» بالوثيقة.'));
+  note.append(lead,row);
+  panel.append(note);
+ }
+ function init(){
+  document.querySelectorAll('#app .vw-bar .vw-tabs > a.vw-btn[href="national-readiness/"]').forEach(function(link){link.remove();});
+  mountDecisionBar();
+  mountMenuDistinction();
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
 })();

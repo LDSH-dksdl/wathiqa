@@ -155,7 +155,21 @@ with sync_playwright() as pw:
             test('new pages JS '+str(errors),not errors)
             for path in ['explore.html','reading-12-13.html','case-route-12-13.html','index.html#sec-12']:
                 goto(path)
-                anchor=loc('a[href="national-readiness/"]').first
+                if path.startswith('index'):
+                    # N5: readiness belongs to Decision mode, not the global reader tabs.
+                    bar=loc('#wq-n5-decision-bar')
+                    bar.wait_for(state='attached')
+                    test('N5 no duplicate global tab',loc('#app .vw-bar .vw-tabs > a[href="national-readiness/"]').count()==0)
+                    test('N5 hidden in full reading',bar.is_hidden())
+                    decision=loc('#app .vw-tabs button[data-m="decision"]')
+                    decision.tap() if mobile else decision.click()
+                    bar.wait_for(state='visible')
+                    test('N5 decision mode',loc('#pages').get_attribute('data-mode')=='decision')
+                    test('N5 visible in decision',bar.is_visible())
+                    test('N5 six destinations',bar.locator('a').count()==6)
+                    anchor=bar.locator('a.wq-n5-primary[href="national-readiness/"]')
+                else:
+                    anchor=loc('a[href="national-readiness/"]').first
                 anchor.wait_for(state='attached')
                 test('return link '+path,anchor.evaluate('a=>a.href')==base+'national-readiness/')
                 if path.startswith('index'):
@@ -173,6 +187,12 @@ with sync_playwright() as pw:
                     with pg.expect_download() as package:
                         loc('a[download]').click()
                     test('downloadable engines',package.value.path().read_bytes()==(root/'engines.zip').read_bytes())
+                    back=loc('a[href="../index.html"]').first
+                    back.wait_for(state='visible')
+                    back.tap() if mobile else back.click()
+                    pg.wait_for_url(base+'index.html')
+                    loc('#app .vw-tabs button[data-m="decision"]').wait_for(state='visible')
+                    test('N5 return to reader',pg.url==base+'index.html')
             print('Existing page JS diagnostics',errors)
         except Exception:
             print('JS errors',errors)
