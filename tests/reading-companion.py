@@ -21,7 +21,10 @@ def record(name, **details):
 def use(page):
     global p, L
     p, L = page, page.locator
+    p.set_default_navigation_timeout(90000)
     p.set_default_timeout(12000)
+    intro = p.locator("#document-tour-auto[open]")
+    p.add_locator_handler(intro, lambda: intro.locator("button.document-tour-auto-skip").first.click())
     p.on('pageerror', lambda e: errors.append(str(e)[:160]))
     p.on('console', lambda m: errors.append(m.text[:160]) if 'Content Security Policy' in m.text else None)
 
@@ -39,7 +42,7 @@ def load(path=''):
 def ready():
     L('#wq-journey #jr-toggle').wait_for()
     pause(540)
-    for css in ['.document-tour-auto-skip','dialog[open] [data-close]','#explorer-tour[open] button[data-close]']:
+    for css in ['dialog[open] [data-close]','#explorer-tour[open] button[data-close]']:
         if L(css).first.is_visible():
             click(css)
 
@@ -76,6 +79,27 @@ def ask(q=Q):
 def prepare(ctx):
     ctx.route('**/*',lambda r:r.continue_() if r.request.url.startswith(BASE) and r.request.resource_type!='media' else r.abort())
     use(ctx.pages[0] if ctx.pages else ctx.new_page())
+
+def guidance():
+    load()
+    open_panel()
+    click('#jr-save')
+    for question,claims in [
+        ('ما قرأت الحزم', {'#sec-12':'unread'}),
+        ('هل قرأت الحزم؟', {}),
+        ('قرأت الحزم لكن لم أفهمها', {'#sec-12':'review'}),
+        (Q, {'#short':'read','#sec-12':'read'}),
+    ]:
+        ask(question)
+        message=state()['messages'][-1]
+        assert message['claims']==claims, message
+        if question.startswith('هل'):
+            assert 'هل تخبرني' in message['answer']
+        record('guidance',question=question,claims=claims)
+    ask('أين أجد المصادر؟')
+    click('#jr-dialogue article:last-child a')
+    assert L('#wq-kb-panel').is_visible()
+    record('source library opened')
 
 def menus():
     for w,h in [(1366,800),(390,844),(320,740),(683,400)]:
@@ -442,7 +466,7 @@ def zoom():
 
 if __name__=='__main__':
     import sys
-    selected=sys.argv[1:] or ['menus','journey','fallback','components','phone','zoom','anchor']
+    selected=sys.argv[1:] or ['guidance','menus','journey','fallback','components','phone','zoom','anchor']
     with sync_playwright() as pw:
         for case in selected:
             with tempfile.TemporaryDirectory() as profile:
@@ -453,7 +477,9 @@ if __name__=='__main__':
                     return ctx
                 ctx=browser()
                 try:
-                    if case=='journey':
+                    if case=='guidance':
+                        guidance()
+                    elif case=='journey':
                         saved=journey(ctx)
                         ctx.close()
                         ctx=browser()

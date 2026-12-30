@@ -29,6 +29,7 @@ const modes = {'sec-sp':'المسار القصير','sec-i41':'الفكرة في
 const rootPath = path => new URL(path || 'index.html', base);
 const label = key => {
   const [path,id] = key.split('#');
+  if (id==='wq-kb-fab') return 'مكتبة المصادر';
   if (path) return (pages[path] || 'الوثيقة')+(id?' · '+id:'');
   return modes[id] || sections[Number(id?.slice(4))] || 'الوثيقة';
 };
@@ -270,21 +271,22 @@ const steps = {
   'annex/':['تحقّق من شروط الحركة قبل تنفيذها.','حدّد أول إجراء وما يتوقف عليه ودليل نجاحه.'],
   'observatory/':['تتبّع كيف يُراجع المشروع مع ظهور دليل جديد.','ما الدليل الذي سيغيّر قرارك؟'],
   '#decision':['حوّل ما اخترته إلى قرار يمكن مراجعته.','من سيبدأ، ومتى تراجعون الأثر؟'],
-  'references/':['ارجع إلى أصل الفكرة وتحقق من سندها.','ميّز بين ما يقوله المصدر وما استنتجته أنت.'],
-  'national-readiness/lab.html':['جرّب القرار على حالة واقعية.','سمِّ عائقًا قد يغيّر أولوية التدخل.']
+  'references/':['استكشف كائنات الوثيقة.','تتبّع صلة الكائن بموضعه في المتن.'],
+  '#wq-kb-fab':['افتح مكتبة المصادر من زر المصادر في الوثيقة.','اختر إحالة وافتح رابط المصدر لتقارن كلامه باستنتاجك.'],
+  'national-readiness/lab.html':['جرّب القرار على مثال افتراضي.','سمِّ عائقًا قد يغيّر أولوية التدخل.']
 };
 const paths={
   learn:['#short','#sec-12','#sec-13','explore.html','annex/','observatory/'],
   apply:['#sec-12','#sec-13','explore.html','annex/','national-readiness/lab.html','#decision'],
   decide:['#short','#sec-13','annex/','#decision'],
-  research:['#short','references/','observatory/']
+  research:['#wq-kb-fab','observatory/']
 };
 const goals={learn:'أفهم الفكرة',apply:'أطبّقها',decide:'أتخذ قرارًا',research:'أتحقق من المصادر'};
 const normalize=text=>text.replace(/[\u064b-\u065fـ]/g,'').replace(/[إأآ]/g,'ا').replace(/[٠-٩]/g,n=>'٠١٢٣٤٥٦٧٨٩'.indexOf(n));
 const topics=[
   [/المسار القصير|المختصر/,'#short'],[/الحزم|حزمة|القسم 12/,'#sec-12'],
   [/الجهات|نصيب|القسم 13/,'#sec-13'],[/المستكشف|الحركات/,'explore.html'],
-  [/الملحق/,'annex/'],[/المرصد/,'observatory/'],[/المراجع|المصادر/,'references/'],
+  [/الملحق/,'annex/'],[/المرصد/,'observatory/'],[/مستكشف الوثيقة/,'references/'],[/المراجع|المصادر/,'#wq-kb-fab'],
   [/المختبر/,'national-readiness/lab.html'],[/صفحة القرار/,'#decision']
 ];
 // Claims in dialogue are reversible context, never synthetic visits. A later
@@ -310,18 +312,28 @@ function advise(s,question){
   const path=paths[goal];
   const mentioned=topics.map(([re,k])=>[q.search(re),k]).filter(([i])=>i>=0).sort((a,b)=>a[0]-b[0]);
   const facts=evidence(s),claims={};
-  let prev=0,claim='';
-  for(const [i,key] of mentioned){
-    const part=q.slice(prev,i);
-    if(/لم |ما فهمت|صعب|اراجع|اشرح|راجع|لا افهم|لم افهم/.test(part))claim='review';
-    else if(/فهمت|استوعبت/.test(part))claim='understood';
-    else if(/قرات|انهيت|اطلعت/.test(part))claim='read';
-    else if(/[؟.]/.test(part))claim='';
-    if(claim)claims[key]=claim;
-    prev=i;
+  let clarify=false;
+  for(const clause of q.match(/[^؛;،,.!?؟]+[؟?]?/g)||[]){
+    const uncertain=/هل |^(?:اين|ماذا|كيف|متى) |[؟?]$/.test(clause.trim());
+    let claim='',offset=0;
+    for(const [index,key] of topics.map(([re,k])=>[clause.search(re),k]).filter(([i])=>i>=0).sort((a,b)=>a[0]-b[0])){
+      const prefix=clause.slice(offset,index);
+      if(uncertain){
+        if(/قرات|فهمت|انهيت/.test(clause))clarify=true;
+        continue;
+      }
+      if(/لم (?:افهم|استوعب)|ما فهمت|صعب|اراجع|اشرح|راجع|لا افهم/.test(prefix))claim='review';
+      else if(/ما قرات|لم اقرا|لم انه|ما انهيت/.test(prefix))claim='unread';
+      else if(/فهمت|استوعبت/.test(prefix))claim='understood';
+      else if(/قرات|انهيت|اطلعت/.test(prefix))claim='read';
+      if(claim)claims[key]=claim;
+      const after=clause.slice(index);
+      if(/^[^ ]+ (?:لكن(?:ني)? |و)?(?:لم افهم|ما فهمت|لم استوعب)(?:ها|ه)(?:\s|$)/.test(after))claims[key]='review';
+      offset=index;
+    }
   }
   const previous=s.messages.at(-1),here=current?.key;
-  if(!mentioned.length && /لم افهم|لم استوعب|صعب علي|احتاج مراجعة/.test(q)){
+  if(!mentioned.length && !/[؟?]|هل /.test(q) && /لم افهم|لم استوعب|صعب علي|احتاج مراجعة/.test(q)){
     const target=steps[here]?here:previous?.next;
     if(steps[target])claims[target]='review';
   }
@@ -341,7 +353,7 @@ function advise(s,question){
     if(last)return {q:question,answer:'آخر موضع سابق لك في «'+label(last.key)+'». يمكنك العودة إليه من المسار.',next:last.key};
   }
   if(/لماذا|كيف اختبر/.test(q)&&!mentioned.length&&steps[previous?.next])next=previous.next;
-  if(!next)next=goal==='research'?'references/':'national-readiness/lab.html';
+  if(!next)next=goal==='research'?'#wq-kb-fab':'national-readiness/lab.html';
   const reason=pending?'لنراجع هذه المحطة. ':Object.keys(claims).length?'بناءً على ما أخبرتني به، ':
     path.some(done)?'بحسب ما سجّلته، ':'';
   let check=steps[next][1];
@@ -355,6 +367,7 @@ function advise(s,question){
     !/هدف|اقرا|قرات|ابدا|اين|اتجه|اذهب|خطو|تطبيق|اطبق|قرار|اتحقق|مسار|اريد|لماذا|التالي|فهم|اراجع/.test(q)){
     answer='أستطيع توجيه رحلتك هنا. '+(byId('ai')?'للبحث في مضمون الوثيقة، انقل سؤالك إلى المساعد أدناه. ':'')+'أقترح أن تبدأ بهذا التمرين. '+check;
   }
+  if(clarify)answer='هل تخبرني بما قرأته أم تسأل عن المحطة؟ يمكنك تحديد حالتها بنفسك. '+answer;
   return {q:question,goal,next,claims,answer};
 
 }
@@ -519,6 +532,7 @@ function link(key){
   const [path,id]=key.split('#');
   a.textContent='انتقل إلى '+label(key)+' ←';
   a.href=!path&&slot?'#'+id:rootPath(path)+(id?'#'+id:'');
+  if(key==='#wq-kb-fab' && slot)a.onclick=event=>{event.preventDefault();byId('wq-kb-fab')?.click()};
   return a;
 }
 function button(text,action){
