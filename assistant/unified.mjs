@@ -178,7 +178,7 @@ else{ $('ai-code').hidden=true;$('ai-enter').hidden=true;fold(true);}
 const privacyURL=new URL('../privacy/',base).href;
 const privacyLink=()=>{const a=el('a','الخصوصية وحفظ المحادثات');a.href=privacyURL;a.target='_blank';a.rel='noopener noreferrer';a.className='wq-privacy-link';return a;};
 $('ai-gate').append(privacyLink());
-const chatPrivacy=el('div','يُرسل السؤال وبعض الرسائل الأخيرة لمعالجة الإجابة. لا تكتب معلومات شخصية أو سرية. ');chatPrivacy.className='wq-chat-privacy';chatPrivacy.append(privacyLink());$('ai-chat').insertBefore(chatPrivacy,$('ai-chat').firstChild);
+$('ai-chat').append(privacyLink());
 $('wq-local').append(el('p','البحث المحلي في فهرس المصادر العامة من 425 سجلًا: 106 صفحات مختارة من الوثيقة و319 بطاقة من الملحق. لا يشمل عناوين ملفات سجل البناء أو صفوفه أو المسودات أو الصفحتين 98 و118 أو أي فهرس خاص. الصفحات غير المفهرسة تُقرأ مباشرة من الوثيقة. لا يُرسل السؤال إلى الخادم أو نموذج الذكاء الاصطناعي.'));
 const alternatives=el('p','للقراءة والتصفح المباشر: ');for(const [label,path] of [['الملحق','../annex/'],['سجل البناء','../development/'],['فهرس الروابط','../references/'],['مرصد التطوير الحي (الحركات والأعمال والأدوات)','../observatory/']]){const a=el('a',label);a.href=new URL(path,base).href;alternatives.append(a,document.createTextNode(' · '));}$('wq-local').append(alternatives);
 // Public pages never expose the legacy conversation service or its history.
@@ -186,5 +186,5 @@ const publicPrivacy=el('p','المحادثات الخاصة والمحفوظة �
 publicPrivacy.className='wq-public-privacy';
 $('wq-local').append(publicPrivacy);
 
-const script=document.createElement('script');script.src=new URL('shared-engine.js?v=reader-position-20261227',base).href;document.body.append(script);
+const script=document.createElement('script');script.src=new URL('shared-engine.js?v=compact-history-1',base).href;document.body.append(script);
 

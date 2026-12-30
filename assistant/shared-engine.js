@@ -239,9 +239,8 @@ function explain(error){
 function updateNotice(message){
   saveToggle.textContent=store.saving?'استخدام دون حفظ':'العودة إلى الحفظ';
   saveToggle.setAttribute('aria-pressed',String(!store.saving));
-  notice.textContent=message||(store.saving?
-    'الحفظ على هذا المتصفح. قد يراه من يستخدم ملف المتصفح نفسه.':
-    'وضع مؤقت. تُمسح المحادثة عند إغلاق المساعد.');
+  notice.textContent=message||'';
+  saveToggle.title=store.saving?'يُحفظ الحوار على هذا المتصفح':'يُمسح الحوار المؤقت عند الإغلاق';
 }
 function paintHist(){
   body.replaceChildren();

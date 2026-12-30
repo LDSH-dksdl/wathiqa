@@ -225,3 +225,51 @@ html[data-gdnav] .sx-bar,html[data-gdnav] .sx-band{display:none!important}
 .document-tour-auto-card .document-tour-auto-return:hover{background:#083b45;border-color:#083b45;color:#fff}
 .document-tour-auto-card .document-tour-auto-return:focus-visible{outline:2px solid #c59846;outline-offset:3px}
 @media(max-width:600px){.document-tour-auto-card .document-tour-auto-return{font-size:12px;padding:8px 12px}}
+
+/* Each disclosure stays in its own column. On narrow screens its row
+   reserves the actual panel height, including when both panes are open. */
+@media screen {
+  #app .vw-bar > .vw-row:first-child {
+    display:grid;grid-template-columns:max-content minmax(0,1fr) max-content;
+    align-items:start;gap:12px;width:100%
+  }
+  #app .vw-bar .vw-tabs {position:relative;margin:0;order:0}
+  #app .vw-bar .vw-end {position:relative;min-height:48px}
+  #app .vw-bar .dt {position:static}
+  #app .vw-bar .dt-panel {width:100%;top:100%;max-height:58dvh;overflow:auto;background-color:#07383d}
+  #app .vw-bar .gn-more {position:static}
+  #app .vw-bar .gn-panel {
+    inset:100% 0 auto;max-height:60dvh;box-sizing:border-box;padding:10px;
+    border-radius:14px;border-top-width:2px;z-index:10;animation:none
+  }
+  #app .vw-bar .gn-cards {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:0;padding:0}
+  #app .vw-bar .gn-panel .gn-card {height:91px}
+  #app .vw-bar .gn-panel .gn-nm {font-size:13px;white-space:normal;line-height:1.55;max-width:100%;box-sizing:border-box}
+  #app .vw-bar .vw-zoom {position:static;order:0;margin-inline-start:auto}
+  #app .vw-bar .vw-row2 {display:flex;flex-wrap:nowrap;gap:8px;align-items:center}
+  #app .vw-bar .vw-meta {min-width:0}
+  #app .vw-bar .vw-orientation {display:flex}
+  #app .vw-bar .vw-end .vw-btn {min-height:36px}
+  #app #journey-slot {min-width:0;align-self:start}
+}
+@media screen and (max-width:1120px) {
+  #app .vw-bar {padding:6px 10px;position:relative;transform:none}
+  #app .vw-bar > .vw-row:first-child {grid-template-columns:1fr;gap:6px;padding:0}
+  #app .vw-bar .vw-tabs,#app .vw-bar .vw-end {width:100%;justify-content:space-between;gap:2px;min-height:0}
+  #app .vw-bar .vw-tabs:has(.gn-more[open]) {margin-bottom:var(--menu-space)}
+  #app .vw-bar .vw-end:has(.dt-panel:not([hidden])) {margin-bottom:var(--tools-space)}
+  #app .vw-bar .dt {width:auto;flex:none}
+  #app .vw-bar .dt-btn {min-height:38px}
+  #app .vw-bar .vw-tabs>.vw-btn,#app .vw-bar .gn-more>summary {padding:8px 4px;font-size:13px}
+  #app .vw-bar .gn-more {margin:0}
+  #app .vw-bar .gn-panel,#app .vw-bar .dt-panel {max-height:32dvh;min-height:min(100px,32dvh)}
+  #app .vw-bar .gn-panel .gn-card {height:76px}
+  #app .vw-bar .vw-meta {font-size:11.5px}
+  #app .vw-bar .vw-zoom .vw-btn {padding:5px;min-width:32px}
+  #app .vw-bar .vw-end {grid-row:2}
+  #app #journey-slot {grid-row:3}
+}
+@media screen and (max-width:365px) {
+  #app .vw-bar .vw-tabs>.vw-btn,#app .vw-bar .gn-more>summary {font-size:12px;padding:7px 3px}
+  #app .vw-bar .gn-panel .gn-nm {font-size:11.5px}
+}
