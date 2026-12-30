@@ -3,24 +3,576 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="مدخل الجاهزية الوطنية للوثيقة الجامعة: عرض القرار، مختبر الفرص، أدوات الفحص والبدء المشروط.">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-yiw9Aiw3Qe5lRxMo4SS+CRLch8ae5ArH81HtIRiLyvI='; style-src 'unsafe-inline'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-SbsOhgDFf/jM85a1xO/hmINFj4E96NG6c1Q/6hrgXSQ='; style-src 'unsafe-inline'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
 <title>الجاهزية الوطنية | مشروع الوثيقة الجامعة</title>
 <style>
 *{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:18px}body{margin:0;background:#f6f3eb;color:#224041;font:17px/1.85 Tahoma,Arial,sans-serif}a{color:#0b4f5c;text-underline-offset:4px}a:focus-visible,summary:focus-visible{outline:3px solid #b18026;outline-offset:3px}header{background:#0b4f5c;color:#fff;padding:14px max(16px,calc((100vw - 1060px)/2))}header a{color:#f5dc9e;text-decoration:none;font-weight:bold}header nav{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px}main,footer{max-width:1120px;margin:auto;padding:20px 30px}.hero{background:#0a4546;color:#fffcf4;border-radius:20px;padding:clamp(23px,5vw,50px);margin-bottom:20px}.hero h1{font-size:clamp(32px,5vw,52px);line-height:1.3;margin:10px 0}.hero p{max-width:77ch;margin:12px 0}.hero .eyebrow{color:#f1d395}.hero a{color:#fff}.hero .btn.primary{background:#efd191;color:#173b3d}.actions{display:flex;flex-wrap:wrap;gap:10px;margin:20px 0 4px}.btn{display:inline-flex;align-items:center;padding:10px 14px;min-height:44px;border:1px solid #93b4b1;border-radius:8px;text-decoration:none;font-weight:bold;background:#fff}.hero .btn{background:transparent}.section{scroll-margin:20px 0;background:#fff;border:1px solid #d6ddd4;border-radius:14px;margin:20px 0;padding:clamp(16px,3vw,30px)}h2{font-size:clamp(24px,3vw,31px);color:#0a4546;margin:0 0 12px;line-height:1.4}h3{font-size:19px;color:#0a4546;margin:8px 0}p{margin:10px 0}.lead{font-size:19px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px;margin:15px 0}.card{padding:16px;background:#f8f8f2;border:1px solid #d7dfd8;border-radius:10px;overflow-wrap:anywhere}.card h3{margin-top:0}.note{border-inline-start:4px solid #b98e42;background:#fcf4de;padding:13px;border-radius:6px;color:#543d18}.flow{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.flow span{padding:8px 12px;background:#e4efea;border-radius:6px;font-weight:bold}.step{border-top:1px solid #d6ddd4;padding:12px 0}.step:first-of-type{border-top:0}ul,ol{padding-inline-start:25px}li{margin:7px 0}.sources{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 15px;list-style:none;padding:0}.sources a{display:block;border-bottom:1px solid #d7dfd8;padding:8px 2px}.muted{color:#566965}code{direction:ltr;unicode-bidi:isolate;overflow-wrap:anywhere}pre{direction:ltr;text-align:left;background:#eaf1ec;border-radius:8px;padding:13px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px}details{border-top:1px solid #d3ddd4;padding:10px 0}summary{cursor:pointer;color:#0a4546;font-weight:bold}footer{font-size:14px;color:#526461}@media(max-width:680px){main,footer{padding:12px}.grid,.sources{grid-template-columns:1fr}.actions .btn{flex:auto;justify-content:center}.hero{border-radius:12px}.hero h1{font-size:31px}.section{margin:14px 0}.flow{gap:4px}.flow span{font-size:15px}header nav{font-size:15px}}@media print{header,.actions,footer{display:none}.section,.hero{background:white;color:black;border:0;padding:0}.card{break-inside:avoid}body{background:white}}
+/* Local palette from PR52, only for the working examples. */
+.sample,.needs,#try,.compare-now,.handback,#balance {
+  --ink:#172e31;--mint:#edf4f1;--deep:#07383d;--gold:#efd191;
+  font-family:Tahoma,Arial,sans-serif;line-height:1.75;overflow-wrap:anywhere
+}
+#try h2{color:white;font-size:clamp(26px,4vw,40px);margin:0 0 .45em}
+#try .eyebrow{margin:0}
+.needs{display:grid;grid-template-columns:1fr 1.15fr;gap:clamp(18px,4vw,46px);align-items:start}
+.needs nav a{display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid #639493;padding:14px 0;font-weight:bold;text-decoration:none}
+.needs nav a::after{content:'←';color:var(--gold);font-size:1.35em}
+.needs nav a:is(:hover,:focus-visible,:target){color:var(--gold);text-decoration:underline}
+.needs :focus-visible,.sample :focus-visible,.compare-now :focus-visible{outline:3px solid #b18026;outline-offset:3px}
+.sample,.compare-now{background:#fcfaf4;color:var(--ink);border-radius:16px;padding:clamp(16px,2.4vw,28px);border:1px solid #d5ddd4}
+.sample h2,.sample h3{margin:.25em 0;color:var(--deep);font-size:clamp(21px,2vw,26px);line-height:1.45}
+.sample small{color:#8c6219;font-weight:bold;font-size:15px}
+.sample a,.hero .sample a,.handback{color:#0b4f5c;font-weight:bold}
+.sample select,#carrier-cost{font:inherit;max-width:100%;padding:5px 12px;border-radius:8px;min-height:44px;background:white;color:#07383d;border:1px solid #538380}
+.sample output:not(:empty),.compare-now output{display:block;background:var(--mint);padding:10px 14px;border-inline-start:4px solid #0b5d44;margin:12px 0;font-weight:bold}
+#shops{display:flex;gap:5px;margin:12px 0}
+#shops span{flex:1;background:#0b4f5c;color:white;text-align:center;border-radius:9px 9px 3px 3px}
+#shops .busy{background:#efd191;color:#07383d}
+#talk{margin:8px;scroll-margin-top:110px;text-align:right}#talk:focus{outline:2px solid #8c6219}
+#balance{display:grid;gap:7px;grid-template-columns:repeat(2,1fr);margin-block:12px}
+#balance div{display:grid;padding:12px;border-radius:10px;background:var(--mint)}
+#balance b{font-size:1.45em}
+#balance [data-state="loss"]{color:#8c231c;background:#fdece9}
+#balance [data-state="tie"]{color:#78440c;background:#fef4df}
+.compare-now label,.handback{display:block;padding:10px 0}
+.handback{min-height:44px}
+@media(max-width:740px){.needs{grid-template-columns:1fr}.needs nav a{padding:9px 0}.needs>*{min-width:0}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto!important}}
+@media print{#try,.handback,#talk{display:none}}
+#balance meter{width:100%;height:22px}
+#balance>*{min-width:0}
+#quick-result[data-state="stop"]{color:#8c231c;background:#fdece9;border-color:currentColor}
+#quick-result[data-state="wait"]{color:#78440c;background:#fef4df;border-color:currentColor}
+#shops span::before{content:'';display:block;border-radius:4px 4px 0 0;height:6px;border-bottom:2px solid #fcfaf4;background:repeating-linear-gradient(90deg,transparent 0 6px,#fff6 6px 12px)}
+#shops span{border-radius:5px}
+
+.hero{padding:clamp(16px,3vw,34px);background:#07383d}
+.hero h1{font-size:20px;color:#efd191;margin:0}
+.hero>.eyebrow{font-size:14px;margin:0}
+.hero #edition small{font-size:12px}
+#try .eyebrow{font-size:14px;color:#fff4d6}
+.hero #edition{font-size:14px;margin:4px 0 16px}
+.hero .sample p{margin:8px 0}
+@media(max-width:600px){main{padding:10px}header nav{font-size:14px}}
 </style>
-</head>
+<style>/* الوثيقة الجامعة — نظام التنسيق البشري الموحّد للمكونات الجديدة (شريط واحد + بطاقة الأسئلة الخمسة) */
+:root {
+  --wq-bg: #f4f0e6;
+  --wq-bg-tint: #ece6d8;
+  --wq-surface: #ffffff;
+  --wq-surface-soft: #fcfaf4;
+  --wq-surface-warm: #fcf7e8;
+  --wq-surface-mint: #edf4f1;
+  --wq-ink: #172e31;
+  --wq-ink-strong: #0c2326;
+  --wq-muted: #465d5a;
+  --wq-teal-deep: #07383d;
+  --wq-teal: #0b4f5c;
+  --wq-teal-soft: #e1efec;
+  --wq-gold: #efd191;
+  --wq-gold-deep: #8c6219;
+  --wq-border: #d5ddd4;
+  --wq-border-strong: #b6c5bd;
+  --wq-ok: #0b5d44;
+  --wq-ok-bg: #e5f3ee;
+  --wq-ok-bd: #89cbb5;
+  --wq-warn: #8c4d11;
+  --wq-warn-bg: #fef4df;
+  --wq-warn-bd: #ebc47f;
+  --wq-stop: #8c231c;
+  --wq-stop-bg: #fdece9;
+  --wq-stop-bd: #e3a29c;
+  --wq-shadow-sm: 0 1px 2px rgba(7, 56, 61, 0.05), 0 4px 12px -4px rgba(7, 56, 61, 0.07);
+  --wq-shadow-md: 0 8px 28px -10px rgba(7, 56, 61, 0.14);
+  --wq-font: "IBM Plex Sans Arabic", "Noto Sans Arabic", "Noto Kufi Arabic", "Cairo", "Tajawal", "Geeza Pro", "Segoe UI", Tahoma, Arial, sans-serif;
+  --wq-mono: "IBM Plex Mono", "Cascadia Mono", "DejaVu Sans Mono", ui-monospace, monospace;
+}
+
+/* === SINGLE CALM BREADCRUMB HEADER + NATIVE POPOVER MENU (ZERO JS) === */
+.site-header {
+  background: var(--wq-teal-deep);
+  color: #fffcf4;
+  border-block-end: 2px solid rgba(239, 209, 145, 0.45);
+  padding: 0.5rem max(0.85rem, calc((100% - 1120px) / 2));
+}
+.site-header .nav-bar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.4rem 0.9rem;
+  min-block-size: 46px;
+}
+.site-header .crumbs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.45rem;
+  font-size: 0.92rem;
+  min-inline-size: 0;
+}
+.site-header .crumbs a {
+  color: #f3dba2;
+  text-decoration: none;
+  font-weight: 700;
+  padding: 0.25rem 0.35rem;
+  border-radius: 6px;
+  min-block-size: 38px;
+  display: inline-flex;
+  align-items: center;
+}
+.site-header .crumbs a:hover {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.1);
+}
+.site-header .crumbs .sep {
+  color: rgba(239, 209, 145, 0.65);
+  font-weight: 400;
+}
+.site-header .crumbs .here {
+  color: #fffcf4;
+  font-weight: 700;
+}
+.site-header .nav-more-btn {
+  appearance: none;
+  background: rgba(255, 255, 255, 0.08);
+  color: #fffcf4;
+  border: 1px solid rgba(239, 209, 145, 0.48);
+  border-radius: 9px;
+  padding: 0.35rem 0.85rem;
+  min-block-size: 40px;
+  font: 700 0.88rem var(--wq-font);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+.site-header .nav-more-btn:hover {
+  background: rgba(239, 209, 145, 0.18);
+  border-color: var(--wq-gold);
+}
+.site-header a:focus-visible,
+.site-header button:focus-visible,
+.wq-nav-pop a:focus-visible {
+  outline: 3px solid var(--wq-gold);
+  outline-offset: 2px;
+}
+
+/* Native Popover Drawer */
+.wq-nav-pop {
+  inset: auto;
+  top: 56px;
+  left: max(0.75rem, calc((100% - 1120px) / 2));
+  margin: 0;
+  width: min(92vw, 390px);
+  max-height: calc(100dvh - 70px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--wq-surface);
+  color: var(--wq-ink);
+  border: 1px solid var(--wq-border-strong);
+  border-top: 4px solid var(--wq-gold);
+  border-radius: 16px;
+  padding: 12px 14px 14px;
+  box-shadow: 0 18px 46px -12px rgba(7, 56, 61, 0.32);
+  direction: rtl;
+  font-family: var(--wq-font);
+  text-align: right;
+}
+.wq-nav-pop::backdrop {
+  background: rgba(6, 30, 34, 0.36);
+}
+.wq-nav-pop h2 {
+  margin: 0 0 6px;
+  font-size: 0.98rem;
+  color: var(--wq-teal-deep);
+}
+.wq-nav-pop .pop-group {
+  margin: 7px 0 3px;
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: var(--wq-gold-deep);
+}
+.wq-nav-pop a {
+  display: block;
+  text-decoration: none;
+  color: var(--wq-ink-strong);
+  font-weight: 700;
+  font-size: 0.89rem;
+  line-height: 1.35;
+  padding: 6px 10px;
+  border-radius: 9px;
+  margin-bottom: 2px;
+  min-block-size: 40px;
+}
+.wq-nav-pop a small {
+  display: block;
+  font-weight: 400;
+  font-size: 0.77rem;
+  color: var(--wq-muted);
+  line-height: 1.38;
+}
+.wq-nav-pop a:hover {
+  background: var(--wq-teal-soft);
+  color: var(--wq-teal-deep);
+}
+.wq-nav-pop a[aria-current="page"] {
+  background: var(--wq-surface-warm);
+  border-inline-start: 4px solid var(--wq-gold-deep);
+}
+
+/* === 5-QUESTION HUMAN ENTRY CARD === */
+.human-entry {
+  background: var(--wq-surface);
+  border: 1px solid var(--wq-border-strong);
+  border-top: 4px solid var(--wq-gold);
+  border-radius: 18px;
+  padding: 18px 20px;
+  margin: 14px 0 18px;
+  box-shadow: var(--wq-shadow-sm);
+}
+.human-entry-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px 14px;
+  margin-bottom: 12px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--wq-border);
+}
+.human-entry-head strong {
+  font-size: 1.05rem;
+  color: var(--wq-teal-deep);
+}
+.human-entry-head span {
+  font-size: 0.85rem;
+  color: var(--wq-muted);
+}
+.human-q-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.human-q {
+  background: var(--wq-surface-soft);
+  border: 1px solid var(--wq-border);
+  border-radius: 12px;
+  padding: 11px 13px;
+  min-inline-size: 0;
+}
+.human-q.start-here {
+  background: var(--wq-surface-warm);
+  border-color: var(--wq-warn-bd);
+  border-inline-start: 4px solid var(--wq-gold-deep);
+}
+.human-q b {
+  display: block;
+  font-size: 0.84rem;
+  color: var(--wq-gold-deep);
+  margin-bottom: 3px;
+}
+.human-q p {
+  margin: 0;
+  font-size: 0.92rem;
+  line-height: 1.62;
+  color: var(--wq-ink-strong);
+}
+.human-q a.hq-link {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 38px;
+  color: var(--wq-teal);
+  font-weight: 700;
+  font-size: 0.9rem;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.human-q-bottom {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 10px;
+}
+.human-start-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 8px;
+  padding: 7px 14px;
+  min-block-size: 44px;
+  border-radius: 9px;
+  background: var(--wq-teal-deep);
+  color: #fffcf4 !important;
+  text-decoration: none !important;
+  font-weight: 700;
+  font-size: 0.9rem;
+  border: 1px solid var(--wq-teal-deep);
+  cursor: pointer;
+}
+.human-start-cta:hover {
+  background: var(--wq-teal);
+}
+
+/* Calm Progressive Disclosure Section Wrapper */
+.wq-fold {
+  background: var(--wq-surface);
+  border: 1px solid var(--wq-border);
+  border-radius: 16px;
+  padding: 4px 16px;
+  margin: 14px 0;
+  box-shadow: var(--wq-shadow-sm);
+}
+.wq-fold[open] {
+  padding-bottom: 16px;
+  border-color: var(--wq-teal);
+}
+.wq-fold > summary {
+  cursor: pointer;
+  font-weight: 700;
+  font-size: 1rem;
+  color: var(--wq-teal-deep);
+  min-block-size: 48px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 0;
+  list-style: none;
+}
+.wq-fold > summary::-webkit-details-marker { display: none; }
+.wq-fold > summary::before {
+  content: "+";
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 26px;
+  block-size: 26px;
+  border-radius: 50%;
+  background: var(--wq-teal-soft);
+  color: var(--wq-teal-deep);
+  font-weight: 800;
+  flex: none;
+}
+.wq-fold[open] > summary::before {
+  content: "−";
+  background: var(--wq-teal-deep);
+  color: #fffcf4;
+}
+.wq-fold > summary small {
+  font-weight: 400;
+  font-size: 0.84rem;
+  color: var(--wq-muted);
+  margin-inline-start: auto;
+}
+.wq-fold-body {
+  padding-top: 8px;
+  border-top: 1px solid var(--wq-border);
+}
+.wq-step-cue {
+  display: inline-block;
+  font-size: 0.8rem;
+  font-weight: 800;
+  color: var(--wq-gold-deep);
+  background: var(--wq-surface-warm);
+  border: 1px solid var(--wq-warn-bd);
+  border-radius: 999px;
+  padding: 2px 10px;
+  margin-bottom: 6px;
+}
+.wq-lead-hint {
+  font-size: 0.92rem;
+  color: var(--wq-muted);
+  margin: 0 0 10px;
+  line-height: 1.6;
+}
+@media (max-width: 820px) {
+  .human-q-grid, .human-q-bottom { grid-template-columns: 1fr; }
+}
+@media (max-width: 680px) {
+  .site-header { padding: 0.38rem 0.65rem; }
+  .site-header .nav-bar { flex-wrap: nowrap; gap: 6px; min-block-size: 44px; }
+  .site-header .crumbs { flex: 1; min-width: 0; flex-wrap: nowrap; overflow: hidden; white-space: nowrap; font-size: 0.78rem; gap: 2px; }
+  .site-header .crumbs a { padding: 0.2rem 0.22rem; min-block-size: 44px; white-space: nowrap; flex: none; }
+  .site-header .crumbs .sep { flex: none; }
+  .site-header .crumbs .here { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+  .site-header .nav-more-btn { flex: none; padding: 0.28rem 0.62rem; font-size: 0.78rem; min-block-size: 40px; white-space: nowrap; }
+  .wq-nav-pop { top: 52px; left: 0.65rem; right: 0.65rem; width: auto; max-height: calc(100dvh - 64px); }
+  .wq-nav-pop a { min-block-size: 44px; }
+  .human-entry { padding: 14px; }
+  .wq-fold > summary small { display: none; }
+}
+@media print {
+  .site-header, .wq-nav-pop, .human-entry { display: none !important; }
+}
+
+
+/* scoped integration isolation for v2 header + 5Q entry card */
+header.site-header {
+  display: block !important;
+  position: static !important;
+  width: 100% !important;
+  max-width: none !important;
+  margin: 0 !important;
+  background: #07383d !important;
+  color: #fffcf4 !important;
+  border: 0 !important;
+  border-bottom: 2px solid rgba(239, 209, 145, 0.45) !important;
+  border-radius: 0 !important;
+  padding: 0.45rem max(0.85rem, calc((100% - 1120px) / 2)) !important;
+  box-sizing: border-box !important;
+  overflow: hidden !important;
+  box-shadow: none !important;
+}
+header.site-header .nav-bar {
+  display: flex !important;
+  flex-wrap: nowrap !important;
+  justify-content: space-between !important;
+  align-items: center !important;
+  gap: 8px 14px !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+  min-height: 44px !important;
+  box-sizing: border-box !important;
+}
+header.site-header .crumbs {
+  display: flex !important;
+  flex: 1 1 0 !important;
+  min-width: 0 !important;
+  align-items: center !important;
+  flex-wrap: nowrap !important;
+  overflow: hidden !important;
+  white-space: nowrap !important;
+  gap: 4px 6px !important;
+  font-size: 0.9rem !important;
+}
+header.site-header .crumbs a {
+  color: #f3dba2 !important;
+  text-decoration: none !important;
+  font-weight: 700 !important;
+  white-space: nowrap !important;
+  flex: none !important;
+  min-height: 36px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+}
+header.site-header .crumbs .sep { flex: none !important; color: rgba(239,209,145,.65) !important; }
+header.site-header .crumbs .here {
+  color: #fffcf4 !important;
+  font-weight: 700 !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+  min-width: 0 !important;
+}
+header.site-header .nav-more-btn {
+  flex: none !important;
+  appearance: none !important;
+  background: rgba(255, 255, 255, 0.08) !important;
+  color: #fffcf4 !important;
+  border: 1px solid rgba(239, 209, 145, 0.48) !important;
+  border-radius: 9px !important;
+  padding: 0.35rem 0.85rem !important;
+  min-height: 40px !important;
+  margin: 0 !important;
+  font-size: 0.86rem !important;
+  font-weight: 700 !important;
+  white-space: nowrap !important;
+  cursor: pointer !important;
+}
+header.site-header .nav-more-btn:hover { background: rgba(239,209,145,0.18) !important; border-color: #efd191 !important; }
+.human-entry {
+  max-width: 1120px;
+  margin: 14px auto 18px;
+  width: calc(100% - 28px);
+  background: #ffffff !important;
+  color: #172e31 !important;
+  box-sizing: border-box !important;
+}
+.human-entry .human-start-cta { color: #fffcf4 !important; text-decoration: none !important; }
+.wq-nav-pop a { text-decoration: none !important; }
+@media (max-width: 680px) {
+  header.site-header { padding: 0.35rem 0.65rem !important; }
+  header.site-header .crumbs { font-size: 0.78rem !important; gap: 2px 3px !important; }
+  header.site-header .crumbs a { min-height: 42px !important; padding: 0 2px !important; }
+  header.site-header .nav-more-btn { padding: 0.28rem 0.62rem !important; font-size: 0.78rem !important; min-height: 40px !important; }
+  .human-entry { width: calc(100% - 20px); margin: 12px auto 14px; }
+}
+</style></head>
 <body>
-<header><nav aria-label="المشروع"><a href="../index.html">الوثيقة الجامعة</a><a href="../explore.html">المستكشف</a><a href="../annex/">الملحق التنفيذي</a></nav></header>
+<header class="site-header"><div aria-label="الموضع في المشروع" class="nav-bar" role="navigation"><div class="crumbs"><a href="../index.html">الوثيقة الجامعة</a><span aria-hidden="true" class="sep">‹</span><span class="here">الجاهزية الوطنية</span></div><button class="nav-more-btn" popovertarget="wq-more" type="button">أماكن أخرى ▾</button></div><div aria-label="اختر ما تريد فعله" class="wq-nav-pop" id="wq-more" popover="auto"><h2>ماذا تريد أن تفعل؟</h2><div class="pop-group">١ · أفهم الفكرة بسرعة</div><a aria-current="page" href="./">الجاهزية الوطنية (المدخل الرئيسي)<small>صورة شاملة في دقائق + عرض القرار التنفيذي</small></a><a href="../reading-12-13.html">رحلة قراءة مبسطة للقسمين 12 و13<small>14 محطة قصيرة تشرح ماذا نغيّر ومن يحرّك التغيير</small></a><a href="../index.html">الوثيقة الرسمية الكاملة<small>العودة إلى المتن الرسمي كما هو</small></a><div class="pop-group">٢ · أجرّب قرارًا بيدي</div><a href="../national-readiness/lab.html">تجربة تركيب فرصة واختبار القيود<small>مختبر عملي: اسحب عرضًا أو عدّل موعدًا وشاهد الأثر</small></a><a href="../national-readiness/institutional.html">تمارين قرارات المؤسسات الستة<small>شراء أم موجود؟ تدريب أم إصلاح إجراء؟ كيف نحفظ الدرس؟</small></a><a href="../case-route-12-13.html">دراسة حالة واحدة من البداية للقرار<small>امشِ خطوة بخطوة من حاجة الناس إلى ورقة مراجعة</small></a><div class="pop-group">٣ · أبحث وأراجع الأدلة</div><a href="../explore.html">البحث حسب دوري أو موقفي في الحياة<small>اختر دورًا (مواطن، معلم، مسؤول…) لتصل لما يخصك</small></a><a href="../references/">البحث في دليل المراجع والأدلة<small>ابحث بكلمة أو موضوع جاهز مثل: النافذة الواحدة</small></a><a href="../observatory/">متابعة ما كشفته المراجعات (المرصد)<small>أمثلة عملية لما أضافه الفحص دون تغيير الأحكام</small></a><div class="pop-group">روابط إضافية من هذه الصفحة</div><a href="../annex/">الملحق التنفيذي</a></div></header>
 <main>
 <section class="hero" aria-labelledby="title">
 <p class="eyebrow">نحو الحياة الطيبة · من الموجود إلى الممكن</p>
-<h1 id="title">الجاهزية الوطنية</h1>
+<h1 id="title">الجاهزية الوطنية</h1><p id="edition">مشروع الوثيقة الجامعة لحكيم السيد <small>· <bdi>c62a5beff600</bdi></small> · فحص مكتبي، والتطبيق الميداني رهن تفويض مستقل.</p>
+<div id="try">
+  <p class="eyebrow">جرّب ببيانات افتراضية · لا تُدخل معلومات شخصية</p>
+  <h2>ماذا تريد أن تفعل؟</h2>
+  <div class="needs">
+    <nav aria-label="اختر ما تحتاجه">
+      <a id="family" href="../annex/index.html#move=أ1&amp;actor=F&amp;ref=0">أجرّب حوارًا مع طفل متردّد</a>
+      <a id="compare" href="institutional.html#reuse">أقارن بين العمل وحدنا والتعاون</a>
+      <a href="#exchange" id="trade">أعرف من يستفيد ومن يخسر في التبادل</a>
+      <a id="ask" href="institutional.html#inquiry">أفهم سبب اختلاف ورشتين دون كشف أسرارهما</a>
+      <a id="review" href="institutional.html#field">أراجع ما يجوز نقله إلى جهة أخرى</a>
+      <a id="cite" href="../index.html#sec-12">أتحقق من دليل في «الحزم السبع»</a>
+    </nav>
+    <div class="sample">
+      <small>جرّب الآن · مقاعد التدريب</small>
+      <h3>هل أعد ثلاثة متعلّمين بمقاعد؟</h3>
+      <p>لدينا عشر ورش. ستّ منها ترغب في التعاون، وأربع منها تستقبل متدرّبين. كم ورشة تجمع بين الأمرين؟</p>
+      <label for="overlap">عدد الورش المشتركة</label>
+      <select id="overlap"><option value="">لا أعرف</option><option value="0">لا واحدة</option><option value="1">١</option><option value="2">٢</option><option value="3">٣</option><option value="4">٤</option></select>
+      <div id="shops" aria-hidden="true"></div>
+      <output for="overlap" id="seats" aria-live="polite"></output>
+      <p>لا تعد بمقعد قبل قبول الورشة والمتعلّم وتأكيد الموعد.</p>
+      <a href="#decision">كيف غيّر سؤال تلميذ قرار المعهد؟</a>
+    </div>
+  </div>
+</div>
 <p class="lead">دولة تتعلّم، ومجتمع تتسع قدرته. كيف تتحول المعرفة والطاقات المتفرقة إلى فرص وقرارات قابلة للفحص، ثم إلى قدرة جديدة تبقى لدى المؤسسات والمجتمع؟</p>
 <p>ابدأ بسؤال يغيّر قراراً. بدّل عرضاً أو اسحب مورداً في المختبر، ثم احفظ ما توصلت إليه في ورقة قرار.</p>
 <div class="actions"><a class="btn primary" href="#decision">عرض القرار في خمس دقائق</a><a class="btn" href="lab.html">جرّب تركيب فرصة</a><a class="btn" href="institutional.html">جرّب القدرات المؤسسية الست</a><a class="btn" href="#start">كيف نبدأ؟</a><a class="btn" href="#engines">المحركات والنماذج</a></div>
 </section>
+<div aria-label="دليل سريع لفهم هذه الصفحة" class="human-entry" role="region">
+<div class="human-entry-head">
+<strong>كيف تستفيد من هذه الصفحة في دقيقة؟</strong>
+<span>بطاقة توجيه سريعة · لا تحتاج معرفة مسبقة ببنية الموقع</span>
+</div>
+<div class="human-q-grid">
+<div class="human-q">
+<b>١ · ما القيمة التي تقدمها لي؟</b>
+<p>تعطيك صورة مبسطة لكيفية تحويل الموارد والخبرات القائمة إلى قرارات أفضل للناس دون بناء أجهزة جديدة.</p>
+</div>
+<div class="human-q">
+<b>٢ · ماذا أستطيع أن أفعل هنا؟</b>
+<p>تقارن بديلًا محليًا ببديل مشترك عبر مثال حي، ثم تختار أداة التجربة المناسبة لحالتك.</p>
+</div>
+<div class="human-q start-here">
+<b>٣ · كيف أبدأ الآن؟</b>
+<p>اقرأ العرض التنفيذي المختصر أدناه (٥ دقائق)، أو انتقل فورًا لمثال التبادل الحي.</p>
+<a class="human-start-cta" href="#decision">ابدأ بالعرض التنفيذي (٥ دقائق)</a>
+</div>
+</div>
+<div class="human-q-bottom">
+<div class="human-q">
+<b>٤ · ماذا سأحصل عليه؟</b>
+<p>تصور واضح لما يُطلب اليوم وما لا يُطلب، وحدود الدليل الحالي قبل أي التزام.</p>
+</div>
+<div class="human-q">
+<b>٥ · إلى أين أنتقل بعد ذلك؟</b>
+<p><a class="hq-link" href="lab.html">جرّب تركيب فرصة عمليًا</a> · <a class="hq-link" href="institutional.html">افتح تمارين المؤسسات الستة</a></p>
+</div>
+</div>
+</div>
 <section class="section" id="decision">
-<h2>عرض القرار في خمس دقائق</h2>
+<h2>عرض القرار في خمس دقائق</h2><div aria-label="خلاصة العرض التنفيذي" class="exec-strip">
+<div class="exec-pill"><b>ما المطلوب اليوم؟</b><p>تسمية شريك مختص وسؤال وموعد لفحص أولي محدود، دون تعميم أو جهاز جديد.</p></div>
+<div class="exec-pill"><b>ما الفائدة المضافة؟</b><p>اكتشاف بدائل من القدرات الموجودة أصلًا بدل عمل كل جهة منفردة.</p></div>
+<div class="exec-pill"><b>ما الضمانة والحد؟</b><p>صلاحيات الجهات محفوظة، والأمثلة هنا محاكاة مكتبية لا إثباتًا ميدانيًا.</p></div>
+<div class="exec-pill"><b>ما الذي يبقى بعدها؟</b><p>دليل عمل مختبر وشروط قبول يتسلمها فريق آخر دون اعتماد على المؤلف.</p></div>
+</div>
 <p class="lead"><strong>نطلب اليوم</strong> تسمية شريك مختص وسؤال وموعد للنقد والفحص الأولي، وتحديد ما يجوز فحصه. يبقى أي تطبيق ميداني رهناً بتفويض منفصل وموارد وشروط قبول وحماية.</p>
 <h3>ما قيمة المشروع؟</h3>
 <p>تنطلق الوثيقة من غاية الحياة الطيبة في ضوء المرجعية القرآنية. تسأل ماذا أصبح الإنسان قادراً على أن يفهم ويختار وينتج ويغيّر، وفيمَ صار شريكاً في القرار. يربط بين ما ينبغي أن يتغير في حياة الناس وما تستطيع المؤسسات والمهن والمجتمع القيام به. يتيح النظر في <a href="../index.html#sec-12">الحزم السبع للأعمال</a> و<a href="../index.html#sec-13">أدوار الجهات وعلاقاتها</a> معاً، بدل النظر إلى مهمة كل جهة وحدها. من هذه العلاقات يمكن اقتراح فعل لم يكن مطروحاً، واختبار فائدته وقيده وصاحب قبوله.</p>
@@ -34,6 +586,16 @@
 <details><summary>ثبت أن لكل جهة موعداً مستقلاً</summary><p>تكفي الخطط المحلية بكلفة إجمالية قدرها 12. ينتفي سبب التصعيد. <a href="#value">راجع حدود المقارنة العلمية</a>.</p></details>
 <h3>ما الذي يبقى عند انتهاء المبادرة؟</h3>
 <p>بدلاً من حمل كل طلب إلى المركز، يحتفظ صاحب العمل بمهارة، وخطوة عمل مجرَّبة، وشرط قبول، ودليل يمكن تكييفه لنشاط آخر. لا يُعاد استعمال الدليل لمجرد تشابه عنوانه: يلزم تكافؤ السياق والقياس والإصدار، وقبول المستلم والصلاحية. إذا سُحب الدليل أو ظهر ضرر يوقف الجزء المعتمد عليه، وتبقى الأعمال المستقلة وحقوق أصحابها.</p>
+<h3>كيف يمكن للحيّ أن يعلّم الجامعة؟</h3>
+<p>يعرف أهل الحيّ متى تُغلق الساحة، ومَن يتعذّر عليه الحضور. يستطيع فنان أن يحوّل رواياتهم، بإذنهم، إلى رسم يكشف أن لكل اثنين موعدًا وأن الثلاثة لا يجتمعون. يختبر الباحث الاستنتاج بجدول المواعيد نفسه. وقد يغيّر المعهد شرط الحضور، أو يكتشف أن المكان غير متاح أصلًا. يحق للفنان أن يحتفظ بعمله، وللأسرة أن ترفض شرح ظروفها.</p>
+<p>أقترح أن نقيس ما أضافه الربط بسؤالين. هل اتسع خيار الإنسان في وقته؟ وهل استطاع آخر أن يغيّر الغاية ويعيد إلى صاحب الخبرة شيئًا يصحح فهمه؟ هذا ما يمكن أن يقدّمه المشروع لشريك في بلد آخر. يختار الشريك ما يلائمه ويملك أن يردّ الفكرة أو ينقضها.</p>
+<div class="actions"><a class="btn" href="institutional.html#field">غيّر عرضًا أمام الحضور</a><a class="btn" href="institutional.html#cell=T7">اختبر دور الفن</a></div>
+<details><summary>لصاحب القرار والمؤسسة · ما الطلب الصغير الذي يبدأ به العمل؟</summary><p>سمّوا جهة تستقبل الناتج، وموعدًا وسقفًا لوقت العامل وموردًا بعد حماية الخدمة الأصلية. اعرضوا الحل المحلي أولًا. إن لم يكفِ، افحصوا الفرق بين تغيير الموعد وشراء مورد جديد. احملوا عجز المورد وحده إلى المموّل، ولا تُحمّلوا الأسرة فرق الكلفة. المطلوب الآن جلسة فحص مكتبي لها صاحب قرار، وحق في التوقف.</p></details>
+<details><summary>للعلماء والباحثين · ما الذي يمكنه نقض حجتنا؟</summary><p>سلّموا لممارس كفؤ الموارد والمهلة ومعيار الجودة نفسها. ليحاول تحقيق الغاية من دون الوصلة. افحصوا وقت الناس والفئة التي غابت عن المتوسط وتكلفة الرجوع. إذا بقي الأداء والحقوق والعبء على حالها، نحتفظ بالطريقة الأبسط. وللتوارث، اعرضوا مسألة جديدة على خلف مستقل بعد انسحاب المرشد. فشل النقل معرفة جديرة بالحفظ.</p></details>
+<details><summary>للمؤلف · أسئلة تمتد من البيت إلى الأجيال</summary><p>أيُّ شأن يُترك لأهله؟ أيُّ صلة مؤقتة تنتهي بانتهاء حاجتها؟ ماذا يضيع بالانتظار وما الذي لا يمكن رده؟ متى تكون صيانة الجمال في تركه بلا قياس؟ ما الذي يستطيع شريك خارجي تعليمه لنا بعد التكييف؟ وما الذي ينبغي أن يبقى من الماء والمكان وحرية الاختيار لمن سيأتون بعدنا؟</p><p>أسئلة تطويرية مستلهمة من محاكاة المجالس. لا تعني اعتمادًا من عالم أو دولة أو إثبات تفوق ميداني.</p></details>
+<h3>ماذا نطلب من ورشتين قبل تعميم تجربة إحداهما؟</h3>
+<p>ابدأ من قارئة تريد دفع عربة كتب بيدها. قد تكفي مراجعة المقبض مع صانعه. إن احتاجت ورشة أخرى إلى الحل، فاسأل هل تغيّر طريقة التركيب أم اختلف الاسم وحده؟ قد تكفي مقارنة مأذونة، وقد يحسم المختص المسألة بكلفة أقل. إذا طلبت مكتبة ثالثة التجربة فاطلب منها حالة تبيّن أين تنتهي صلاحيتها.</p>
+<div class="actions"><a class="btn" href="institutional.html#inquiry">ما الذي يستحق أن نعرفه؟</a><a class="btn" href="institutional.html#transfer">اختبر اعتراض الموقع الثالث</a></div>
 <h3>ماذا يمكن أن نفعل غداً؟</h3>
 <p>نعين القضية وصاحبها وصاحب التفويض والمراجع المستقل والموارد المأذونة، ونصوغ نتيجة ومعيار قبول، ونقارن خياراً محلياً وخياراً مشتركاً وإبقاء الحال. نعود بقرار واضح: إغلاق، استكمال فجوة محددة، أو طلب إذن لفحص محدود. ثم لا يتسع العمل إلا بما ثبت من نتيجة وحقوق وقدرة على النقل. <a href="#start">ورقة البدء ومخرجاتها</a>.</p>
 <p class="note">الجاهزية المعروضة معرفية وتصميمية وتجريبية مكتبية. الأمثلة حسابية أو افتراضية، ولا تثبت جاهزية ميدانية أو أثراً في سوريا أو في دولة بعينها. لا يُدّعى تفوق عام أو اعتماد حكومي.</p>
@@ -45,9 +607,20 @@
 <p>قد تكفي إعادة الجدولة. جرّب وردية تدريب مشتركة ثم اسحب ساعة إشراف، أو افحص إن كانت مشاركة الإعداد تستحق حتى كلفة البحث. تستند التمارين إلى أرقام افتراضية.</p>
 <div class="actions"><a class="btn primary" href="institutional.html#case">جرّب إعداد مذكرة قرار</a><a class="btn" href="institutional.html#reuse">احسب جدوى البحث</a><a class="btn" href="../references/index.html#q=النافذة%20الواحدة">استكشف النافذة الواحدة</a></div>
 </article>
-<h3>أي قرار يتغيّر إذا سقط شرط واحد؟</h3><p>اختر حالة، وتوقّع القرار قبل فتحها. قارن جوابك بما يصل إليه فريق مهني يملك المعلومات نفسها.</p><details><summary>هل نطلب عينة من مورد جديد؟</summary><p>بتحديد وظيفة الوصلة يمكن لورشتين مختلفتين اقتراح عينة. تحتاجان موعد الفحص نفسه. كلفة التعريف والفحص وإعداد العرض ٧ وحدات من سقف ٨. عند إضافة وحدتين للتنسيق يتوقف العرض. يلزم قبول الممول ثم نجاح العينة ثم قبول المشتري؛ اجتياز خطوة لا يحجز الموعد التالي.</p></details>
+<p><a href="institutional.html#field">ابدأ من عروض الجهات</a> · <a href="institutional.html#inquiry">المقارنة ومسودات الأدوات</a> · <a href="institutional.html#transfer">حدود النقل</a> · <a href="../observatory/index.html#development-fruits">ثمار المراجعة</a></p><h3>أي قرار يتغيّر إذا سقط شرط واحد؟</h3><p>اختر حالة، وتوقّع القرار قبل فتحها. قارن جوابك بما يصل إليه فريق مهني يملك المعلومات نفسها.</p><details><summary>هل نطلب عينة من مورد جديد؟</summary><p>بتحديد وظيفة الوصلة يمكن لورشتين مختلفتين اقتراح عينة. تحتاجان موعد الفحص نفسه. كلفة التعريف والفحص وإعداد العرض ٧ وحدات من سقف ٨. عند إضافة وحدتين للتنسيق يتوقف العرض. يلزم قبول الممول ثم نجاح العينة ثم قبول المشتري؛ اجتياز خطوة لا يحجز الموعد التالي.</p></details>
 <details><summary>هل تُفيد دورة التبادل أطرافها الأربعة؟</summary><p>تتبادل معصرة وفرن وورشة وناقل مواد وطاقة وصيانة ونقلًا. كلفتهم الإجمالية ٣٠ مقابل ٣٥ خارج التبادل. عند ٣١ يتعادل الناقل، وعند ٣٢ يخسر رغم الوفر الإجمالي. اسأله عن قبوله وافحص بديله قبل اعتماد العرض.</p></details>
-<details><summary>متى ننقل خبرة الرفض إلى الخلف؟</summary><p>أصاب الخلف في حالتين من ثلاث بدل حالة واحدة، لكن الفئة الثانية فقدت إصابتها الوحيدة. أبقِ الدليل السابق. افحص إذن مشاركة السبب وإصدار الدليل، وأوقف استعمال القرينة عند سحب الإذن. جرّب القرار في تبويب تأهيل القيادات.</p></details><details><summary>اختبر أثر كلفة النقل على قرار التبادل</summary><p>الكلفة الخارجية للناقل ١٠، وللأطراف الأربعة ٣٥. تبقى كلفة الأطراف الثلاثة الأخرى ٢١. غيّر كلفة الناقل واقرأ القرار وفق شرط استفادة كل طرف.</p><label for="carrier-cost">كلفة الناقل داخل الدورة</label> <select id="carrier-cost"><option value="9">٩</option><option value="10">١٠</option><option value="11">١١</option></select><p><output id="exchange-result" for="carrier-cost" aria-live="polite">المجموع ٣٠. يستفيد الناقل بوحدة، ويمكن عرض الدورة على الأطراف.</output></p></details>
+<details id="handover-limit"><summary>متى ننقل خبرة الرفض إلى الخلف؟</summary><p>أصاب الخلف في حالتين من ثلاث بدل حالة واحدة، لكن الفئة الثانية فقدت إصابتها الوحيدة. أبقِ الدليل السابق. افحص إذن مشاركة السبب وإصدار الدليل، وأوقف استعمال القرينة عند سحب الإذن. جرّب القرار في تبويب تأهيل القيادات.</p><p>هذه ثلاث حالات مصطنعة نعيد الحكم على كل منها مرتين. لا نستنتج دلالة إحصائية من معاملتها كعينتين مستقلتين. لا نطبّق التعديل العام إذا أضرّ بفئة. يمكن اقتراح توجيه مختلف فقط إن أمكن تمييز الفئة بحقّ وبدليل ثم اختباره معها ومراجعة ضرره.</p>
+<p>في <a href="#handover-engine">مثال مستقل لتسليم الدليل</a> أربع حالات اختبار. افصل الوصلة أو اسحب القبول وافحص الحكم على كل فئة. لا تخلط عدده بحالات التدريب الثلاث.</p></details><details id="exchange"><summary>اختبر أثر كلفة النقل على قرار التبادل</summary><p>الكلفة الخارجية للناقل ١٠، وللأطراف الأربعة ٣٥. تبقى كلفة الأطراف الثلاثة الأخرى ٢١. غيّر كلفة الناقل واقرأ القرار وفق شرط استفادة كل طرف.</p><label for="carrier-cost">كلفة الناقل داخل الدورة</label> <select id="carrier-cost"><option value="9">٩</option><option value="10">١٠</option><option value="11">١١</option><option value="14">١٤</option></select><div id="balance">
+  <div>الناقل · بديله ١٠<meter id="carrier-bar" aria-label="كلفة الناقل مقابل بديله ١٠" min="0" max="14" high="10" optimum="9" value="9"></meter><b id="carrier-net"></b></div>
+  <div>الثلاثة معًا · بديلهم ٢٥<meter aria-label="كلفة الثلاثة مقابل بديلهم ٢٥" min="0" max="25" value="21"></meter><b>وفر ٤</b></div>
+</div>
+<p>قبل أي تعويض، نقارن كل طرف ببديله. عند خسارة الناقل يتوقف العرض الحالي، ويمكن بحث تعويض بإذن مستقل. يلزم قبول كل طرف، ولا يثبت هذا الفحص انتماء التوزيع إلى النواة.</p><a href="#trade">العودة إلى اختيار التبادل</a>
+<p><output id="exchange-result" for="carrier-cost" aria-live="polite">المجموع ٣٠. يستفيد الناقل بوحدة، ويمكن عرض الدورة على الأطراف.</output></p><p>الوحدة هنا كلفة مفترضة لدورة واحدة. عند كلفة ١١ للناقل، يوفر الثلاثة معًا ٤ من كلفتهم الخارجية ٢٥، ويخسر الناقل وحدة. يبقى وفر الدورة ٣. هل يمكن توزيع الوفر بموافقتهم؟</p>
+<label><input id="exchange-permit" type="checkbox"> نفترض جواز التعويض وموافقة الأربعة على بحث توزيعه</label>
+<p><label for="exchange-payment">ما ينقله الثلاثة معًا إلى الناقل</label>
+<input type="number" id="exchange-payment" min="0" max="25" step="0.1" value="2" disabled> وحدة</p>
+<p><output id="exchange-share" for="carrier-cost exchange-payment exchange-permit" aria-live="polite"></output></p>
+<p>التعويض تحويل بين الأطراف دون كلفة معاملة في هذا المثال. عند ١١ يلزم أن يتجاوز وحدة ويقل عن ٤ كي يتحسّن وضع الناقل والثلاثة مجتمعين. افحص نصيب كل طرف وبدائله وقبوله على حدة. لا نعرف قيم كل تحالف أصغر لنحكم باستقرار الاتفاق. إذا احتاج التحويل نفقة أو سندًا غير متاح فأعد المقارنة.</p></details>
 <details><summary>هل نغيّر الموعد أم نطلب إثباتًا جديدًا؟</summary><p>كلفة تجربة موعد بديل وحدتان، وفحص إثبات مهني طوعي ثلاث. عند غياب المراجع أو سحب الإذن يبقى تعديل الموعد ممكنًا. لا تُستنتج من الغياب حاجة إلى الائتمان أو موافقة على مشاركة البيانات.</p></details><a class="btn" href="institutional.html">جرّب القدرات المؤسسية الست</a>
 <details><summary>ماذا نفعل بعرض خبرة لم يطلبه أحد؟</summary>
 <p>يعرض محرّر وقتاً مبكراً لتنسيق مادة عامة، بينما ينتظر العمل فحصاً مهنياً. اسأل المختص عمّا يشغل موعده. إن كانت مطابقة أمثلة يستطيع فريق الإعداد المؤهل إنجازها، وكان التنسيق يشغل ذلك الفريق، فقد ظهر بديل. يتولى المحرّر التنسيق، ويطابق الفريق الأمثلة، ويتفرغ المختص للفحص ويبقى الحكم له. تحقق من وقت كل تسليم وقبول المستلم والكلفة على الطرف الذي انتقل إليه العبء. إذا كان للمختص وقت كافٍ أو فات موعد وصول المادة، يسقط مبرر النقل.</p>
@@ -88,8 +661,10 @@
 <div class="grid"><article class="card"><h3>ما ثبت في النماذج</h3><p>في المقارنات الحسابية الـ102 ضمن البدائل نفسها، تعادل التخطيط الكفؤ مع الأداة في الكلفة ووقت الإنجاز ضمن نطاق المقارنة. القيمة الممكنة في اكتشاف البدائل التي لم تُعرض أصلاً وفي اختبار القبول والنقل والقيود، لا في ادعاء تحسين المجدول دائماً.</p></article><article class="card"><h3>ما لم يثبت بعد</h3><p>في محاكاة مكتبية لست حالات بتسعة وكلاء من عائلة نماذج واحدة، ظهرت أفضلية للوثيقة في حالة وللمخطط في أخرى، ولم تظهر أفضلية في أربع. لا تجربة مستقلة بشرية هنا على الفهم أو التفوق، ولا بيانات أثر حكومي أو اقتصادي ميداني. البروفة تسمح بتفنيد فرضية وتكشف شروطاً قد تطلب تحققاً محلياً. ولا تثبت أن كل مبادرة مجدية أو أن الذكاء الاصطناعي أفضل من الممارس.</p></article></div>
 <h3>كيف يمكن للباحث كشف خطأ في القرار؟</h3>
 <p>مثال إداري افتراضي. وصل رمز «٠١٢» إلى مستلم بصيغة «١٢»، فاقترح المعهد إعادة تدريب المُعِدّ. قبل فتح النسختين سجّل ما تتوقعه عند خطأ الإدخال وعند خطأ الاستيراد. إذا بقي الصفر في المصدر وفُقد عند المستلم، يراجع مسؤول الاستيراد إعداداته. إذا لم تميّز العينة بين السببين، يظل الحكم معلقاً. يعيد المستلم الاختبار عند تغيير الإصدار، ويحتفظ المراجع بمحاولة فاشلة وسببها ويبلّغ المتأثر بالنتيجة.</p>
-<p>يمكن الاستعانة بالذكاء الاصطناعي لتوليد التفسير المنافس. احفظ النص الأصلي وإصدار الفرضية وتاريخ وصول الشاهد، واطلب من مختص مستقل فحص المقياس. تتبّع أين استُعمل الدليل، واسحب الاستناد إليه عند تغيّر شرطه. إذا تعذّر الحسم محلياً، ارفع السؤال المحدد مع بديله وكلفته. <a href="../case-route-12-13.html">طبّق المسار على قضية</a>.</p>
-<p>للمقارنة المهنية المستقلة، ثبّت زمن العمل والبيانات والموارد وحق الاعتراض، وقارن بالممارسة الجيدة القائمة. افحص القرار الذي تغيّر وسبب التغيير، ووقت الوصول، والكلفة والإزاحة والقبول لدى الفئات، وما يمكن لمؤسسة ثانية تكراره. إن كفى القائم نعتمده.</p>
+<p>يمكن الاستعانة بالذكاء الاصطناعي لتوليد التفسير المنافس. استخدم وصفًا مصطنعًا فقط. لا ترفع بيانات شخصية أو سرية أو قرائن تكشف أصحابها، واحفظ الأصل عند صاحبه المأذون. احفظ النص الأصلي وإصدار الفرضية وتاريخ وصول الشاهد، واطلب من مختص مستقل فحص المقياس. تتبّع أين استُعمل الدليل، واسحب الاستناد إليه عند تغيّر شرطه. إذا تعذّر الحسم محلياً، ارفع السؤال المحدد مع بديله وكلفته. <a href="../case-route-12-13.html">طبّق المسار على قضية</a>.</p>
+<p>للمقارنة المهنية المستقلة، ثبّت زمن العمل والبيانات والموارد وحق الاعتراض، وقارن بالممارسة الجيدة القائمة. افحص القرار الذي تغيّر وسبب التغيير، ووقت الوصول، والكلفة والإزاحة والقبول لدى الفئات، وما يمكن لمؤسسة ثانية تكراره. إن كفى القائم نعتمده.</p><details id="objection-limit"><summary>كيف نعرف أن الاعتراض غيّر العمل؟</summary>
+<p>قد يُستكمل السجل ويظل الرسم القديم شرطًا للشراء. اطلب من المستلم أن يبيّن ما تغير قبل إغلاق الموعد، أو لماذا أبقى القاعدة. يحمي صاحب الولاية حق الاعتراض إذا خشي العامل أن يُحاسب على كشف الخطأ. إن غاب صاحب الرد أو تعذر تمييز السببين أبقِ الحكم معلّقًا. لا تُحسب كثرة النماذج تعلّمًا.</p>
+<p>جرّب <a href="institutional.html#legacy">اعتراض الخلف</a> و<a href="institutional.html#transfer">اختبار النقل</a>. راجع الشاهد العلمي في التدريب لمعرفة حدود القياس، ثم افحص الحالة المحلية مستقلة.</p></details>
 <p><a href="../index.html#sec-18">أسس الاختبار في الوثيقة</a> · <a href="../observatory/">المرصد</a> · <a href="../innovation/example.html">مقارنة قرار على دليل</a></p>
 </section>
 <section class="section" id="engines">
@@ -99,8 +674,8 @@
 <div class="grid">
 <div class="card"><h3>توليد الفرص</h3><p><a href="engines/discover.py">discover.py</a> · <a href="engines/network.json">network.json</a><br>فحص توافق ساعات البحث والمراجعة والتسلّم مع متطلبات كل سؤال.</p></div>
 <div class="card"><h3>التخطيط المشروط</h3><p><a href="engines/plan.py">plan.py</a> · <a href="engines/case.json">case.json</a><br>توليد بدائل في حدود الكلفة والمواعيد واعتماديات الأعمال.</p></div>
-<div class="card"><h3>المحفظة والزمن</h3><p><a href="engines/portfolio.py">portfolio.py</a> · <a href="engines/portfolio.json">portfolio.json</a><br>فحص تزاحم الموارد المشتركة، وتكاليف البدائل وما يتعذر إنجازه معاً.</p></div>
-<div class="card"><h3>تسليم الدليل والرجوع</h3><p><a href="engines/handover.py">handover.py</a> · <a href="engines/receipt.json">receipt.json</a><br>مقارنة قرار بعد قبول دليل بقرار من دونه، مع رفض الضرر لفئة.</p></div>
+<div class="card"><h3>المحفظة والزمن</h3><p><a href="engines/portfolio.py">portfolio.py</a> · <a href="engines/portfolio.json">portfolio.json</a><br>فحص تزاحم الموارد المشتركة، وتكاليف البدائل وما يتعذر إنجازه معاً.</p><p id="portfolio-units">في ملف المثال ست فترات وسقف عشر وحدات كلفة. المدة عدد فترات متصلة، والحجز يحمي المورد في فترته. لا يبدأ عمل قبل اكتمال ما يعتمد عليه. احسب العمل المشترك مرة واحدة إذا عيّن الخياران العمل نفسه. لا تُجمع هذه الوحدات مع كلفة دورة التبادل.</p></div>
+<div class="card" id="handover-engine"><h3>تسليم الدليل والرجوع</h3><p><a href="engines/handover.py">handover.py</a> · <a href="engines/receipt.json">receipt.json</a><br>مقارنة قرار بعد قبول دليل بقرار من دونه، مع رفض الضرر لفئة.</p></div>
 <div class="card"><h3>تجديد القدرات</h3><p><a href="engines/renewal.py">renewal.py</a> · <a href="engines/renewal-example.json">renewal-example.json</a><br>تكوين الفرص من عقود القدرات، وفحص المتلقي والموعد والصلاحية والمخرجات الباقية.</p></div>
 <div class="card"><h3>القرارات الزمنية</h3><p><a href="engines/windows.py">windows.py</a><br>تغيير نافذة المورد والتحقق مما يمكن إنجازه قبل فوات الوقت.</p></div>
 </div>
@@ -134,10 +709,58 @@ python windows.py</pre>
 </section>
 </main><footer>مشروع الوثيقة الجامعة · الجاهزية الوطنية · تدريب وفحص مكتبي مشروطان بحدود الاستخدام.</footer>
 <script>
-document.getElementById('carrier-cost').addEventListener('change', function () {
-  const cost = Number(this.value);
-  const total = (21 + cost).toLocaleString('ar');
-  const decision = cost === 9 ? 'يستفيد الناقل بوحدة، ويمكن عرض الدورة على الأطراف.' : cost === 10 ? 'يتعادل الناقل. يتوقف العرض وفق شرط استفادة كل طرف.' : 'يخسر الناقل وحدة رغم الوفر الإجمالي. احتفظ ببديله الخارجي.';
-  document.getElementById('exchange-result').textContent = 'المجموع ' + total + '. ' + decision;
-});
+const cost=document.getElementById('carrier-cost'),permit=document.getElementById('exchange-permit'),payment=document.getElementById('exchange-payment');
+function exchange(){
+  const price=Number(cost.value),gap=price-10,save=4-gap;
+  const net=document.getElementById('carrier-net');
+  document.getElementById('carrier-bar').value=price;
+  net.parentElement.dataset.state=gap>0?'loss':gap===0?'tie':'gain';
+  net.textContent=gap===0?'تعادل':(gap>0?'خسارة ':'وفر ')+Math.abs(gap).toLocaleString('ar-EG');
+  const decision=gap<0?'يستفيد الناقل بوحدة، ويمكن عرض الدورة على الأطراف.':gap===0?'يتعادل الناقل. يتوقف العرض وفق شرط استفادة كل طرف.':
+      save===0?'لا وفر إجمالي. يتعذر تحسين وضع الجميع معًا.':'يخسر الناقل وحدة رغم الوفر الإجمالي. يتوقف العرض الحالي. احتفظ ببديله الخارجي.';
+  document.getElementById('exchange-result').textContent='المجموع '+(21+price).toLocaleString('ar-EG')+'. '+decision;
+  payment.disabled=!permit.checked;
+  const output=document.getElementById('exchange-share');
+  if(!permit.checked){output.textContent='يبقى البديل الخارجي متاحًا. لا تعويض بلا إذن.';return}
+  if(!payment.value||!payment.validity.valid){output.textContent='أدخل كلفة من صفر إلى ٢٥ لأقرب عُشر وحدة.';return}
+  const transfer=Math.round(10*Number(payment.value)),carrier=transfer-10*gap,others=40-transfer;
+  output.textContent='صافي الوفر للناقل '+(carrier/10).toLocaleString('ar-EG')+'، وللثلاثة معًا '+(others/10).toLocaleString('ar-EG')+'، وللدورة '+save.toLocaleString('ar-EG')+'. '+
+    (!save?'لا توزيع يحقق تحسنًا صارمًا للجميع.':Math.min(carrier,others)>0?'يمكن فحص توزيع الفائض داخل الثلاثة. لم يثبت نفع كل فرد أو قبوله.':'لا يتحقق شرط التحسن للطرفين. افحص بديل كل مشارك.');
+}
+cost.addEventListener('change',()=>{permit.checked=false;exchange()});
+permit.addEventListener('change',exchange);
+payment.addEventListener('input',exchange);
+window.addEventListener('pageshow',exchange);
+exchange();
+const overlap = document.getElementById('overlap');
+function seats(){
+  const unknown = overlap.value === '';
+  const count = Number(overlap.value);
+  const number = n => n.toLocaleString('ar-EG');
+  const shops = document.getElementById('shops');
+  shops.replaceChildren();
+  for(let i=0;i<6;i++){
+    const shop = document.createElement('span');
+    shop.textContent = unknown ? '؟' : i<count ? '✓' : '–';
+    if(i<count) shop.className='busy';
+    shops.append(shop);
+  }
+  document.getElementById('seats').textContent = unknown ?
+    'عدد الورش الراغبة التي لا تستقبل متدرّبين يتراوح بين ورشتين وستّ. اسأل عن التداخل أولًا.' :
+    'ورش راغبة لا تستقبل حاليًا (–) وعددها '+number(6-count)+' من ستّ. '+(count===4 ?
+    'حتى لو وفّرت كل واحدة مقعدًا واحدًا فلن تكفي للثلاثة.' : 'اسأل عن المقاعد المتاحة فعلًا. عدد الورش لا يحدّد عدد المقاعد.');
+}
+overlap.addEventListener('change',seats);
+window.addEventListener('pageshow',seats);
+seats();
+function showExchange(){
+  if(location.hash!=='#exchange')return;
+  const panel=document.getElementById('exchange');
+  panel.open=true;
+  panel.querySelector('summary').focus({preventScroll:true});
+  panel.scrollIntoView();
+}
+window.addEventListener('hashchange',showExchange);
+document.getElementById('trade').addEventListener('click',showExchange);
+showExchange();
 </script></body></html>
