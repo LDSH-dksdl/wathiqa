@@ -302,8 +302,8 @@ html[data-gdnav] .sx-bar,html[data-gdnav] .sx-band{display:none!important}
 
 /* A single caption layer leaves the illustrations visible above it. */
 @media screen and (min-width:1121px){
- #app .vw-bar .vw-tabs{min-width:356px;justify-content:space-between}
- #app .vw-bar .gn-panel{width:100%;left:auto}
+ #app .vw-bar .vw-tabs{min-width:max-content;justify-content:flex-start;gap:4px}
+ #app .vw-bar .gn-panel{width:max(356px,100%);max-width:calc(100vw - 24px);left:auto}
  #app .vw-bar .gn-panel .gn-card{height:104px}
 }
 #app .vw-bar .gn-panel .gn-card{border:1px solid #78afaa75;background:#073940;--c:#f2c56b}

@@ -967,10 +967,11 @@ let voices=[],voiceMode=false,lastSpoken='',externalVoice=null;
 function refreshVoices(){
   const select=ui('speaker'),old=select.value;
   const quality=v=>/premium|enhanced|neural|natural|محسن|طبيعي/i.test(v.name)?1:0;
+  const dialect=v=>/^ar[-_]SY$/i.test(v.lang)?2:0;
   voices=Array.from(window.speechSynthesis?.getVoices()||[]).filter(v=>/^ar(?:[-_]|$)/i.test(v.lang))
-    .sort((a,b)=>Number(b.localService)-Number(a.localService)||quality(b)-quality(a));
-  select.replaceChildren(...voices.map(v=>new Option(v.name+' · '+(v.localService?'محلي':'خارجي'),v.voiceURI)));
-  if(!voices.length)select.add(new Option('لا صوت عربي متاح',''));
+    .sort((a,b)=>dialect(b)-dialect(a)||quality(b)-quality(a)||Number(b.localService)-Number(a.localService));
+  select.replaceChildren(...voices.map(v=>new Option(v.name+' · '+(/^ar[-_]SY$/i.test(v.lang)?'سوري · ':'')+(v.localService?'محلي':'خارجي'),v.voiceURI)));
+  if(!voices.length)select.add(new Option('لا صوت عربي متاح على هذا الجهاز',''));
   if(old&&voices.some(v=>v.voiceURI===old))select.value=old;
 }
 function setMode(on){
@@ -982,9 +983,29 @@ function setMode(on){
 function announce(text){
   if(voiceMode&&!mic&&!document.hidden)speak(text);
 }
+function spokenText(text){
+  return String(text||'').normalize('NFKC')
+    .replace(/\[ref:[^\]]*\]/gi,'')
+    .replace(/[\u064B-\u065F\u0670]/g,'')
+    .replace(/[\[\]{}*_#<>]/g,'')
+    .replace(/[·←]/g,'، ')
+    .replace(/\s+/g,' ').trim();
+}
+const spokenSteps={
+  '#short':'أهلين فيك، خلّينا نبلّش بالفكرة الأساسية. خطوتك الجاية إنك تحدد السؤال اللي بدك تجاوب عنه، وتربطه بقرار واحد بحياتك.',
+  '#sec-12':'خطوتك الجاية إنك تتعرّف على الحزم السبع، وبعدها تختار الحزمة الأقرب لسؤالك.',
+  '#sec-13':'الحزمة بتحدد مجال العمل. هلق سمّي جهة واحدة، وحدد شو بتقدر تعمل وحدود قدرتها.',
+  'explore.html':'خلّينا نختبر الصلة بين الجهة والحركة المناسبة، واقرأ شو بتحتاج الحركة.',
+  'annex/':'هلق خلّينا نتحقق من شروط الحركة قبل التنفيذ، ونحدد أول إجراء ودليل نجاحه.',
+  'observatory/':'خلّينا نتابع كيف بيراجع المشروع نفسه كلما ظهر دليل جديد، وشو الدليل اللي ممكن يغيّر القرار.',
+  '#decision':'خلّينا نحوّل اختيارك إلى قرار قابل للمراجعة، ونحدد مين بيبدأ ومتى منراجع الأثر.',
+  'references/':'خلّينا نستكشف كائنات الوثيقة ونتتبع صلتها بالموضع داخل المتن.',
+  '#wq-kb-fab':'افتح مكتبة المصادر، واختار إحالة حتى تقارن المصدر باستنتاجك.',
+  'national-readiness/lab.html':'خلّينا نجرّب القرار على مثال افتراضي، ونسمي عائقًا ممكن يغيّر أولوية التدخل.'
+};
 function guideText(){
   const guide=nextGuide();
-  return 'خطوتك القادمة، '+label(guide.next)+'. '+guide.answer;
+  return spokenSteps[guide.next]||('خطوتك الجاية هي '+label(guide.next)+'. '+spokenText(guide.answer));
 }
 function announceGuide(){
   const text=guideText();
@@ -993,7 +1014,7 @@ function announceGuide(){
 function speak(text,control){
   if(speech&&control&&playing===control){stopVoice();return}
   stopVoice();
-  const fallback=()=>{setMode(false);notice('تعذّر النطق بالعربية على هذا الجهاز. يمكنك متابعة القراءة نصيًا.')};
+  const fallback=()=>{setMode(false);notice('لا يتوفر صوت عربي محلي أو سوري في هذا المتصفح. يمكنك تثبيت صوت عربي للنظام أو السماح بصوت خارجي بعد موافقة صريحة، وتبقى القراءة النصية متاحة.')};
   try{
     if(!voices.length)refreshVoices();
     const voice=voices[ui('speaker').selectedIndex];
@@ -1004,7 +1025,7 @@ function speak(text,control){
       }
       if(voiceMode)externalVoice=voice.voiceURI;
     }
-    const line=speech=new SpeechSynthesisUtterance(text.replace(/[·←]/g,'، '));
+    const line=speech=new SpeechSynthesisUtterance(spokenText(text));
     line.voice=voice;line.lang=voice.lang;line.rate=Number(ui('rate').value);
     ui('stop').hidden=false;
     lastSpoken=text;playing=control;
@@ -1026,7 +1047,7 @@ ui('settings').onclick=()=>{
   if(!section.hidden){refreshVoices();section.scrollIntoView({block:'nearest'})}
 };
 ui('speaker').onchange=()=>{stopVoice();externalVoice=null};
-ui('sample').onclick=()=>speak('أهلًا بك. سأرافقك في القراءة، خطوةً خطوة.');
+ui('sample').onclick=()=>speak('أهلين فيك، خلّينا نبلّش بالفكرة الأساسية. رح رافقك بالقراءة، خطوة خطوة.');
 ui('replay').onclick=()=>speak(lastSpoken||guideText());
 window.speechSynthesis?.addEventListener?.('voiceschanged',refreshVoices);
 refreshVoices();
