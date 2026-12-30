@@ -3,9 +3,484 @@
 .compare-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:12px}.compare-grid article{padding:10px;border:1px solid var(--line);border-radius:8px;overflow-wrap:anywhere}.compare-grid dt{font-weight:bold}.compare-grid dd{margin:0 0 8px}.compare-grid a{display:inline-block;padding:6px 0}.group-edges li{overflow-wrap:anywhere;margin:4px 0}.group-edges{padding-inline-start:24px}.actions{display:flex;flex-wrap:wrap;gap:8px}.actions button{flex:1 1 140px}#share-link{direction:ltr}#details,#comparison,#mutual{scroll-margin-block-start:12px}#group-select,#compare-kind{font-size:16px}.group-members{margin:8px 0}.group-members button{flex:1 1 110px}.relation-note{border-inline-start:3px solid var(--teal);padding-inline-start:10px}.result:focus-visible{outline-offset:1px}.compare-grid h3{margin-top:0} @media(max-width:720px){.layout{display:flex;flex-direction:column}.layout>section{width:100%}#details{order:1}}
 .need-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:8px}.need-grid button{text-align:right;padding:10px;overflow-wrap:anywhere;min-height:44px}.need-grid button[aria-pressed=true]{border:2px solid var(--teal);background:#e8f3f5}.privacy-choice{display:flex;align-items:flex-start;gap:8px;font-weight:normal;margin-block:12px}.privacy-choice input{width:24px;min-height:24px;flex-shrink:0;margin:3px 0}.privacy-choice span{overflow-wrap:anywhere}
 .role-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:8px;align-items:start}.role-grid details{border:1px solid var(--line);border-radius:8px;padding:8px;overflow-wrap:anywhere}.role-grid summary{cursor:pointer;font-weight:650;min-height:44px;padding:8px 0}.role-grid ul{margin:0;padding-inline-start:20px}.role-grid a{display:inline-flex;align-items:center;min-height:44px}
+</style><style>/* الوثيقة الجامعة — نظام التنسيق البشري الموحّد للمكونات الجديدة (شريط واحد + بطاقة الأسئلة الخمسة) */
+:root {
+  --wq-bg: #f4f0e6;
+  --wq-bg-tint: #ece6d8;
+  --wq-surface: #ffffff;
+  --wq-surface-soft: #fcfaf4;
+  --wq-surface-warm: #fcf7e8;
+  --wq-surface-mint: #edf4f1;
+  --wq-ink: #172e31;
+  --wq-ink-strong: #0c2326;
+  --wq-muted: #465d5a;
+  --wq-teal-deep: #07383d;
+  --wq-teal: #0b4f5c;
+  --wq-teal-soft: #e1efec;
+  --wq-gold: #efd191;
+  --wq-gold-deep: #8c6219;
+  --wq-border: #d5ddd4;
+  --wq-border-strong: #b6c5bd;
+  --wq-ok: #0b5d44;
+  --wq-ok-bg: #e5f3ee;
+  --wq-ok-bd: #89cbb5;
+  --wq-warn: #8c4d11;
+  --wq-warn-bg: #fef4df;
+  --wq-warn-bd: #ebc47f;
+  --wq-stop: #8c231c;
+  --wq-stop-bg: #fdece9;
+  --wq-stop-bd: #e3a29c;
+  --wq-shadow-sm: 0 1px 2px rgba(7, 56, 61, 0.05), 0 4px 12px -4px rgba(7, 56, 61, 0.07);
+  --wq-shadow-md: 0 8px 28px -10px rgba(7, 56, 61, 0.14);
+  --wq-font: "IBM Plex Sans Arabic", "Noto Sans Arabic", "Noto Kufi Arabic", "Cairo", "Tajawal", "Geeza Pro", "Segoe UI", Tahoma, Arial, sans-serif;
+  --wq-mono: "IBM Plex Mono", "Cascadia Mono", "DejaVu Sans Mono", ui-monospace, monospace;
+}
+
+/* === SINGLE CALM BREADCRUMB HEADER + NATIVE POPOVER MENU (ZERO JS) === */
+.site-header {
+  background: var(--wq-teal-deep);
+  color: #fffcf4;
+  border-block-end: 2px solid rgba(239, 209, 145, 0.45);
+  padding: 0.5rem max(0.85rem, calc((100% - 1120px) / 2));
+}
+.site-header .nav-bar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.4rem 0.9rem;
+  min-block-size: 46px;
+}
+.site-header .crumbs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.45rem;
+  font-size: 0.92rem;
+  min-inline-size: 0;
+}
+.site-header .crumbs a {
+  color: #f3dba2;
+  text-decoration: none;
+  font-weight: 700;
+  padding: 0.25rem 0.35rem;
+  border-radius: 6px;
+  min-block-size: 38px;
+  display: inline-flex;
+  align-items: center;
+}
+.site-header .crumbs a:hover {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.1);
+}
+.site-header .crumbs .sep {
+  color: rgba(239, 209, 145, 0.65);
+  font-weight: 400;
+}
+.site-header .crumbs .here {
+  color: #fffcf4;
+  font-weight: 700;
+}
+.site-header .nav-more-btn {
+  appearance: none;
+  background: rgba(255, 255, 255, 0.08);
+  color: #fffcf4;
+  border: 1px solid rgba(239, 209, 145, 0.48);
+  border-radius: 9px;
+  padding: 0.35rem 0.85rem;
+  min-block-size: 40px;
+  font: 700 0.88rem var(--wq-font);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+.site-header .nav-more-btn:hover {
+  background: rgba(239, 209, 145, 0.18);
+  border-color: var(--wq-gold);
+}
+.site-header a:focus-visible,
+.site-header button:focus-visible,
+.wq-nav-pop a:focus-visible {
+  outline: 3px solid var(--wq-gold);
+  outline-offset: 2px;
+}
+
+/* Native Popover Drawer */
+.wq-nav-pop {
+  inset: auto;
+  top: 56px;
+  left: max(0.75rem, calc((100% - 1120px) / 2));
+  margin: 0;
+  width: min(92vw, 390px);
+  max-height: calc(100dvh - 70px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--wq-surface);
+  color: var(--wq-ink);
+  border: 1px solid var(--wq-border-strong);
+  border-top: 4px solid var(--wq-gold);
+  border-radius: 16px;
+  padding: 12px 14px 14px;
+  box-shadow: 0 18px 46px -12px rgba(7, 56, 61, 0.32);
+  direction: rtl;
+  font-family: var(--wq-font);
+  text-align: right;
+}
+.wq-nav-pop::backdrop {
+  background: rgba(6, 30, 34, 0.36);
+}
+.wq-nav-pop h2 {
+  margin: 0 0 6px;
+  font-size: 0.98rem;
+  color: var(--wq-teal-deep);
+}
+.wq-nav-pop .pop-group {
+  margin: 7px 0 3px;
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: var(--wq-gold-deep);
+}
+.wq-nav-pop a {
+  display: block;
+  text-decoration: none;
+  color: var(--wq-ink-strong);
+  font-weight: 700;
+  font-size: 0.89rem;
+  line-height: 1.35;
+  padding: 6px 10px;
+  border-radius: 9px;
+  margin-bottom: 2px;
+  min-block-size: 40px;
+}
+.wq-nav-pop a small {
+  display: block;
+  font-weight: 400;
+  font-size: 0.77rem;
+  color: var(--wq-muted);
+  line-height: 1.38;
+}
+.wq-nav-pop a:hover {
+  background: var(--wq-teal-soft);
+  color: var(--wq-teal-deep);
+}
+.wq-nav-pop a[aria-current="page"] {
+  background: var(--wq-surface-warm);
+  border-inline-start: 4px solid var(--wq-gold-deep);
+}
+
+/* === 5-QUESTION HUMAN ENTRY CARD === */
+.human-entry {
+  background: var(--wq-surface);
+  border: 1px solid var(--wq-border-strong);
+  border-top: 4px solid var(--wq-gold);
+  border-radius: 18px;
+  padding: 18px 20px;
+  margin: 14px 0 18px;
+  box-shadow: var(--wq-shadow-sm);
+}
+.human-entry-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px 14px;
+  margin-bottom: 12px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--wq-border);
+}
+.human-entry-head strong {
+  font-size: 1.05rem;
+  color: var(--wq-teal-deep);
+}
+.human-entry-head span {
+  font-size: 0.85rem;
+  color: var(--wq-muted);
+}
+.human-q-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.human-q {
+  background: var(--wq-surface-soft);
+  border: 1px solid var(--wq-border);
+  border-radius: 12px;
+  padding: 11px 13px;
+  min-inline-size: 0;
+}
+.human-q.start-here {
+  background: var(--wq-surface-warm);
+  border-color: var(--wq-warn-bd);
+  border-inline-start: 4px solid var(--wq-gold-deep);
+}
+.human-q b {
+  display: block;
+  font-size: 0.84rem;
+  color: var(--wq-gold-deep);
+  margin-bottom: 3px;
+}
+.human-q p {
+  margin: 0;
+  font-size: 0.92rem;
+  line-height: 1.62;
+  color: var(--wq-ink-strong);
+}
+.human-q a.hq-link {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 38px;
+  color: var(--wq-teal);
+  font-weight: 700;
+  font-size: 0.9rem;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.human-q-bottom {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 10px;
+}
+.human-start-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 8px;
+  padding: 7px 14px;
+  min-block-size: 44px;
+  border-radius: 9px;
+  background: var(--wq-teal-deep);
+  color: #fffcf4 !important;
+  text-decoration: none !important;
+  font-weight: 700;
+  font-size: 0.9rem;
+  border: 1px solid var(--wq-teal-deep);
+  cursor: pointer;
+}
+.human-start-cta:hover {
+  background: var(--wq-teal);
+}
+
+/* Calm Progressive Disclosure Section Wrapper */
+.wq-fold {
+  background: var(--wq-surface);
+  border: 1px solid var(--wq-border);
+  border-radius: 16px;
+  padding: 4px 16px;
+  margin: 14px 0;
+  box-shadow: var(--wq-shadow-sm);
+}
+.wq-fold[open] {
+  padding-bottom: 16px;
+  border-color: var(--wq-teal);
+}
+.wq-fold > summary {
+  cursor: pointer;
+  font-weight: 700;
+  font-size: 1rem;
+  color: var(--wq-teal-deep);
+  min-block-size: 48px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 0;
+  list-style: none;
+}
+.wq-fold > summary::-webkit-details-marker { display: none; }
+.wq-fold > summary::before {
+  content: "+";
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 26px;
+  block-size: 26px;
+  border-radius: 50%;
+  background: var(--wq-teal-soft);
+  color: var(--wq-teal-deep);
+  font-weight: 800;
+  flex: none;
+}
+.wq-fold[open] > summary::before {
+  content: "−";
+  background: var(--wq-teal-deep);
+  color: #fffcf4;
+}
+.wq-fold > summary small {
+  font-weight: 400;
+  font-size: 0.84rem;
+  color: var(--wq-muted);
+  margin-inline-start: auto;
+}
+.wq-fold-body {
+  padding-top: 8px;
+  border-top: 1px solid var(--wq-border);
+}
+.wq-step-cue {
+  display: inline-block;
+  font-size: 0.8rem;
+  font-weight: 800;
+  color: var(--wq-gold-deep);
+  background: var(--wq-surface-warm);
+  border: 1px solid var(--wq-warn-bd);
+  border-radius: 999px;
+  padding: 2px 10px;
+  margin-bottom: 6px;
+}
+.wq-lead-hint {
+  font-size: 0.92rem;
+  color: var(--wq-muted);
+  margin: 0 0 10px;
+  line-height: 1.6;
+}
+@media (max-width: 820px) {
+  .human-q-grid, .human-q-bottom { grid-template-columns: 1fr; }
+}
+@media (max-width: 680px) {
+  .site-header { padding: 0.38rem 0.65rem; }
+  .site-header .nav-bar { flex-wrap: nowrap; gap: 6px; min-block-size: 44px; }
+  .site-header .crumbs { flex: 1; min-width: 0; flex-wrap: nowrap; overflow: hidden; white-space: nowrap; font-size: 0.78rem; gap: 2px; }
+  .site-header .crumbs a { padding: 0.2rem 0.22rem; min-block-size: 44px; white-space: nowrap; flex: none; }
+  .site-header .crumbs .sep { flex: none; }
+  .site-header .crumbs .here { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+  .site-header .nav-more-btn { flex: none; padding: 0.28rem 0.62rem; font-size: 0.78rem; min-block-size: 40px; white-space: nowrap; }
+  .wq-nav-pop { top: 52px; left: 0.65rem; right: 0.65rem; width: auto; max-height: calc(100dvh - 64px); }
+  .wq-nav-pop a { min-block-size: 44px; }
+  .human-entry { padding: 14px; }
+  .wq-fold > summary small { display: none; }
+}
+@media print {
+  .site-header, .wq-nav-pop, .human-entry { display: none !important; }
+}
+
+
+/* scoped integration isolation for v2 header + 5Q entry card */
+header.site-header {
+  display: block !important;
+  position: static !important;
+  width: 100% !important;
+  max-width: none !important;
+  margin: 0 !important;
+  background: #07383d !important;
+  color: #fffcf4 !important;
+  border: 0 !important;
+  border-bottom: 2px solid rgba(239, 209, 145, 0.45) !important;
+  border-radius: 0 !important;
+  padding: 0.45rem max(0.85rem, calc((100% - 1120px) / 2)) !important;
+  box-sizing: border-box !important;
+  overflow: hidden !important;
+  box-shadow: none !important;
+}
+header.site-header .nav-bar {
+  display: flex !important;
+  flex-wrap: nowrap !important;
+  justify-content: space-between !important;
+  align-items: center !important;
+  gap: 8px 14px !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+  min-height: 44px !important;
+  box-sizing: border-box !important;
+}
+header.site-header .crumbs {
+  display: flex !important;
+  flex: 1 1 0 !important;
+  min-width: 0 !important;
+  align-items: center !important;
+  flex-wrap: nowrap !important;
+  overflow: hidden !important;
+  white-space: nowrap !important;
+  gap: 4px 6px !important;
+  font-size: 0.9rem !important;
+}
+header.site-header .crumbs a {
+  color: #f3dba2 !important;
+  text-decoration: none !important;
+  font-weight: 700 !important;
+  white-space: nowrap !important;
+  flex: none !important;
+  min-height: 36px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+}
+header.site-header .crumbs .sep { flex: none !important; color: rgba(239,209,145,.65) !important; }
+header.site-header .crumbs .here {
+  color: #fffcf4 !important;
+  font-weight: 700 !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+  min-width: 0 !important;
+}
+header.site-header .nav-more-btn {
+  flex: none !important;
+  appearance: none !important;
+  background: rgba(255, 255, 255, 0.08) !important;
+  color: #fffcf4 !important;
+  border: 1px solid rgba(239, 209, 145, 0.48) !important;
+  border-radius: 9px !important;
+  padding: 0.35rem 0.85rem !important;
+  min-height: 40px !important;
+  margin: 0 !important;
+  font-size: 0.86rem !important;
+  font-weight: 700 !important;
+  white-space: nowrap !important;
+  cursor: pointer !important;
+}
+header.site-header .nav-more-btn:hover { background: rgba(239,209,145,0.18) !important; border-color: #efd191 !important; }
+.human-entry {
+  max-width: 1120px;
+  margin: 14px auto 18px;
+  width: calc(100% - 28px);
+  background: #ffffff !important;
+  color: #172e31 !important;
+  box-sizing: border-box !important;
+}
+.human-entry .human-start-cta { color: #fffcf4 !important; text-decoration: none !important; }
+.wq-nav-pop a { text-decoration: none !important; }
+@media (max-width: 680px) {
+  header.site-header { padding: 0.35rem 0.65rem !important; }
+  header.site-header .crumbs { font-size: 0.78rem !important; gap: 2px 3px !important; }
+  header.site-header .crumbs a { min-height: 42px !important; padding: 0 2px !important; }
+  header.site-header .nav-more-btn { padding: 0.28rem 0.62rem !important; font-size: 0.78rem !important; min-height: 40px !important; }
+  .human-entry { width: calc(100% - 20px); margin: 12px auto 14px; }
+}
 </style></head><body>
-<a class="skip" href="#main">تجاوز التنقل</a><nav aria-label="أجزاء المشروع"><a href="index.html">الوثيقة الجامعة</a><a href="annex/">الملحق التنفيذي</a><a href="development/">سجل البناء</a><a href="map.html">الخريطة التفاعلية</a><a href="guide.html">دليل القراءة</a><a href="references/">مستكشف الوثيقة</a><a href="books/">مكتبة الكتب</a><a href="national-readiness/">الجاهزية الوطنية</a></nav>
-<main id="main"><header><p class="muted">مسار تطوير مستقل · نسخة للمراجعة</p><h1>مستكشف الحركات والعلاقات</h1><p class="lead">ابدأ بقدرة أو حزمة أو طرف أو مسار، ثم انتقل من الحركة إلى العمل والأداة والمرجع. تُعرض العلاقات المسجلة في بيانات الملحق، ولا تعني تكليفًا أو ترتيبًا زمنيًا أو نجاحًا ميدانيًا.</p><div id="stats" class="stats" aria-label="بيانات الملحق"></div></header>
+<a class="skip" href="#main">تجاوز التنقل</a><header class="site-header"><div aria-label="الموضع في المشروع" class="nav-bar" role="navigation"><div class="crumbs"><a href="index.html">الوثيقة الجامعة</a><span aria-hidden="true" class="sep">‹</span><a href="national-readiness/">الجاهزية الوطنية</a><span aria-hidden="true" class="sep">‹</span><span class="here">البحث حسب دوري أو موقفي</span></div><button class="nav-more-btn" popovertarget="wq-more" type="button">أماكن أخرى ▾</button></div><div aria-label="اختر ما تريد فعله" class="wq-nav-pop" id="wq-more" popover="auto"><h2>ماذا تريد أن تفعل؟</h2><div class="pop-group">١ · أفهم الفكرة بسرعة</div><a href="national-readiness/">الجاهزية الوطنية (المدخل الرئيسي)<small>صورة شاملة في دقائق + عرض القرار التنفيذي</small></a><a href="reading-12-13.html">رحلة قراءة مبسطة للقسمين 12 و13<small>14 محطة قصيرة تشرح ماذا نغيّر ومن يحرّك التغيير</small></a><a href="index.html">الوثيقة الرسمية الكاملة<small>العودة إلى المتن الرسمي كما هو</small></a><div class="pop-group">٢ · أجرّب قرارًا بيدي</div><a href="national-readiness/lab.html">تجربة تركيب فرصة واختبار القيود<small>مختبر عملي: اسحب عرضًا أو عدّل موعدًا وشاهد الأثر</small></a><a href="national-readiness/institutional.html">تمارين قرارات المؤسسات الستة<small>شراء أم موجود؟ تدريب أم إصلاح إجراء؟ كيف نحفظ الدرس؟</small></a><a href="case-route-12-13.html">دراسة حالة واحدة من البداية للقرار<small>امشِ خطوة بخطوة من حاجة الناس إلى ورقة مراجعة</small></a><div class="pop-group">٣ · أبحث وأراجع الأدلة</div><a aria-current="page" href="explore.html">البحث حسب دوري أو موقفي في الحياة<small>اختر دورًا (مواطن، معلم، مسؤول…) لتصل لما يخصك</small></a><a href="references/">البحث في دليل المراجع والأدلة<small>ابحث بكلمة أو موضوع جاهز مثل: النافذة الواحدة</small></a><a href="observatory/">متابعة ما كشفته المراجعات (المرصد)<small>أمثلة عملية لما أضافه الفحص دون تغيير الأحكام</small></a><div class="pop-group">روابط إضافية من هذه الصفحة</div><a href="annex/">الملحق التنفيذي</a><a href="development/">سجل البناء</a><a href="map.html">الخريطة التفاعلية</a><a href="guide.html">دليل القراءة</a><a href="books/">مكتبة الكتب</a></div></header>
+<main id="main"><header><p class="muted">مسار تطوير مستقل · نسخة للمراجعة</p><h1>مستكشف الحركات والعلاقات</h1><p><a href="national-readiness/institutional.html#inquiry">قارن كلفة السؤال بكلفة الامتناع</a> · <a href="national-readiness/institutional.html#transfer">اختبر انتقال المعرفة</a></p><p class="lead">ابدأ بقدرة أو حزمة أو طرف أو مسار، ثم انتقل من الحركة إلى العمل والأداة والمرجع. تُعرض العلاقات المسجلة في بيانات الملحق، ولا تعني تكليفًا أو ترتيبًا زمنيًا أو نجاحًا ميدانيًا.</p><div id="stats" class="stats" aria-label="بيانات الملحق"></div></header>
+<div aria-label="دليل سريع لفهم هذه الصفحة" class="human-entry" role="region">
+<div class="human-entry-head">
+<strong>كيف تستفيد من هذه الصفحة في دقيقة؟</strong>
+<span>بطاقة توجيه سريعة · لا تحتاج معرفة مسبقة ببنية الموقع</span>
+</div>
+<div class="human-q-grid">
+<div class="human-q">
+<b>١ · ما القيمة التي تقدمها لي؟</b>
+<p>تختصر عليك البحث الطويل في 178 فكرة وأداة؛ تصل مباشرةً لما يخصّ موقفك أنت دون معرفة الرموز.</p>
+</div>
+<div class="human-q">
+<b>٢ · ماذا أستطيع أن أفعل هنا؟</b>
+<p>تختار دورك (أسرة، معلم، شاب، مسؤول…) أو مسارًا من الحياة، أو تكتب كلمة واحدة فتظهر النتائج فورًا.</p>
+</div>
+<div class="human-q start-here">
+<b>٣ · كيف أبدأ الآن؟</b>
+<p>اضغط أحد مسارات الحياة السبعة أدناه لترى أول قائمة مقترحات فورًا.</p>
+<a class="human-start-cta" href="#need-title">اذهب لمسارات الحياة الآن</a>
+</div>
+</div>
+<div class="human-q-bottom">
+<div class="human-q">
+<b>٤ · ماذا سأحصل عليه؟</b>
+<p>بطاقة واضحة لكل فكرة تشرح علاقتها بغيرها وتربطك بالأصل في الوثيقة والملحق.</p>
+</div>
+<div class="human-q">
+<b>٥ · إلى أين أنتقل بعد ذلك؟</b>
+<p><a class="hq-link" href="case-route-12-13.html">طبّق ما وجدته في دراسة حالة</a> · <a class="hq-link" href="national-readiness/lab.html">جرّب تركيبه في المختبر</a></p>
+</div>
+</div>
+</div>
 <section class="box" aria-labelledby="reading-roles-title"><h2 id="reading-roles-title">مداخل القراءة بحسب دورك</h2><p>أمثلة اختيارية للوصول إلى المعرفة، لا تصنيف حصري للأطراف ولا تكليف أو توصية تنفيذية. يمكنك استكشاف أكثر من دور، أو اختيار أي طرف من القائمة الكاملة أدناه.</p><div class="role-grid"><details><summary>مسؤول أو صاحب قرار</summary><ul><li><a href="index.html#idea">الفكرة في صفحة</a></li><li><a href="index.html#decision">صفحة القرار</a></li><li><a href="development/">سجل البناء</a></li><li><a href="explore.html#actor=RULE">الجهات صاحبة القرار</a></li><li><a href="case-route-12-13.html#move=ش2">ما الذي يستدعي قرارًا مشتركًا؟</a></li></ul></details><details><summary>مختص أو باحث</summary><ul><li><a href="annex/">الملحق التنفيذي</a></li><li><a href="references/">مستكشف الوثيقة</a></li><li><a href="development/">سجل البناء</a></li><li><a href="explore.html#actor=R">الجهات البحثية</a></li><li><a href="annex/index.html#tool=م13&row=2">من سؤال القرار إلى دليل يغيّره</a></li></ul></details><details><summary>معلم أو مربٍّ</summary><ul><li><a href="explore.html#path=مس02">طفل يتعلم أن يفهم ويختار</a></li><li><a href="explore.html#actor=S">المدارس والمعلمون</a></li><li><a href="explore.html#actor=E">جهات التعليم</a></li><li><a href="reading-12-13.html#station-2">متى نصحّح سؤالنا؟</a></li></ul></details><details><summary>أسرة أو من يرعى أسرة</summary><ul><li><a href="explore.html#path=مس01">أسرة تحت حد الكفاية</a></li><li><a href="explore.html#actor=F">الأسر والوالدان</a></li><li><a href="explore.html#path=مس02">طفل يتعلم أن يفهم ويختار</a></li></ul></details><details><summary>فرد أو مواطن</summary><ul><li><a href="explore.html#path=مس03">شاب يختار مهنة ويبدأ العمل</a></li><li><a href="explore.html#path=مس04">شخص يبدأ مشروعًا صغيرًا ويصل إلى مشترٍ</a></li><li><a href="explore.html#path=مس05">عامل أو متعلم ينقطع ويعيد المحاولة</a></li><li><a href="explore.html#path=مس06">شخص يتأثر بقرار ويريد المشاركة أو الإنصاف</a></li><li><a href="explore.html#path=مس07">أهل حي يشاركون في أولوياتهم</a></li><li><a href="explore.html#actor=I">الأفراد أصحاب الفعل الذاتي</a></li><li><a href="reading-12-13.html#station-7">ماذا يتعلّم الآخرون من تجربتي؟</a></li></ul></details><details><summary>مستثمر أو صاحب منشأة</summary><ul><li><a href="explore.html#move=ف23">طلب المشتري وشروط قبوله</a></li><li><a href="explore.html#move=ف24">تجهيز مشترك ووقت استعماله</a></li><li><a href="annex/index.html#tool=م06&row=10">كلفة الخروج قبل الالتزام</a></li><li><a href="case-route-12-13.html#move=ف23&with=ف24">هل يبرّر الطلب حجز المورد؟</a></li></ul></details></div><p>جميع الأطراف متاحة في مرشح «الطرف» أدناه. · <a href="references/#t=doc">صفحات الوثيقة</a></p></section>
 <section class="box" aria-labelledby="need-title"><h2 id="need-title">ابدأ مما يهمّك في الحياة</h2><p>اختر مثالًا من مسارات الحياة السبعة الموجودة في الملحق. هذه مداخل استكشاف اختيارية وليست تشخيصًا لاحتياجك أو تكليفًا لك. اختيار مسار جديد يمسح مرشحات الحركات السابقة؛ يمكنك أيضًا البحث أو اختيار طرف دون مسار.</p><div id="need-paths" class="need-grid"></div><p id="need-context" role="status"></p><a id="need-source" href="annex/" hidden>راجع المسار في الملحق</a></section><section class="box" aria-labelledby="filter-title"><h2 id="filter-title">ما الذي يخصّك؟</h2><div class="filters"><div><label for="q">رمز أو عنوان الحركة أو العمل أو الأداة</label><input id="q" type="search" placeholder="مثل د٣ أو بطاقة معلومة" autocomplete="off"></div><div><label for="capacity">القدرة</label><select id="capacity"><option value="">كل القدرات</option></select></div><div><label for="bundle">الحزمة</label><select id="bundle"><option value="">كل الحزم</option></select></div><div><label for="actor">الطرف</label><select id="actor"><option value="">كل الأطراف</option></select></div><div><label for="path">مسار الحياة</label><select id="path"><option value="">كل المسارات</option></select></div><div><label for="work">العمل</label><select id="work"><option value="">كل الأعمال</option></select></div><div><label for="tool">الأداة</label><select id="tool"><option value="">كل الأدوات</option></select></div></div><p><button id="reset" type="button">مسح المرشحات</button></p><p id="status" role="status" aria-live="polite"></p></section>
 <div class="layout"><section class="box" aria-labelledby="results-title"><h2 id="results-title" tabindex="-1">الحركات المطابقة</h2><div id="results" class="results"></div><button id="more" class="more" type="button" hidden>عرض المزيد</button></section><section class="box details" id="details" aria-labelledby="detail-title"><h2 id="detail-title" tabindex="-1">اختر حركة</h2><p><button id="wq-lens-current" type="button">افتح عدسة الاكتشاف للحركة</button> <button id="wq-lens-back" type="button" hidden>العودة إلى الحركة السابقة في العدسة</button></p><div id="detail-content"><p>ستظهر هنا العلاقات المباشرة والمراجع.</p></div></section></div>
