@@ -1704,6 +1704,7 @@ button.vw-brand{background:none;border:0;padding:0;cursor:pointer;text-align:rig
     var base = Math.min(1.35, Math.max(0.3, avail / PAGE_W));
     var z = base * factor;
     host.style.setProperty('--z', z.toFixed(4));
+    host.dataset.zoom = String(factor);
     pctBtn.textContent = Math.round(z * 100) + '%';
     pctBtn.title = 'العودة إلى ملاءمة العرض';
     document.documentElement.style.setProperty('--vw-bar-h', bar.offsetHeight + 'px');
@@ -1892,6 +1893,25 @@ button.vw-brand{background:none;border:0;padding:0;cursor:pointer;text-align:rig
     var rect = point.page.getBoundingClientRect();
     window.scrollTo(0, Math.max(0, pageYOffset + rect.top + point.progress * rect.height - window.innerHeight / 2));
   }
+  host.addEventListener('journey-return', function (e) {
+    var point = e.detail;
+    if (!point || !['home','idea','short','decision','full'].includes(point.mode)) return;
+    order = point.order === 'ip' ? 'ip' : 'end';
+    orientation = point.orientation === 'landscape' ? 'landscape' : 'portrait';
+    PAGE_W = orientation === 'landscape' ? 1123 : 794;
+    host.dataset.orientation = orientation;
+    if (FACTORS.includes(Number(point.zoom))) factor = Number(point.zoom);
+    try {
+      localStorage.setItem('vw-order', order);
+      localStorage.setItem('vw-orientation', orientation);
+    } catch (ignore) {}
+    updateOrientationButtons();
+    loaded = null;
+    load(order);
+    show(point.mode, null, true);
+    lastHash = point.hash;
+    history.replaceState(history.state, '', '#' + point.hash);
+  });
   window.addEventListener('hashchange', fromHash);
   window.addEventListener('scroll', rememberReadingPoint, { passive: true });
   window.addEventListener('resize', refit);
