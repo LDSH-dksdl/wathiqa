@@ -5,6 +5,20 @@
   if(!menu)return;
   var summary=menu.querySelector('summary');
   const bar=menu.closest('.vw-bar');
+  // Limit scroll anchoring suppression to disclosure reflow. Keep it enabled
+  // on links so lazy reader pages can settle around deep section targets.
+  let resizeFrame;
+  function keepLine(e){
+    const target=e.composedPath()[0];
+    if(target.closest?.('a'))return;
+    if(!menu.contains(e.target) && !e.target.closest('#journey-slot,.dt-btn'))return;
+    cancelAnimationFrame(resizeFrame);
+    document.documentElement.classList.add('reader-resizing');
+    resizeFrame=requestAnimationFrame(()=>{
+      resizeFrame=requestAnimationFrame(()=>document.documentElement.classList.remove('reader-resizing'));
+    });
+  }
+  bar.addEventListener('click',keepLine,true);
   const reserve=new ResizeObserver(entries=>{
    for(const {target} of entries){
     bar.style.setProperty(target.matches('.gn-panel')?'--menu-space':'--tools-space',target.offsetHeight+'px');

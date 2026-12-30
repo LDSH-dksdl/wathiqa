@@ -65,6 +65,7 @@ def state():
     return p.evaluate('k=>JSON.parse(localStorage.getItem(k))',KEY)
 
 def point(key):
+    p.wait_for_function('([name,key])=>JSON.parse(localStorage.getItem(name))?.visits.some(v=>v.key===key)',arg=[KEY,key])
     return next(v for v in state()['visits'] if v['key']==key)
 
 def ask(q=Q):
@@ -106,7 +107,7 @@ def menus():
             p.go_back(wait_until='domcontentloaded')
             ready()
             assert L('#jr-panel').is_visible()==opened, (p.url,opened)
-            assert p.evaluate("document.activeElement.matches('.gn-more summary')"), p.evaluate('document.activeElement.tagName')
+            L('.gn-more summary:focus').wait_for()
             click('.dt-btn')
             apart(rect('.dt-panel'),rect('#journey-slot'))
             p.keyboard.press('Escape')
@@ -431,7 +432,7 @@ def zoom():
         p.go_back(wait_until='domcontentloaded')
         ready()
         assert L('#jr-panel').is_visible()==opened
-        assert p.evaluate("document.activeElement.matches('.gn-more summary')")
+        L('.gn-more summary:focus').wait_for()
         record('2x scale and reader zoom',factor=factor,expanded=opened,menu=menu,card=card)
     open_panel(False)
     p.emulate_media(media='print')

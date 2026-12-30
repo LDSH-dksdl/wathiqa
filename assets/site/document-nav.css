@@ -297,5 +297,5 @@ html[data-gdnav] .sx-bar,html[data-gdnav] .sx-band{display:none!important}
 /* Resizing the sticky toolbar must push the page down. Browser scroll
    anchoring otherwise moves the same lines behind the expanded toolbar. */
 @media screen {
-  html:has(#journey-slot):has(.vw-bar:is(:focus-within,:hover)) {overflow-anchor:none}
+  html.reader-resizing {overflow-anchor:none}
 }
