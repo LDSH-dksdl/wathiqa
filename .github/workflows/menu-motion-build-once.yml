@@ -1,0 +1,28 @@
+name: Build and verify independent menu motion
+on:
+  push:
+    branches: [fix/menu-element-motion-20261231]
+permissions:
+  contents: write
+jobs:
+  generate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - run: python -m pip install pillow numpy playwright==1.56.0
+      - run: python -B tools/menu-motion/generate.py
+      - run: python -B tools/menu-motion/test.py
+      - name: Save tested candidate
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/site/reading-cards/motion-*.webp assets/site/document-nav.css index.html tools/menu-motion/preview
+          git rm .github/workflows/menu-motion-build-once.yml
+          git commit -m "Generate and browser-check five independent menu animations"
+          git push origin HEAD:fix/menu-element-motion-20261231
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: menu-motion-preview
+          path: tools/menu-motion/preview/
