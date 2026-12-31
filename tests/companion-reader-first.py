@@ -55,7 +55,9 @@ with sync_playwright() as p:
         assert a!=b and 'جهة أخرى' in a, (a,b)
         assert 'لماذا يتعطل الفعل رغم وجود المعرفة' not in b, b
         misunderstanding=ask(page,'ما فهمت')
-        assert misunderstanding!=a, (a,misunderstanding)
+        assert misunderstanding!=a and 'مركز صحي' in misunderstanding and 'افتراضيًا' in misunderstanding, (a,misunderstanding)
+        expect(latest(page).get_by_text('استمع إلى توجيه قصير',exact=True)).to_be_visible()
+        record(width=width,explanation='new hypothetical health example; explicit short audio cue available')
         expect(page.locator('#jr-training [data-start-practice]')).not_to_be_visible()
         assert page.locator('#jr-training [data-start-practice]').count()==1
         assert page.locator('#jr-training').get_by_text('استكشف مفهومًا أو حركة',exact=True).count()==0
@@ -70,6 +72,14 @@ with sync_playwright() as p:
         assert not errors,errors
         record(width=width,privacy='no persistence without consent',errors=errors,blocked=len(blocked))
         page.screenshot(path=str(OUT/f'reader-{width}.png'))
+        # Cross-page navigation remains opt-in when the journey is not saved.
+        page.on('dialog',lambda dialog: dialog.accept())
+        page.locator('#jr-question').fill('افتح مستكشف الحركات')
+        page.locator('#jr-question').press('Enter')
+        page.wait_for_url('**/explore.html*',timeout=20000)
+        assert page.evaluate("localStorage.getItem('wathiqa.reading-journey')===null && sessionStorage.getItem('wathiqa.reading-journey.tab')===null")
+        record(width=width,navigation='explicit request -> explorer; consent and no persistence')
+        assert not errors,errors
         ctx.close()
     browser.close()
 record(status='passed')
