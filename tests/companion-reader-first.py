@@ -47,12 +47,13 @@ with sync_playwright() as p:
         expect(latest(page).get_by_text('افتح مكتبة المصادر',exact=True)).to_be_visible()
         a=ask(page,'اشرح لي الفرق بين الموجود والممكن والنتيجة')
         b=ask(page,'اشرح لي الفرق بين الموجود والممكن والنتيجة أكثر')
-        assert a!=b
+        assert a!=b and 'جهة أخرى' in a, (a,b)
+        assert 'لماذا يتعطل الفعل رغم وجود المعرفة' not in b, b
         expect(page.locator('#jr-training [data-start-practice]')).not_to_be_visible()
         assert page.locator('#jr-training [data-start-practice]').count()==1
         assert page.locator('#jr-training').get_by_text('استكشف مفهومًا أو حركة',exact=True).count()==0
         a=ask(page,'أريد أن أطبقها')
-        assert 'القاعة' in a
+        assert 'واقعك' in a and a!=answers[1], a
         page.locator('#jr-question').fill('خذني إلى الحزم السبع')
         page.locator('#jr-question').press('Enter')
         expect(page.locator('#jr-training h3')).to_have_text('الحزم السبع',timeout=20000)

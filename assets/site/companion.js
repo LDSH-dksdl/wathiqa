@@ -1636,7 +1636,8 @@ async function discuss(question,card,entity,previous){
 // Distinct goal guidance, grounded in existing cards and library records.
 function goalIntent(q){
   q=q.replace(/[؟?!.]+$/,'').replace(/^(?:اريد|بدي)\s+(?:ان\s+)?/,'');
-  return {'افهم الفكرة':'learn','افهم الفكرة اكثر':'learn','اطبقها':'apply','اطبق الفكرة':'apply','اتخذ قرارا':'decide','اتخذ قرار':'decide','اتحقق من المصادر':'research'}[q]||null;
+  const intents={'افهم الفكرة':'learn','افهم الفكرة اكثر':'learn','اطبقها':'apply','اطبق الفكرة':'apply','اتخذ قرارا':'decide','اتخذ قرار':'decide','اتحقق من المصادر':'research'};
+  return Object.hasOwn(intents,q)?intents[q]:null;
 }
 async function goalResponse(goal,card){
   const atStart=!card||['cover','sec-i41'].includes(card.id);
@@ -1661,20 +1662,39 @@ function navigationIntent(q){
   if(/^(?:مكتبة المصادر|المصادر|المراجع)$/.test(target))return 'library';
   return Object.entries(guidanceManifest.cardIndex).find(([id,v])=>/^sec-(?:[1-9]|1\d|2[01])$/.test(id)&&normalize(v.title)===target)?.[0]||null;
 }
-function avoidRepeatedExplanation(m,card,entity,history,q){
-  if(!m.guided||m.practice||m.sources||m.next||m.claims||m.transient||m.goal||m.navigation||!(/اشرح|وضح|بسط|اكثر|ما معنى|شو يعني|فسر/.test(q)))return m;
+function avoidRepeatedExplanation(m,card,entity,history,q,related){
+  if(!m.guided||m.practice||m.sources||m.next||m.claims||m.transient||m.navigation)return m;
   const seen=history.filter(v=>!v.practice&&(v.subject===m.subject||v.context===contextOf(current))).map(v=>normalize(v.answer||''));
-  if(!seen.some(v=>v===normalize(m.answer)))return m;
+  if(!seen.length)return m;
+  const exact=seen.includes(normalize(m.answer));
+  if(m.goal){
+    if(exact&&m.goal==='apply')return {...m,answer:'يمكننا نقل الفكرة من المثال إلى واقعك. صف لي العائق أو المجال الذي تريد تطويره، وسأحاول ربطه بحركة أو حزمة مناسبة من الوثيقة.'};
+    return m;
+  }
+  if(!(/اشرح|وضح|بسط|اكثر|ما معنى|شو يعني|فسر/.test(q)))return m;
+  const previousWords=new Set(seen.flatMap(questionWords));
+  const novel=value=>{
+    if(typeof value!=='string'||value.length<20||seen.some(a=>a.includes(normalize(value))))return false;
+    const words=[...new Set(questionWords(value))];
+    const fresh=words.filter(w=>!previousWords.has(w));
+    return fresh.length>=3&&fresh.length/Math.max(words.length,1)>=0.3;
+  };
+  if(!exact&&novel(m.answer))return m;
   const subject=entity?.id===m.subject?entity:card?.id===m.subject?card:null;
-  const alternatives=[subject?.criterion,subject?.condition,subject?.evidence,subject?.source?.find(v=>v.excerpt?.length>45)?.excerpt].filter(v=>typeof v==='string'&&v.length>20);
-  const unused=alternatives.find(v=>!seen.some(a=>a.includes(normalize(v))));
-  return {...m,answer:unused?'هناك جانب آخر في هذا الموضع: '+unused:'شرحت لك ما يتوفر لدي عن هذه النقطة. لا أريد تكراره أو إضافة تفسير لا يستند إلى الوثيقة؛ يمكنني إظهار الموضع أو المصادر إن أردت.'};
+  // Offer a complementary idea from a linked card, not a second wording of the original.
+  const linked=subject===card?related.filter(Boolean).map(v=>({text:repair(v),id:v.id,title:v.title})):[];
+  const next=linked.find(v=>novel(v.text));
+  if(next)return {...m,answer:'ومن «'+next.title+'» يتضح جانب مكمّل: '+next.text,subject:m.subject};
+  const alternatives=[subject?.condition,subject?.evidence,subject?.criterion].filter(v=>typeof v==='string');
+  const unused=alternatives.find(novel);
+  return {...m,answer:unused?'وهناك جانب آخر: '+unused:'لا أملك إضافة دقيقة إلى هذا الشرح من الموضع الحالي. يمكنني أن أفتح لك موضع الفكرة أو مصادرها.'};
 }
 
 shadow.querySelector('form').onsubmit=async e=>{
   e.preventDefault();
   const question=ui('question').value.trim();
   if(!question)return;
+  ++goalRequest;
   stopVoice();lastSpoken='';
   notice('');
   paused=false;
@@ -1687,6 +1707,7 @@ shadow.querySelector('form').onsubmit=async e=>{
   const normalized=normalize(question);
   const previous=state.messages.filter(m=>m.context===context).at(-1);
   const intent=goalIntent(normalized),destination=navigationIntent(normalized);
+  const related=card&&previous&&/اشرح|وضح|بسط|اكثر|ما معنى|شو يعني|فسر/.test(normalized)?await Promise.all([...new Set([card.related,...(card.alternatives||[])])].filter(key=>key&&guidanceManifest?.cardIndex[key]&&key!=='library').slice(0,2).map(key=>guideCard(key).catch(()=>null))):[];
   const goalReply=intent?await goalResponse(intent,card):null;
   const navigationReply=destination?{guided:true,subject:destination,navigation:destination,answer:'سأفتح لك «'+(guidanceManifest.cardIndex[destination]?.title||'مكتبة المصادر')+'».',cue:destination==='library'?'sources':'continue'}:null;
   const discussion=goalReply||navigationReply?null:await discuss(normalized,card,entity,previous).catch(()=>null);
@@ -1698,7 +1719,7 @@ shadow.querySelector('form').onsubmit=async e=>{
     if(goalReply||navigationReply){s.guidancePending=null;s.guidanceResult=null;trainingOpen=false;}
     const priorSubject=previous?.subject&&previous.subject!==id&&discussion?.subject===previous.subject;
     const crossTopic=(discussion?.explicit||priorSubject)&&discussion.subject!==id&&!anchored?.next&&!anchored?.transient&&!anchored?.claims&&!anchored?.practice&&(!trainingOpen||readerQuestion(normalized));
-    const m=avoidRepeatedExplanation((crossTopic?discussion:anchored)||discussion||advise(s,question),card,entity,s.messages,normalized);
+    const m=avoidRepeatedExplanation((crossTopic?discussion:anchored)||discussion||advise(s,question),card,entity,s.messages,normalized,related);
     if(m.transient){
       s.pending=null;
       notice(m.answer);
