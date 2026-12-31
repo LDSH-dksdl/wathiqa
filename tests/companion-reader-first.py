@@ -117,6 +117,13 @@ with sync_playwright() as p:
             box=page.locator('#wq-journey').bounding_box()
             assert box and abs(box['width']-44)<1 and abs(box['height']-44)<1, (path,box)
             assert page.locator('#jr-card').evaluate("e=>getComputedStyle(e).borderRadius")=='50%'
+            needle=toggle.locator('.needle')
+            assert needle.evaluate("e=>getComputedStyle(e).animationName")=='jr-compass-attention'
+            assert needle.evaluate("e=>getComputedStyle(e).animationIterationCount")=='2'
+            page.emulate_media(reduced_motion='reduce')
+            assert needle.evaluate("e=>getComputedStyle(e).animationName")=='none'
+            page.emulate_media(reduced_motion='no-preference')
+            record(width=width,component=path,motion='needle only; two cycles; reduced-motion respected')
             page.screenshot(path=str(OUT/f'circle-{path.replace("/","").replace(".html","")}-{width}.png'))
             toggle.evaluate('e=>e.click()')
             expect(toggle).to_have_attribute('aria-expanded','true')
