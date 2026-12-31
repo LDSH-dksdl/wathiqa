@@ -272,13 +272,15 @@ function visit(force=false,leaving=false){
   if(restoring || (document.hidden && !leaving))return;
   const point=position();
   if(!point)return;
-  if(contextOf(point)!==contextOf(current)){
+  const changedContext=contextOf(point)!==contextOf(current);
+  if(changedContext){
     manualCard=manualEntity='';
     trainingOpen=showCriterion=false;notice('');
     lastSpoken='';
     if(speech)stopVoice();
   }
   current=point;
+  if(changedContext&&!leaving)scheduleStationVoice(contextOf(point));
   const mark=JSON.stringify(point);
   if(!force && mark===last)return;
   last=mark;
@@ -811,7 +813,7 @@ shadow.innerHTML=`
    <div id="jr-hint"></div><div id="jr-paths" class="row" hidden></div>
    <div id="jr-training" hidden></div>
    <div id="jr-sounds" hidden>
-    <small>توجيهات صوتية مسجلة. يبقى نص الحوار على جهازك.</small>
+    <small>صوت Eliaa: توجيهات مسجّلة مرتبطة بالرحلة، وليست نطقًا حرًا لنص الرد. يبقى نص الحوار على جهازك.</small>
     <button id="jr-sample">استمع إلى العينة</button>
     <div class="row"><select id="jr-rate" aria-label="سرعة النطق"><option value="0.82">بطيء</option><option value="1" selected>معتدل</option><option value="1.12">سريع</option></select>
      </div>
@@ -941,22 +943,39 @@ function message(m,historical=false){
     if(m.place)q.prepend(m.place+' · ');
   }else{
     if(m.next!==current?.key&&(steps[m.next]||state.visits.some(v=>v.key===m.next)))article.append(link(m.next));
-    if(m.optional)row.append(button('مثال اختياري',()=>{
-      if(!trainingOpen){ui('training').querySelector('.row button')?.click();return}
-      ui('training').querySelector('.jr-practice button')?.focus();
+    if(m.optional)row.append(button('أجرّب معك',()=>{
+      if(!trainingOpen){ui('training').querySelector('[data-start-practice]')?.click();return}
+      ui('question').focus();
     }));
+    if(m.subject&&m.subject!==guideCardId()){
+      const meta=guidanceManifest?.entityIndex[m.subject]||guidanceManifest?.cardIndex[m.subject];
+      const url=meta&&guideDestination({entry:{href:meta.href}});
+      if(url){
+        if(guidanceManifest.cardIndex[m.subject])row.append(button('اقرأ الموضع: '+meta.title,()=>guideFollow(m.subject,true)));
+        else{
+          const a=document.createElement('a');a.textContent='افتح موضع «'+meta.title+'»';a.href=url.href;
+          a.onclick=event=>{if(event.ctrlKey||event.metaKey||event.shiftKey||event.altKey||event.button)return;
+            if(url.pathname!==location.pathname&&!tab&&!saved&&!confirm('الرحلة مؤقتة هنا. هل تفتح الصفحة دون نقل الحوار؟')){event.preventDefault();return}
+            visit(true);if(url.pathname!==location.pathname)returnTo({key:url.pathname.slice(base.pathname.length).replace(/index\.html$/,'')});};
+          row.append(a);
+        }
+      }
+    }
+    if(m.sources)row.append(button('افتح مكتبة المصادر',()=>openSourceLibrary()));
     if(m.move)article.append(button('افتح تدريب المعلم',()=>openTrainingMove()));
     const cue=voiceReply(m);
     if(cue)row.append(button('استمع إلى توجيه قصير',e=>speak(cue,e.currentTarget)));
   }
-  if(!m.summary){const handoffButton=button('انقل السؤال للمساعد',()=>handoff(m.q));handoffButton.className='assistant-handoff';row.append(handoffButton);}
-  row.append(button('حذف',()=>{
+  const options=document.createElement('details'),caption=document.createElement('summary');caption.textContent='خيارات الرد';options.append(caption);
+  if(!m.summary){const handoffButton=button('انقل السؤال للمساعد',()=>handoff(m.q));handoffButton.className='assistant-handoff';(m.referral?row:options).append(handoffButton);}
+  options.append(button('حذف',()=>{
     stopVoice();
     lastSpoken='';
     change(s=>{s.messages=s.messages.filter(x=>x.id!==m.id);if(s.pending===m.id)s.pending=null});
     ui('question').focus();
   }));
-  article.append(row);
+  if(row.childElementCount)article.append(row);
+  article.append(options);
   return article;
 }
 function guidePage(){return route?route.endsWith('/')?route+'index.html':route:'index.html'}
@@ -1129,15 +1148,14 @@ function renderGuidance(){
     source.textContent=card.source?.[0]?.excerpt?.length>45?'فقرة مهمة من الوثيقة: '+card.source[0].excerpt+'…':'شرح مبسّط — '+repair(card);
     const row=document.createElement('div');row.className='row';
     if(guideDestination(card))row.append(guideButton('افتح الموضع',()=>guideFollow(id,false)));
-    row.append(guideButton('أجرّب',async()=>{
-      const checks=await guideFile('checks.json');
+    const start=guideButton('أجرّب',async()=>{
       if(nonce!==guideRender||contextOf(position())!==contextOf(current))return;
       trainingOpen=true;showCriterion=false;skippedGuidance=false;
-      if(checks[id]){
-        const token=uid();
-        await change(s=>{s.guidanceResult=null;s.guidancePending={card:id,check:id,token,dialogue:s.dialogue,context:contextOf(current)}});
-      }else renderGuidance();
-    }));
+      const token=uid();
+      await change(s=>{s.guidanceResult=null;s.guidancePending={card:id,check:id,token,dialogue:s.dialogue,context:contextOf(current)}});
+      ui('question').focus();announce('review');
+    });
+    start.dataset.startPractice='1';row.append(start);
     const next=state.readingPath==='full'&&fullPath.includes('#'+id)?
       fullPath[fullPath.indexOf('#'+id)+1]?.slice(1):card.next;
     if(next&&!fullPath.includes(current?.key)&&guidanceManifest.cardIndex[next]&&'#'+next!==nextGuide().next&&id!=='cover')row.append(guideButton('متابعة: '+guidanceManifest.cardIndex[next].title,()=>guideFollow(next,false)));
@@ -1189,15 +1207,7 @@ function renderGuidance(){
         area.append(detail);
       }
     }
-    const entitySearch=document.createElement('input');entitySearch.type='search';entitySearch.placeholder='رمز العنصر المرتبط، مثل move-ت1';
-    entitySearch.setAttribute('aria-label','رمز عنصر مرتبط في الوثيقة');
-    const openEntity=guideButton('استكشف التفاصيل',()=>{
-      const value=entitySearch.value.trim();
-      if(!Object.hasOwn(guidanceManifest.entityIndex,value)){notice('لم أجد هذا العنصر بهذا الرمز.');return}
-      manualEntity=value;manualEntityFor=current?.key||route;manualCard=guidanceManifest.entityIndex[value].card;manualFor=manualEntityFor;
-      renderGuidance();
-    });
-    const lookup=document.createElement('div');lookup.className='jr-lookup';lookup.append(entitySearch,openEntity);more.append(lookup);
+    const lookup=guideButton('استكشف مفهومًا أو حركة',()=>{ui('question').focus();notice('اكتب الاسم العربي أو الرمز، إن كنت تعرفه، في خانة الحوار.');});more.append(lookup);
     const result=state.guidanceResult;
     if(result?.card===card.id&&result.context===contextOf(current)&&!trainingOpen){const reply=document.createElement('p');reply.textContent=result.reply+' هذه نتيجة هذا المثال فقط.';area.append(reply)}
     if(trainingOpen&&!skippedGuidance){
@@ -1214,7 +1224,9 @@ async function renderTraining(area,card,nonce){
   const box=document.createElement('div');box.className='jr-practice';
   const prompt=document.createElement('p');prompt.textContent=check?.prompt||card.question||card.prompt;
   box.append(prompt);
+  const instruction=document.createElement('p');instruction.textContent='أجب بطريقتك في خانة الحوار أدناه، وسنناقش جوابك. يمكنك تخطّي التمرين.';box.append(instruction);
   const choiceRow=document.createElement('div');choiceRow.className='row';
+  const choices=document.createElement('details'),choicesTitle=document.createElement('summary');choicesTitle.textContent='خيارات التمرين والمعيار';choices.append(choicesTitle);
   if(check?.choices){
     const token=state.guidancePending?.card===card.id?state.guidancePending.token:null;
     if(!token)return;
@@ -1228,14 +1240,11 @@ async function renderTraining(area,card,nonce){
       });
       trainingOpen=false;renderGuidance();
     }));
-  }else{
-    const answer=document.createElement('textarea');answer.rows=2;answer.maxLength=800;answer.placeholder='اكتب لنفسك؛ لا يُحفظ جوابك الحر ولا يُقيّم آليًا.';
-    box.append(answer);
-    choiceRow.append(guideButton('قارن بالمعيار',()=>{showCriterion=true;criterion.hidden=false}));
   }
-  choiceRow.append(guideButton('تخطّي',()=>{trainingOpen=false;skippedGuidance=true;change(s=>{s.guidancePending=null});renderGuidance()}));
-  box.append(choiceRow);
-  const criterion=document.createElement('p');criterion.hidden=!showCriterion;criterion.textContent='معيار للمقارنة الذاتية: '+card.criterion;box.append(criterion)
+  choiceRow.append(guideButton('قارن بالمعيار',()=>{showCriterion=true;criterion.hidden=false}));
+  choices.append(choiceRow);box.append(choices);
+  box.append(guideButton('تخطّي',()=>{trainingOpen=false;skippedGuidance=true;change(s=>{s.guidancePending=null});renderGuidance()}));
+  const criterion=document.createElement('p');criterion.hidden=!showCriterion;criterion.textContent='معيار للمقارنة الذاتية: '+card.criterion;choices.append(criterion)
   area.append(box);
 }
 let trailMark='',dialogueMark='';
@@ -1332,6 +1341,7 @@ function render(){
     ui('dialogue').replaceChildren(...(history.childElementCount>1?[history]:[]),...(here?[message(latest)]:[]));
     dialogueMark=historyMark;
   }
+  ui('question').placeholder=trainingOpen?'اكتب جوابك أو اسألني عن التمرين…':'اسألني أو ناقش معي ما تقرأ…';
   renderGuidance();
 }
 ui('manage').onclick=()=>{
@@ -1396,7 +1406,18 @@ ui('forget').onclick=()=>{
   if(confirm(saved?'مسح الرحلة والحوار من كل التبويبات المشتركة؟':'مسح الرحلة والحوار هنا؟'))change(()=>{},'forget');
 };
 function repair(card){
-  return card.repair||(card.criterion?'جرّب هذه القراءة. '+card.criterion:card.brief);
+  if(card.id==='sec-1')return 'إنجاز الجهة هو ما فعلته المؤسسة، مثل إنهاء تدريب المعلمين. أما النتيجة فهي ما صار الطالب قادرًا على فعله بعد التدريب. افحص الاثنين، ثم ابحث عن شرط حال دون التطبيق.';
+  if(card.id==='sec-2')return 'الموجود هو المورد المتاح، والممكن هو القدرة على استخدامه عند اكتمال الشروط، والنتيجة هي ما تحقق فعلًا. مثل القاعة: وجودها لا يكفي إذا فات موعدها العاملين. نغيّر الشرط، ثم نبحث عن شاهد على الانتفاع.';
+  if(card.id==='sec-3')return 'سرعة الإجراء تقيس أداء المؤسسة، لكنها لا تكشف وحدها من انتفع ومن حُرم. نراجع وصول الناس وحفظ حقوقهم وما تغيّر لهم، لا المتوسط وحده.';
+  return [card.repair||card.brief||card.aim,card.criterion&&card.criterion!==card.brief?'ولفحص الفكرة: '+card.criterion:null,card.question&&card.question!==card.criterion?'مثال للفهم: '+card.question:null].filter(Boolean).join(' ');
+}
+function practiceFeedback(q,card,check){
+  const exact=check?.choices?.find(c=>normalize(c.text)===q);
+  if(exact)return exact.reply;
+  const words=new Set(questionWords(q));
+  const overlap=[...new Set(questionWords(card.criterion||card.brief))].filter(w=>words.has(w));
+  const opener=overlap.length?'ذكرت جانبًا متصلًا بالمعيار («'+overlap.slice(0,3).join('، ')+'»).':'أفهم أن هذا هو اقتراحك. دعنا نقارنه بالمقطع.';
+  return opener+' '+(card.criterion||card.brief||'نحتاج تحديد الشاهد من النص.')+' ما الشاهد الذي ستعتمد عليه في جوابك؟ لا أحكم على صحة الإجابة الحرة آليًا.';
 }
 async function openTrainingMove(){
   if(!saved&&!tab){
@@ -1460,10 +1481,19 @@ function localAnswer(s,q,card,entity,check){
   }
   if(!card)return null;
   const pending=s.guidancePending;
-  const answering=trainingOpen&&check&&pending?.card===id&&pending.dialogue===s.dialogue&&pending.context===contextOf(current);
-  if(answering&&check.choices.some(c=>normalize(c.text)===q)){
+  const answering=trainingOpen&&pending?.card===id&&pending.dialogue===s.dialogue&&pending.context===contextOf(current);
+  if(answering&&check?.choices?.some(c=>normalize(c.text)===q)){
     s.guidancePending=null;s.guidanceResult=null;trainingOpen=false;
-    return reply(checkAnswer(q,card,check));
+    return reply(checkAnswer(q,card,check),null,{subject:id,practice:true,cue:'review'});
+  }
+  if(answering&&!/[؟?]|^(?:هل|كيف|لماذا|ما معنى|شو يعني|اشرح|وضح|مصدر|مرجع|اعطيني|اعطني)/.test(q)){
+    s.guidancePending=null;s.guidanceResult=null;trainingOpen=false;
+    return reply(practiceFeedback(q,card,check),null,{subject:id,practice:true,cue:'review'});
+  }
+  if(!answering&&/^(?:اجرب|خلينا نجرب|بدي اجرب|اريد تمرين|اعطني تمرين|اعطيني تمرين|تمرين)/.test(q)){
+    trainingOpen=true;showCriterion=false;skippedGuidance=false;
+    s.guidanceResult=null;s.guidancePending={card:id,check:id,token:uid(),dialogue:s.dialogue,context:contextOf(current)};
+    return reply(check?.prompt||card.question||card.prompt||card.title,null,{subject:id,practice:true,cue:'review'});
   }
   if(id==='cover'&&/اول|دقايق|دقائق|استفيد|ابدا|فائدة|وقت/.test(q))
     return reply('يمكنك اكتشاف أين تتعطل الفائدة. أنهت المدرسة التدريب، فماذا صار الطالب قادرًا على فعله؟ نبدأ بالفكرة في صفحة؟','#idea');
@@ -1506,11 +1536,7 @@ function localAnswer(s,q,card,entity,check){
     const excerpt=card.source?.find(item=>item.excerpt.length>55)?.excerpt;
     return reply(excerpt?'من «'+card.title+'» — «'+excerpt+'…»':'شرح مبسّط — '+repair(card));
   }
-  if(answering){
-    const feedback=checkAnswer(q,card,check);
-    if(!feedback.includes('هل تقصد')){s.guidancePending=null;s.guidanceResult=null;trainingOpen=false}
-    return reply(feedback);
-  }
+  if(answering)return null; // Questions during practice remain questions; keep the optional exercise open.
 
   return null;
 }
@@ -1533,10 +1559,11 @@ async function discuss(question,card,entity,previous){
   }
   const records=await documentRecords,words=[...new Set(questionWords(question))];
   const prior=records.find(item=>item.record.id===previous?.subject)?.record;
-  const ranked=records.map(({record,title,body})=>({record,score:words.reduce((sum,w)=>sum+(title.has(w)?4:body.has(w)?1:0),0)+(words.length&&question.includes(normalize(record.title))?12:0)}))
-    .sort((a,b)=>b.score-a.score);
+  const tokens=question.split(/[\s،؛؟?!«»]+/);
+  const ranked=records.map(({record,title,body})=>({record,score:words.reduce((sum,w)=>sum+(title.has(w)?4:body.has(w)?1:0),0)+(words.length&&question.includes(normalize(record.title))?12:0)+(tokens.includes(normalize(record.id))?100:0)}))
+    .sort((a,b)=>b.score-a.score||Number(!!b.record.action)-Number(!!a.record.action));
   const best=ranked[0];
-  const explicit=best&&question.includes(normalize(best.record.title));
+  const explicit=!!best&&(question.includes(normalize(best.record.title))||tokens.includes(normalize(best.record.id)));
   const here=prior||entity||card;
   const asksAboutHere=/هذه|هذا|هنا|اشرح|فسر|بسط|اعطيني مثال|اعطني مثال|قصدك|تقصد|وضح|بكلام ابسط/.test(question);
   const subject=explicit?best.record:follow?here:best?.score>=4?best.record:asksAboutHere?here:null;
@@ -1547,11 +1574,15 @@ async function discuss(question,card,entity,previous){
     const library=(await guideFile('library.json')).find(item=>item.id===subject.id);
     if(library?.synthesis?.length){
       const references=library.sources.map(item=>item.label).slice(0,2);
-      return {guided:true,explicit,subject:subject.id,answer:'في «'+subject.title+'»، '+library.synthesis.join(' ')+(references.length?' من المراجع المرتبطة بهذا القسم: '+references.join('، ')+'.':'')};
+      return {guided:true,explicit,subject:subject.id,sources:true,answer:'في «'+subject.title+'»، '+library.synthesis.join(' ')+(references.length?' من المراجع المرتبطة بهذا القسم: '+references.join('، ')+'.':'')};
     }
   }
   if(/مثال|اجرب|تمرين/.test(question)&&subject.prompt){
-    return {guided:true,explicit,subject:subject.id,answer:'لنجرب «'+subject.title+'». '+subject.prompt+' وعند المقارنة، '+subject.criterion};
+    return {guided:true,explicit,subject:subject.id,answer:'لنجرب «'+subject.title+'». '+(subject.question||subject.prompt)+' '+(subject.criterion?'للمقارنة: '+subject.criterion:'')};
+  }
+  if(/اشرح|فسر|بسط|شو يعني|ما معنى|ماذا يعني|وضح|كيف افهم/.test(question)){
+    const explanation=subject.action?[subject.action,subject.condition&&'قبل ذلك: '+subject.condition,subject.evidence&&'وللتحقق: '+subject.evidence].filter(Boolean).join(' '):repair(subject);
+    if(explanation)return {guided:true,explicit,subject:subject.id,answer:'المقصود بـ«'+subject.title+'»: '+explanation,cue:'review'};
   }
   const values=fields.map(field=>field==='source'?subject.source?.find(s=>s.excerpt?.length>45)?.excerpt:subject[field]).filter(Boolean);
   const value=values.find(v=>!previous?.answer?.includes(v))||values[0]||subject.brief||subject.action;
@@ -1676,7 +1707,7 @@ if(slot){
 // Keep the mute preference separate from reading data, including page-only journeys.
 const muteKey=storeKey+'.muted';
 let voiceMode=true, lastSpoken='', awaitInteraction=false;
-let mic, speech, playing;
+let mic, speech, playing, stationVoiceTimer;
 function preference(key){
   try{return localStorage.getItem(key)}catch{return null}
 }
@@ -1689,6 +1720,7 @@ function setMode(on){
   }
 }
 function stopVoice(){
+  clearTimeout(stationVoiceTimer);
   awaitInteraction=false;
   const old=mic;
   mic=null;
@@ -1750,7 +1782,12 @@ const spokenSteps={
   'references/':'references','#wq-kb-fab':'sources','national-readiness/lab.html':'lab'
 };
 function voiceReply(m){
-  if(m.guided)return m.next==='#idea'?'idea':m.cue==='review'?'review':null;
+  if(m.guided){
+    if(['review','clarify','assistant','back','summary','continue'].includes(m.cue))return m.cue;
+    if(m.next&&Object.hasOwn(spokenSteps,m.next))return spokenSteps[m.next];
+    if(m.next||m.readReport||m.claims&&Object.keys(m.claims).length)return 'continue';
+    return null; // A recording is never represented as the dynamic answer.
+  }
   if(m.referral||m.answer.startsWith('أستطيع توجيه'))return 'assistant';
   if(m.summary)return 'summary';
   if(m.answer.startsWith('هل تخبرني'))return 'clarify';
@@ -1761,7 +1798,17 @@ function voiceReply(m){
 function guideText(){
   if(!ui('paths').hidden)return 'choice';
   const guide=nextGuide();
-  return guide.cue||voiceReply(guide);
+  const pending=state.messages.find(m=>m.id===state.pending&&m.context===contextOf(current));
+  if(pending)return voiceReply(pending);
+  return guide.cue||voiceReply(guide)||spokenSteps[current?.key]||spokenSteps[route]||'continue';
+}
+function scheduleStationVoice(context){
+  clearTimeout(stationVoiceTimer);
+  stationVoiceTimer=setTimeout(()=>{
+    if(contextOf(current)!==context||!voiceMode||!activePage()||mic||speech||ui('question').value.trim())return;
+    const pending=state.messages.find(m=>m.id===state.pending&&m.context===context);
+    if(!pending)announceGuide();
+  },850);
 }
 function announce(text){
   if(voiceMode && !mic && activePage())speak(text,null,true);
@@ -1813,7 +1860,7 @@ ui('settings').onclick=()=>{
 };
 ui('replay').onclick=()=>{
   const cue=lastSpoken||guideText();
-  if(cue)speak(cue);else notice('هذا الرد نصّي. لا يتوفر له توجيه مسجّل.');
+  if(cue)speak(cue);else notice('يمكنك قراءة هذا الرد، أو الاستماع إلى توجيه الرحلة من ضبط الصوت.');
 };
 setMode(preference(muteKey)!=='1');
 
