@@ -1,5 +1,6 @@
 """Browser check restricted to the menu, without opening any destination."""
-import json, shutil, threading
+import json, shutil, threading, io, math
+from PIL import Image, ImageChops, ImageStat
 from pathlib import Path
 from http.server import SimpleHTTPRequestHandler,ThreadingHTTPServer
 from playwright.sync_api import sync_playwright
@@ -31,13 +32,32 @@ with sync_playwright() as pw:
         for i in [3,6,7]: assert 'motion-' not in values[i-1]['content']
         page.wait_for_timeout(400)
         panel=menu.locator('.gn-panel')
-        panel.screenshot(path=str(out/f'menu-{width}-{reduce}.png'))
+        page.mouse.move(0,0)
+        first=panel.screenshot(path=str(out/f'menu-{width}-{reduce}.png'))
+        if width==1366:
+            bounds=panel.bounding_box()
+            boxes=menu.locator('.gn-cards>li .gn-card').all()
+            regions=[b.bounding_box() for b in boxes]
+            page.wait_for_timeout(1100)
+            second=panel.screenshot(path=str(out/f'phase2-{width}-{reduce}.png'))
+            a=Image.open(io.BytesIO(first)).convert('RGB')
+            z=Image.open(io.BytesIO(second)).convert('RGB')
+            deltas=[]
+            for j,r in enumerate(regions):
+                x=max(0,math.ceil(r['x']-bounds['x']+3)); y=max(0,math.ceil(r['y']-bounds['y']+3))
+                xx=min(a.width,math.floor(r['x']+r['width']-bounds['x']-3)); yy=min(a.height,math.floor(r['y']+r['height']-bounds['y']-3))
+                assert xx>x and yy>y,(j,r,bounds)
+                d=sum(ImageStat.Stat(ImageChops.difference(a.crop((x,y,xx,yy)),z.crop((x,y,xx,yy)))).mean)/3
+                deltas.append(round(d,3))
+                if j+1 in motion: assert d>.06,(j,d)
+                else: assert d<.08,(j,d)
+            print('PIXEL MOTION',deltas,flush=True)
         # Animated assets load and decode in Chromium; no navigation or media.
         for i in motion:
             s=values[i-1]['content']
-            source=s[s.find('http'):s.rfind('"')]
+            source=s.removeprefix('url(').removesuffix(')').strip('"')
             assert source.startswith(url),source
-            assert page.evaluate('''async (s)=>{const i=new Image();i.src=s;await i.decode();return i.naturalWidth===360}''',source)
+            assert page.evaluate('''async (s)=>{const i=new Image();i.src=s;await i.decode();return i.naturalWidth===288}''',source)
         print('BROWSER PASS',width,height,'reduced',reduce,'animated',motion,flush=True)
         page.close()
     b.close()

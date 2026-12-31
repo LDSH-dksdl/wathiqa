@@ -10,7 +10,7 @@ from PIL import Image, ImageDraw
 
 ROOT=Path(__file__).resolve().parents[2]
 ART=ROOT/'assets/site/reading-cards'
-N=360
+N=288
 Y,X=np.mgrid[0:N,0:N].astype(np.float32)
 X*=720/(N-1); Y*=720/(N-1)
 def smooth(a,b,z):
@@ -88,7 +88,7 @@ def telescope(a,p):
         glow+=.22*(.5+.5*math.sin(p*2+i*1.7))*gauss(X,Y,x,y,10,10)
     return out*(1+glow[...,None])
 
-specs=[('menu-new-0','earth',earth,90,100),
+specs=[('menu-new-0','earth',earth,80,100),
        ('menu-main-0','glass',glass,72,100),
        ('menu-main-1','lens',lens,64,100),
        ('menu-main-2','build',build,58,100),
@@ -104,7 +104,7 @@ for row,(name,key,fn,count,delay) in enumerate(specs):
         frame=Image.fromarray(np.uint8(np.clip(fn(a,phase),0,255)))
         frames.append(frame)
     frames[0].save(target,format='WEBP',save_all=True,append_images=frames[1:],
-                   duration=delay,loop=0,quality=74,method=3,minimize_size=True)
+                   duration=delay,loop=0,quality=70,method=3,minimize_size=True)
     with Image.open(target) as im:
         assert im.is_animated and im.n_frames>=count//2,(key,im.n_frames)
         im.seek(0); first=np.array(im.convert('RGB'),dtype=np.int16)
