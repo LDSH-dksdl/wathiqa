@@ -72,7 +72,12 @@ def build(a,p):
         active=math.exp(-((cx-px)/62)**2)
         gain+=.34*active*gauss(X,Y,px,py,22,22)
         gain+=.19*active*gauss(X,Y,px,440,13,140)
-    return a*(1+(gold*gain)[...,None])
+    out=a*(1+(gold*gain*1.65)[...,None])
+    # Small moving light on the existing timeline: a visible active marker,
+    # never a duplicate graph or a card-border effect.
+    core=gauss(X,Y,cx,cy,9,9)
+    halo=gauss(X,Y,cx,cy,23,20)
+    return out+core[...,None]*np.array([115.,94.,42.])+halo[...,None]*np.array([33.,25.,10.])
 def telescope(a,p):
     # Rotate the existing optical tube around its mount, leaving tripod and
     # surrounding star network stationary. Feather the transition.

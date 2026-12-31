@@ -38,16 +38,19 @@ with sync_playwright() as pw:
             bounds=panel.bounding_box()
             boxes=menu.locator('.gn-cards>li .gn-card').all()
             regions=[b.bounding_box() for b in boxes]
-            page.wait_for_timeout(1100)
+            page.wait_for_timeout(1550)
             second=panel.screenshot(path=str(out/f'phase2-{width}-{reduce}.png'))
+            page.wait_for_timeout(1050)
+            third=panel.screenshot(path=str(out/f'phase3-{width}-{reduce}.png'))
             a=Image.open(io.BytesIO(first)).convert('RGB')
             z=Image.open(io.BytesIO(second)).convert('RGB')
+            zz=Image.open(io.BytesIO(third)).convert('RGB')
             deltas=[]
             for j,r in enumerate(regions):
                 x=max(0,math.ceil(r['x']-bounds['x']+3)); y=max(0,math.ceil(r['y']-bounds['y']+3))
                 xx=min(a.width,math.floor(r['x']+r['width']-bounds['x']-3)); yy=min(a.height,math.floor(r['y']+r['height']-bounds['y']-3))
                 assert xx>x and yy>y,(j,r,bounds)
-                d=sum(ImageStat.Stat(ImageChops.difference(a.crop((x,y,xx,yy)),z.crop((x,y,xx,yy)))).mean)/3
+                d=max(sum(ImageStat.Stat(ImageChops.difference(a.crop((x,y,xx,yy)),frame.crop((x,y,xx,yy)))).mean)/3 for frame in (z,zz))
                 deltas.append(round(d,3))
                 if j+1 in motion: assert d>.06,(j,d)
                 else: assert d<.08,(j,d)
