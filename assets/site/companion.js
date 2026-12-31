@@ -599,8 +599,8 @@ sheet.replaceSync(`
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 :host(.floating){position:fixed;right:max(8px,env(safe-area-inset-right));bottom:24dvh;z-index:61;width:max-content;max-width:calc(100vw - 16px)}
-:host(.floating.open){width:390px;bottom:max(84px,13dvh)}
-#jr-card{background:radial-gradient(ellipse at 92% 0%,#155c61,transparent 58%),linear-gradient(120deg,#062f39,#083f45);border:1px solid #cfad70;border-radius:17px;box-shadow:0 7px 22px #052d3926,inset 0 1px #fff2;overflow:hidden}
+:host(.floating.open){width:390px;bottom:12px;max-height:calc(100dvh - 24px)}
+#jr-card{display:flex;flex-direction:column;max-height:min(82dvh,760px);background:radial-gradient(ellipse at 92% 0%,#155c61,transparent 58%),linear-gradient(120deg,#062f39,#083f45);border:1px solid #cfad70;border-radius:17px;box-shadow:0 7px 22px #052d3926,inset 0 1px #fff2;overflow:hidden}
 :host(.floating) #jr-card{box-shadow:0 6px 26px #082c3940}
 :host(.floating:not(.open)) #jr-card{border-radius:24px}
 button,input,select,a{font:inherit;color:inherit;line-height:1.55;border-radius:9px;min-height:34px}
@@ -622,9 +622,9 @@ svg{display:block;flex:none;width:19px;height:19px;fill:none;stroke:currentColor
 #jr-trail a{white-space:nowrap;min-height:30px;font-size:15px;border:1px solid var(--line);border-radius:18px;text-decoration:none;padding:2px 10px;color:#fff}
 #jr-trail a[aria-current]{background:#ffdf99;color:#103d40;border-color:#ffe8b7;font-weight:700}
 #jr-trail a[aria-current]:before{content:'';border-radius:50%;background:#126464;width:7px;height:7px}
-#jr-panel{border-top:1px solid var(--line);max-height:min(var(--journey-height,340px),240px,34dvh);display:flex;flex-direction:column;min-height:0}
-:host(.floating) #jr-panel{max-height:48dvh}
-#jr-scroll{overflow:auto;overscroll-behavior:contain;padding:7px 10px;scrollbar-width:thin;scrollbar-color:#82b0ae transparent}
+#jr-panel{border-top:1px solid var(--line);flex:1 1 auto;max-height:min(64dvh,620px);display:flex;flex-direction:column;min-height:0}
+:host(.floating) #jr-panel{max-height:none}
+#jr-scroll{flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;padding:7px 10px;scrollbar-width:thin;scrollbar-color:#82b0ae transparent}
 #jr-options,#jr-dialogue article{padding:9px 0;border-top:1px solid var(--line);margin-top:8px}
 #jr-options .row{margin-top:7px}
 #jr-manage{background:#ffdf99;color:#06343b;border:2px solid #fff0c8;font-weight:800;box-shadow:0 0 0 1px #07383d}
@@ -680,7 +680,7 @@ small,#jr-notice,#jr-warning{color:var(--muted);font-size:15px;display:block}
 #jr-paths a{font-size:14px;color:var(--gold);padding:4px 8px;border:1px solid var(--line);text-decoration:none}
 #jr-name{font-size:14px}#jr-toggle{min-height:30px}#jr-trail a{font-size:13px;min-height:28px}#jr-audio{font-size:13px}
 @media(max-width:480px){#jr-top{padding:3px 6px}#jr-trail a{font-size:14px;padding:3px 8px}#jr-audio{font-size:14px;padding-inline:6px;gap:4px}#jr-audio button{padding-inline:6px}#jr-name{font-size:15px}#jr-scroll{padding:7px 9px}#jr-panel{max-height:min(var(--journey-height,340px),250px,36dvh)}}
-@media(max-height:500px){:host(.floating.open){bottom:6px}#jr-panel,:host(.floating) #jr-panel{max-height:63dvh}#jr-top{padding:1px 5px}}
+@media(max-height:500px){:host(.floating.open){bottom:8px;max-height:calc(100dvh - 16px)}#jr-card{max-height:calc(100dvh - 16px)}#jr-panel,:host(.floating) #jr-panel{max-height:none}#jr-top{padding:1px 5px}}
 #jr-save{justify-content:center;gap:6px;min-height:38px;font-size:15px}
 #jr-preferences #jr-save{margin:0}
 #jr-hint{position:relative;isolation:isolate;overflow:hidden}
@@ -701,10 +701,10 @@ small,#jr-notice,#jr-warning{color:var(--muted);font-size:15px;display:block}
   :host(:not(.floating)) #jr-panel{max-height:min(284px,42dvh)}
 }
 @media(min-width:1121px){
-  :host(:not(.floating)) #jr-panel{display:grid;grid-template-columns:auto minmax(0,1fr);max-height:min(230px,42dvh)}
+  :host(:not(.floating)) #jr-panel{max-height:min(64dvh,620px)}
   :host(:not(.floating)) #jr-scroll{grid-column:1/-1;min-height:0}
   :host(:not(.floating)) #jr-audio{padding:5px 8px;align-self:stretch;background:#042f36}
-  :host(:not(.floating)) form{grid-area:2/2;min-width:0}
+  :host(:not(.floating)) form{min-width:0}
   :host(:not(.floating)) #jr-warning,:host(:not(.floating)) #jr-notice{grid-column:1/-1}
   #jr-hint{padding:5px 10px;margin:5px 0}
   #jr-hint strong{display:inline;margin-inline-end:8px}
