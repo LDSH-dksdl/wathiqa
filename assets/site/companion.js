@@ -820,7 +820,7 @@ shadow.innerHTML=`
  <div id="jr-panel" hidden>
   <div id="jr-scroll">
    <div id="jr-review" hidden>
-    <label for="jr-summary">راجع الخلاصة وعدّلها قبل إضافتها للحوار</label>
+    <label for="jr-question">راجع الخلاصة في خانة الحوار قبل إضافتها، أو تجاهلها.</label>
     <textarea id="jr-summary" maxlength="800" rows="3"></textarea>
     <div class="row"><button id="jr-accept" class="gold">أضف إلى حواري</button><button id="jr-decline">تجاهل</button></div>
    </div>
@@ -994,7 +994,7 @@ function message(m,historical=false){
     if(m.move&&!m.next&&!row.childElementCount)row.append(button('افتح تدريب المعلم',()=>openTrainingMove()));
   }
   const options=document.createElement('details'),caption=document.createElement('summary');options.className='reply-options';caption.textContent='خيارات الرد';options.append(caption);
-  if(!m.summary){const handoffButton=button('انقل السؤال للمساعد',()=>handoff(m.q));handoffButton.className='assistant-handoff';(m.referral?row:options).append(handoffButton);}
+  if(!m.summary){const handoffButton=button('انقل السؤال للمساعد',()=>handoff(m.handoffQuestion||m.q));handoffButton.className='assistant-handoff';(m.referral?row:options).append(handoffButton);}
   options.append(button('حذف',()=>{
     stopVoice();
     lastSpoken='';
@@ -1379,8 +1379,8 @@ function practiceFeedback(q,card,check,rawQuestion=q){
   else if(card.id==='sec-1'&&/تدريب|معلم|دور[هة]/.test(q))reflection='إذا كان ما ذكرته إنجازًا للتدريب، فبأي مهمة جديدة ستعرف ما صار الطالب قادرًا على تطبيقه؟';
   else if(card.id==='sec-3'&&/سرع|وقت|متوسط/.test(q))reflection='كيف ستتحقق ممن لم تصل إليهم الخدمة، حتى لو تحسن المتوسط؟';
   else if(/شاهد|دليل|قياس|نتيج/.test(q))reflection='ما النتيجة التي لو ظهرت ستجعلك تراجع اقتراحك؟';
-  const opener='قلت: «'+quote+'». '+(overlap.length?'في كلامك ألفاظ متصلة بمعيار هذه المحطة. ':'دعنا نربط اقتراحك بمعيار هذه المحطة. ');
-  return opener+(card.criterion||card.brief||'نحتاج تحديد الشاهد من النص.')+' '+reflection+' لا أحكم على صحة الإجابة الحرة آليًا.';
+  const opener=overlap.length?'اقتراحك يتصل بالفكرة التي نقرأها. ':'لنربط اقتراحك بما نقرأه. ';
+  return opener+reflection+' '+(card.criterion||card.brief||'نحتاج تحديد الشاهد من النص.')+' هذا نقاش مفتوح، وليس تقييمًا لإجابتك.';
 }
 async function openTrainingMove(){
   if(!saved&&!tab){
@@ -1463,7 +1463,7 @@ function localAnswer(s,q,card,entity,check,rawQuestion=q){
     s.guidancePending=null;s.guidanceResult=null;trainingOpen=false;
     return reply(checkAnswer(q,card,check),null,{subject:id,practice:true,cue:'review'});
   }
-  if(answering&&!readerQuestion(q)&&!/^(?:قرات|فهمت|تابع|كمل|التالي)/.test(q)){
+  if(answering&&!readerQuestion(q)&&!/^(?:قرات|فهمت|تابع|كمل|التالي|اكمل|افتح|خذني|خدني|انتقل|ارجع|اريد|بدي)/.test(q)){
     s.guidancePending=null;s.guidanceResult=null;trainingOpen=false;
     return reply(practiceFeedback(q,card,check,rawQuestion),null,{subject:id,practice:true,cue:'review'});
   }
@@ -1505,9 +1505,10 @@ function localAnswer(s,q,card,entity,check,rawQuestion=q){
       claims:{[section]:understood?'understood':'read'},readReport:understood?null:section
     });
   }
-  if(section&&/^(التالي|تابع|كمل|اكمل|بعدها)/.test(q)){
+  if(section&&/^(التالي|تابع|كمل|اكمل|بعدها|كملي|تابعي)(?:\s|$|[.!؟?])/.test(q)){
+    trainingOpen=false;s.guidancePending=null;
     const next=fullPath[fullPath.indexOf(section)+1];
-    return reply(next?'هل نفتح «'+label(next)+'»؟':'وصلت إلى نهاية الأقسام.',next);
+    return reply(next?'ننتقل إلى «'+label(next)+'».':'وصلت إلى نهاية الأقسام.',next,{navigate:next?{key:next}:null});
   }
   if(/فقرة|النص الاصلي|اقتباس/.test(q)){
     const excerpt=card.source?.find(item=>item.excerpt.length>55)?.excerpt;
@@ -1549,7 +1550,7 @@ async function discuss(question,card,entity,previous){
     return {guided:true,answer:'هل تقصد «'+subject.title+'» أم «'+ranked[1].record.title+'»؟'};
   if(previous?.practice&&subject.id===previous.subject&&/شاهد|دليل|قياس|نجاح|نتيج/.test(question)&&!(/مصدر|مرجع|مراجع/.test(question))){
     const example=subject.id==='sec-2'?'في مثال القاعة، إعلان الموعد الجديد ليس شاهدًا كافيًا. افحص هل تمكّن العاملون الذين فاتتهم الخدمة من الانتفاع بها بعد التعديل.':subject.id==='sec-1'?'قارن قدرة الطالب على تطبيق ما تعلمه في مهمة جديدة بإنجاز التدريب نفسه. لا يكفي عدد المتدربين.':subject.criterion;
-    if(example)return {guided:true,explicit,subject:subject.id,answer:example+' ما الملاحظة التي ستجعلك تعيد النظر في اقتراحك؟',cue:'review'};
+    if(example)return {guided:true,explicit,subject:subject.id,answer:example,cue:'review'};
   }
   if(/مصدر|مرجع|مراجع|استند|وسع|توسع|الاصل|اصلها|اصل المفهوم|من وين جاي/.test(question)){
     const library=(await guideFile('library.json')).find(item=>item.id===subject.id);
@@ -1562,7 +1563,7 @@ async function discuss(question,card,entity,previous){
   }
   if(/مثال|اجرب|تمرين/.test(question)&&subject.action){return {guided:true,explicit,subject:subject.id,answer:explainEntity(subject),cue:'review'};}
   if(/مثال|اجرب|تمرين/.test(question)&&subject.prompt){
-    return {guided:true,explicit,subject:subject.id,answer:'لنجرب «'+subject.title+'». '+(subject.question||subject.prompt)+' '+(subject.criterion?'للمقارنة: '+subject.criterion:'')};
+    return {guided:true,explicit,subject:subject.id,answer:subject.question||subject.prompt};
   }
   if(/اشرح|فسر|بسط|شو يعني|ما معنى|ماذا يعني|وضح|كيف افهم/.test(question)){
     const explanation=subject.action?explainEntity(subject):repair(subject);
@@ -1573,10 +1574,90 @@ async function discuss(question,card,entity,previous){
   if(!value)return null;
   return {guided:true,subject:subject.id,explicit,answer:'في «'+subject.title+'»'+ '، '+value};
 }
+// Natural requests use the same local cards, checks, and navigation recipes.
+async function conversationIntent(q,card,entity,previous,discussion){
+  const reply=(answer,extra={})=>({guided:true,answer,...extra});
+  const plain=q.trim().replace(/[.!؟?]+$/,'');
+  const genericGoal=/^(?:(?:انا|لو سمحت|طيب)\s+)?(?:(?:اريد|بدي|حاب|حابب|احب)\s+(?:ان\s+)?)?(?:افهم(?: الفكرة| المشروع| الوثيقة)?|اطبق(?:ها| الفكرة| المشروع)?|اتخذ قرار(?:ا)?|اتحقق من المصادر|اتحقق من المراجع|اعرف المصادر)(?:\s+فقط)?$/;
+  if(genericGoal.test(plain)){
+    const goal=/اطبق/.test(plain)?'apply':/اتخذ/.test(plain)?'decide':/مصادر|مراجع/.test(plain)?'research':'learn';
+    if(goal==='research'){
+      const lib=await guideFile('library.json');
+      const record=lib.find(v=>v.id===card?.id)||lib.find(v=>v.id==='sec-2');
+      return reply('للتحقق، نميّز نص الوثيقة عما تدعمه المراجع. '+(record?.sources?.length?'في «'+record.title+'» من المراجع المرتبطة: '+record.sources.slice(0,2).map(v=>v.label).join('، ')+'. ':'')+'نراجع المصدر وحدود الاستدلال قبل اعتماد النتيجة.',{goal,sources:true,subject:record?.id});
+    }
+    if(goal==='decide')return reply('نبدأ بتحديد النتيجة المطلوبة للناس، ثم نقارن البدائل والقيود ومن يملك القرار. أقترح أن نفتح صفحة القرار لتجربة ذلك على قضية محددة.',{goal,next:'#decision'});
+    if(goal==='apply')return reply('لنبدأ بما تعذّر على الإنسان فعله، ثم نختار حركة مناسبة ونحدد شرطها وشاهد تحققها. أخبرني عن الحالة التي تهمك، أو نطّلع على الحزم التي تجمع مجالات العمل.',{goal,next:'#sec-12'});
+    return reply(card&&card.id!=='cover'?repair(card):'الفكرة الأساسية هي أن نجاح كل جهة في نشاطها لا يكفي وحده؛ المهم ما تغيّر في حياة الإنسان. قد يكون العائق في جهة واحدة أو في العلاقة بين الجهات. نبدأ بالفكرة في صفحة واحدة.',{goal,...(card?.id==='cover'?{next:'#idea'}:{subject:card?.id})});
+  }
+  if(/^(?:اعطني|اعطيني|ارني|ورجيني|ما|شو)\s*(?:خيارات التمرين|الخيارات|المعيار)(?:\s|$)/.test(plain)&&trainingOpen&&card){
+    const check=(await guideFile('checks.json'))[card.id];
+    const choice=/خيارات/.test(plain)&&check?.choices?.length?check.choices.map(c=>c.text).join('؛ '):card.criterion;
+    return reply(choice||card.brief,{subject:card.id,practice:true});
+  }
+  if(/^(?:اعطني|اعطيني|هات|ارني|ورجيني)\s+مثال(?:ا)?(?: عملي| بسيط| حواري)?$/.test(plain)&&card){
+    const focus=previous?.subject&&previous.subject!==card.id?
+      await (guidanceManifest.entityIndex[previous.subject]?guideEntity(previous.subject):guideCard(previous.subject)):entity||card;
+    if(focus?.action)return reply(explainEntity(focus),{subject:focus.id});
+    if(focus?.id==='sec-2')return reply('تخيّل قاعة عامة مجانية مفتوحة في وقت دوام الموظفين. المورد موجود، لكن شرط الوقت يمنعهم من استخدامه. تغيير الموعد يتيح الانتفاع، ثم نتحقق هل تمكنوا من الحضور فعلًا. هذا مثال توضيحي.',{subject:focus.id});
+    if(focus?.id==='sec-1')return reply('مثلًا، قد تنهي المدرسة تدريب المعلمين، لكن يبقى الطالب عاجزًا عن حل مسألة جديدة. نبحث عن سبب تعطل التطبيق لا عن عدد الدورات وحده. هذا مثال توضيحي.',{subject:focus.id});
+    const example=(await guideFile('dialogues.json')).find(v=>v.at===focus?.id&&/مثال|جرب|تطبيق/.test(normalize(v.user||'')));
+    return reply(example?.reply||focus?.question||focus?.brief||repair(card),{subject:focus?.id});
+  }
+  if(/^(?:افتح(?:ي)?|خذني|خدني|وديني|انقلني|انتقل(?: بي)?|روح(?:ي)? (?:الى|على)|دلني|ارشدني)(?:\s|$)/.test(plain)){
+    const target=plain.replace(/^(?:افتح(?:ي)?|خذني|خدني|وديني|انقلني|انتقل(?: بي)?|روح(?:ي)?|دلني|ارشدني)\s*(?:لي|الى|على)?\s*/,'').trim();
+    if(/^(?:المصادر|المراجع|مكتبة المصادر|مكتبة المراجع)$/.test(target))return reply('نفتح مكتبة المصادر ونراجع الأصل الذي تحتاجه.',{sources:true,navigate:{key:'#wq-kb-fab'}});
+    if(/^(?:هذا الموضع|الفقرة|الموضع|النص الاصلي|هذا|هناك)$/.test(target)&&previous?.subject){
+      const id=previous.subject;const meta=guidanceManifest?.entityIndex[id]||guidanceManifest?.cardIndex[id];
+      if(meta)return reply('إلى «'+meta.title+'».',{subject:id,openSubject:true,navigate:{id}});
+    }
+    const aliases=[[/^(?:الفكرة|الفكرة في صفحة(?: واحدة)?)$/,'sec-i41'],[/^السؤال الام$/,'sec-2'],[/^(?:الوثيقة كاملة|الوثيقة الكاملة|المسار الكامل)$/,'full'],[/^(?:المسار القصير|المختصر)$/,'sec-sp'],[/^(?:الحزم|الحزم السبع)$/,'sec-12'],[/^(?:الجهات|نصيب الجهات)$/,'sec-13'],[/^(?:الملحق|الملحق التنفيذي)$/,'annex'],[/^(?:المستكشف|مستكشف الحركات)$/,'explore'],[/^(?:المرصد|مرصد التطوير)$/,'obs.home'],[/^(?:المختبر|مختبر الفرص)$/,'lab.1'],[/^(?:القرار|صفحة القرار)$/,'p-dec'],[/^(?:مكتبة الكتب|الكتب)$/,'books'],[/^(?:سجل البناء)$/,'record'],[/^(?:مستكشف الوثيقة)$/,'ref.browse'],[/^(?:خريطة التجارب|الخريطة)$/,'world.0'],[/^(?:الجاهزية الوطنية)$/,'national']];
+    const n=target.match(/^(?:القسم|قسم)\s*(\d{1,2})$/);
+    let id=n?'sec-'+Number(n[1]):aliases.find(([re])=>re.test(target))?.[1];
+    if(!id&&discussion?.explicit&&discussion.subject)id=discussion.subject;
+    if(!id){
+      const matches=Object.entries(guidanceManifest?.cardIndex||{}).filter(([,v])=>normalize(v.title)===target);
+      if(matches.length===1)id=matches[0][0];
+    }
+    const meta=guidanceManifest?.cardIndex[id]||guidanceManifest?.entityIndex[id];
+    if(meta)return reply('ننتقل إلى «'+meta.title+'».',{subject:id,openSubject:true,navigate:{id},...(id==='full'?{path:'full'}:id==='sec-sp'?{path:'short'}:{})});
+    return reply('لم أحدد الموضع بثقة. صف لي ما تريد قراءته، وسأبحث عنه دون حاجة إلى رمز.');
+  }
+  if(/^(?:اقرا|اريد قراءة|بدي اقرا|خلينا نقرا)\s+(?:الوثيقة كاملة|الوثيقة الكاملة|المسار الكامل)$/.test(plain))return reply('نبدأ من القسم الأول ونقرأ بالوتيرة التي تناسبك.',{path:'full',next:'#sec-1',navigate:{key:'#sec-1'}});
+  if(/^(?:اقرا|اريد قراءة|بدي اقرا|خلينا نقرا)\s+(?:المسار القصير|المختصر)$/.test(plain))return reply('نبدأ بالمسار القصير.',{path:'short',next:'#short',navigate:{id:'sec-sp'}});
+  if(/^(?:ارجع|رجعني|عودي|عد بي|ارجعيني)(?:\s|$)/.test(plain)){
+    const frame=state.guidanceFrames?.at(-1),recent=state.visits.filter(v=>v.key!==current?.key).sort((a,b)=>b.at-a.at)[0];
+    const point=frame?.point||recent;
+    if(point)return reply('نعود إلى «'+label(point.key)+'».',{next:point.key,popFrame:!!frame,navigate:{point}});
+  }
+  if(/^(?:كمل|كملي|تابع|تابعي|اكمل|التالي|بعدها|نتابع)(?:\s|$)/.test(plain)&&!fullPath.includes(current?.key)&&card?.next&&guidanceManifest?.cardIndex[card.next])
+    return reply('نتابع إلى «'+guidanceManifest.cardIndex[card.next].title+'».',{subject:card.next,navigate:{id:card.next}});
+  if(/^(?:اسالي المساعد|اسال المساعد|انقلي السؤال للمساعد|انقل السؤال للمساعد)$/.test(plain)&&previous?.q)return reply('يمكنني نقل السؤال إلى مسودة المساعد بعد مراجعتك لها.',{referral:true,handoffQuestion:previous.q});
+  return null;
+}
+async function followConversation(nav){
+  if(nav.point){
+    const point=nav.point,url=visitURL(point);
+    if(point.key.split('#')[0]===route){returnTo(point);return}
+    if(!saved&&!tab&&!confirm('الرحلة مؤقتة هنا. هل تفتح الموضع دون نقل الحوار؟'))return;
+    returnTo(point);location.assign(url);return;
+  }
+  if(nav.key){const a=link(nav.key);a.click();return}
+  if(nav.id==='library'){link('#wq-kb-fab').click();return}
+  if(guidanceManifest?.cardIndex[nav.id]){await guideFollow(nav.id,nav.id!==guideCardId());return}
+  const meta=guidanceManifest?.entityIndex[nav.id],url=meta&&guideDestination({entry:{href:meta.href}});
+  if(!url)return;
+  if(url.pathname!==location.pathname&&!tab&&!saved&&!confirm('الرحلة مؤقتة هنا. هل تفتح الصفحة دون نقل الحوار؟'))return;
+  await visit(true);
+  if(current){const point=framePoint();await change(s=>{s.guidanceFrames=[...(s.guidanceFrames||[]),{key:point.key,point,goal:s.goal,dialogue:s.dialogue}]})}
+  if(url.pathname!==location.pathname)returnTo({key:url.pathname.slice(base.pathname.length).replace(/index\.html$/,'')});
+  location.assign(url.href);
+}
 shadow.querySelector('form').onsubmit=async e=>{
   e.preventDefault();
   const question=ui('question').value.trim();
   if(!question)return;
+  if(!ui('review').hidden){await ui('accept').onclick();return}
   stopVoice();lastSpoken='';
   notice('');
   paused=false;
@@ -1589,14 +1670,15 @@ shadow.querySelector('form').onsubmit=async e=>{
   const normalized=normalize(question);
   const previous=state.messages.filter(m=>m.context===context).at(-1);
   const discussion=await discuss(normalized,card,entity,previous).catch(()=>null);
+  const intent=await conversationIntent(normalized,card,entity,previous,discussion).catch(()=>null);
   await change(s=>{
     if(!current||submitted!==context||ui('question').value.trim()!==question||conversation!==s.dialogue||contextOf(position())!==context||id!==guideCardId()||caseId!==byId('case')?.value||token!==s.guidancePending?.token){
       notice('تغيّر الموضع أو السؤال. راجع سؤالك هنا قبل الإرسال.');return;
     }
-    const anchored=localAnswer(s,normalized,card,entity,check,question);
+    const anchored=intent||localAnswer(s,normalized,card,entity,check,question);
     const priorSubject=previous?.subject&&previous.subject!==id&&discussion?.subject===previous.subject;
     const crossTopic=(discussion?.explicit||priorSubject)&&discussion.subject!==id&&!anchored?.next&&!anchored?.transient&&!anchored?.claims&&!anchored?.practice&&(!trainingOpen||readerQuestion(normalized));
-    const m=(crossTopic?discussion:anchored)||discussion||advise(s,question);
+    const m=intent||(crossTopic?discussion:anchored)||discussion||advise(s,question);
     if(m.transient){
       s.pending=null;
       notice(m.answer);
@@ -1608,11 +1690,16 @@ shadow.querySelector('form').onsubmit=async e=>{
     s.pending=uid();
     s.messages.push({...m,q:question,id:s.pending,at:Date.now(),context,place:entity?.title||card?.title||label(current.key)});
     if(m.goal)s.goal=m.goal;
+    if(m.path)s.readingPath=m.path;
+    if(m.navigate||m.goal){trainingOpen=false;s.guidancePending=null;}
     if(m.popFrame)s.guidanceFrames?.pop();
     if(m.readReport)s.readReports={...s.readReports,[m.readReport]:Date.now()};
   });
   const reply=state.messages.at(-1);
-  if(reply&&reply.id===state.pending&&reply.q===question&&state.dialogue===conversation)announce(voiceReply(reply));
+  if(reply&&reply.id===state.pending&&reply.q===question&&state.dialogue===conversation){
+    if(reply.navigate)await followConversation(reply.navigate);
+    else announce(voiceReply(reply));
+  }
   ui('scroll').scrollTop=ui('scroll').scrollHeight;
   ui('question').focus({preventScroll:true});
 };
@@ -1645,12 +1732,14 @@ async function handoff(q){
     location.href=rootPath('index.html#'+(state.readingPath==='full'?'full':state.readingPath==='short'?'short':'sec-i41'));
   }catch{notice('تعذّر نقل المسودة. يمكنك نسخ السؤال يدويًا.')}
 }
+let reviewDraft='';
 function discardSummary(){
-  ui('summary').value='';ui('review').hidden=true;
+  if(!ui('review').hidden)ui('question').value=reviewDraft;
+  reviewDraft='';ui('summary').value='';ui('review').hidden=true;
 }
 ui('decline').onclick=()=>{discardSummary();ui('question').focus()};
 ui('accept').onclick=async()=>{
-  const text=ui('summary').value.trim();
+  const text=ui('question').value.trim();
   if(!text)return;
   paused=false;
   discardSummary();
@@ -1666,12 +1755,13 @@ ui('accept').onclick=async()=>{
 };
 document.addEventListener('wq-review-summary',event=>{
   if(typeof event.detail!=='string'||!event.detail.trim())return;
-  if(ui('summary').value&&!confirm('هل تستبدل الخلاصة التي تراجعها؟'))return;
+  if(!ui('review').hidden&&!confirm('هل تستبدل الخلاصة التي تراجعها؟'))return;
+  if(ui('review').hidden)reviewDraft=ui('question').value;
   byId('ai-close')?.click();
   toggle(true);
-  ui('summary').value=event.detail.slice(0,800);
+  ui('question').value=event.detail.slice(0,800);
   ui('review').hidden=false;
-  ui('scroll').scrollTop=0;ui('summary').focus({preventScroll:true});
+  ui('scroll').scrollTop=0;ui('question').focus({preventScroll:true});
 });
 function receiveDraft(){
   try{
@@ -1688,7 +1778,7 @@ if(slot){
 // Keep the mute preference separate from reading data, including page-only journeys.
 const muteKey=storeKey+'.muted';
 let voiceMode=true, lastSpoken='', awaitInteraction=false;
-let mic, speech, playing, stationVoiceTimer, stationCue='', stationCueAt=0;
+let mic, speech, playing, stationVoiceTimer, stationCue='', stationCueAt=0,lastAutoCue='',lastAutoAt=0;
 function preference(key){
   try{return localStorage.getItem(key)}catch{return null}
 }
@@ -1797,7 +1887,9 @@ function scheduleStationVoice(context){
   },850);
 }
 function announce(text){
-  if(voiceMode && !mic && activePage())speak(text,null,true);
+  if(!text||!voiceMode||mic||!activePage())return;
+  if(text===lastAutoCue&&Date.now()-lastAutoAt<22000)return;
+  lastAutoCue=text;lastAutoAt=Date.now();speak(text,null,true);
 }
 function announceGuide(){
   const text=guideText();
