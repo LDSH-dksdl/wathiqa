@@ -330,3 +330,19 @@ html[data-gdnav] .sx-bar,html[data-gdnav] .sx-band{display:none!important}
 .wq-n5-links a.wq-n5-primary{background:#0b4f5c;color:#fff;border-color:#0b4f5c}
 .wq-n5-links a.wq-n5-primary:hover,.wq-n5-links a.wq-n5-primary:focus-visible{background:#07383f}
 @media print{.wq-n5-bar{display:none!important}}
+
+/* Author follow-up 8238666844: toolbar and captions only. */
+@media screen {
+ #app .vw-bar{padding-block:4px}
+ #app .vw-bar .vw-tabs>.vw-btn,#app .vw-bar .gn-more>summary,#app .vw-bar .dt-btn{font-size:12px;padding:5px 7px;min-height:32px}
+ #app .vw-bar .vw-tabs,#app .vw-bar .vw-end{gap:4px}
+ #app .vw-bar .vw-orientation{display:flex;flex-direction:column;gap:2px;border:0;background:transparent}
+ #app .vw-bar .vw-orientation .vw-btn{display:flex;align-items:center;justify-content:center;gap:5px;font-size:13px;padding:2px 6px;min-height:27px}
+ #app .vw-bar .vw-orientation .vw-btn:before{content:'';display:inline-block;width:11px;height:15px;border:1.5px solid currentColor;border-radius:2px}
+ #app .vw-bar .vw-orientation [data-orientation=landscape]:before{width:15px;height:11px}
+ #app .vw-bar .gn-panel .gn-card .gn-nm{font-size:13px;white-space:nowrap;padding:5px 3px;background:rgba(2,31,38,.55);border:0;box-shadow:none}
+ #app .vw-bar .gn-panel .gn-card img{mix-blend-mode:normal;filter:none;opacity:1}
+ #app .vw-bar .gn-panel .gn-card{aspect-ratio:1.8;height:auto}
+}
+
+@media screen and (min-width:1121px){#app .vw-bar > .vw-row:first-child{grid-template-columns:max-content minmax(0,540px) max-content;justify-content:space-between}}

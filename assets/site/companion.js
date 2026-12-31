@@ -34,7 +34,7 @@ const sections = ['','من أين بدأ المشروع','السؤال الأم'
 const modes = {'sec-sp':'المسار القصير','sec-i41':'الفكرة في صفحة','p-dec':'القرار','p-end':'الختام',
   'sec-ob':'عرض المشروع','sec-i1006':'خاتمة','sec-hk':'المعرفة الإنسانية','sec-i1011':'قاموس مبسّط',
   'sec-i1015':'مثالان يوضّحان الطريقة','sec-ij':'أين تجد وثائق المشروع',
-  'part-1':'الأساس','part-2':'الطريقة','part-3':'الحامل والقياس','part-4':'أين نقف','part-5':'الختام','part-6':'الملاحق',short:'المسار القصير',decision:'القرار',idea:'الفكرة في صفحة', 'sec-toc':'الفهرس', cover:'الغلاف'};
+  'part-1':'الأساس','part-2':'الطريقة','part-3':'الحامل والقياس','part-4':'أين نقف','part-5':'الختام','part-6':'الملاحق',full:'الوثيقة كاملة',short:'المسار القصير',decision:'القرار',idea:'الفكرة في صفحة', 'sec-toc':'الفهرس', cover:'الغلاف'};
 const rootPath = path => new URL(path || 'index.html', base);
 const label = key => {
   const [path,id] = key.split('#');
@@ -335,6 +335,8 @@ function returnTo(v){
 // A small, editable route graph. Evidence comes only from reader statements.
 // Each step pairs an actual destination with something the reader can try there.
 const steps = {
+  '#idea':['لنبدأ بالفكرة الأساسية والسؤال الأم في صفحة الفكرة الموجودة.','بعدها اختر المسار القصير أو الوثيقة كاملة، كما يناسبك.'],
+  '#full':['تابع الوثيقة كاملة من بدايتها.','تقدّم بالوتيرة التي تناسبك، وسأحفظ موضعك ضمن إذن الحفظ.'],
   '#short':['حدّد السؤال الذي تريد أن تجيب عنه الوثيقة.','اربط السؤال الأم بقرار واحد في واقعك.'],
   '#sec-12':['تعرّف إلى الحزم السبع قبل اختيار حركة.','اختر حزمة تناسب سؤالك واشرح سبب اختيارك.'],
   '#sec-13':['الحزمة تحدد مجال العمل. بقي تعيين من يستطيع أن يبدأ.','سمِّ جهة واحدة وحدّد نصيبها وحدود قدرتها.'],
@@ -378,9 +380,11 @@ function evidence(s){
 }
 function advise(s,question){
   const q=normalize(question);
+  const starting=!s.readingPath && s.messages.every(m=>m.next==='#idea') && !s.visits.some(v=>!['#cover','#idea'].includes(v.key));
+  if(starting && (!question || /(?:وين|اين|كيف|من اين)\s+(?:ابدا|البداية)|اريد ان افهم/.test(q)))return {q:question,answer:steps['#idea'].join(' '),next:'#idea'};
   const goal=/اطبق|تطبيق|انفذ/.test(q)?'apply':/اتخذ قرار|اصنع قرار/.test(q)?'decide':
     /اتحقق|اوثق/.test(q)?'research':/اريد ان افهم/.test(q)?'learn':s.goal||'learn';
-  const path=paths[goal];
+  const path=s.readingPath==='full' && goal==='learn'?['#full',...paths.learn.filter(k=>k!=='#short')]:paths[goal];
   const mentioned=topics.map(([re,k])=>[q.search(re),k]).filter(([i])=>i>=0).sort((a,b)=>a[0]-b[0]);
   const facts=evidence(s),claims={};
   let clarify=false,priorTopics=[];
@@ -502,11 +506,11 @@ const shadow=container.attachShadow({mode:'open'});
 const ui=id=>shadow.getElementById('jr-'+id);
 const sheet=new CSSStyleSheet();
 sheet.replaceSync(`
-:host{display:block;position:relative;min-width:0;max-width:100%;color:#fff;font:500 16px/1.68 "Journey Arabic","IBM Plex Sans Arabic",Tahoma,Arial,sans-serif;letter-spacing:normal;white-space:normal;text-align:right;--gold:#ffdf99;--muted:#c0dddb;--line:#ffffff2e}
+:host{display:block;position:relative;min-width:0;max-width:100%;color:#fff;font:500 14px/1.6 "Journey Arabic","IBM Plex Sans Arabic",Tahoma,Arial,sans-serif;letter-spacing:normal;white-space:normal;text-align:right;--gold:#ffdf99;--muted:#c0dddb;--line:#ffffff2e}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 :host(.floating){position:fixed;right:max(8px,env(safe-area-inset-right));bottom:24dvh;z-index:61;width:max-content;max-width:calc(100vw - 16px)}
-:host(.floating.open){width:458px;bottom:max(84px,13dvh)}
+:host(.floating.open){width:390px;bottom:max(84px,13dvh)}
 #jr-card{background:radial-gradient(ellipse at 92% 0%,#155c61,transparent 58%),linear-gradient(120deg,#062f39,#083f45);border:1px solid #cfad70;border-radius:17px;box-shadow:0 7px 22px #052d3926,inset 0 1px #fff2;overflow:hidden}
 :host(.floating) #jr-card{box-shadow:0 6px 26px #082c3940}
 :host(.floating:not(.open)) #jr-card{border-radius:24px}
@@ -529,19 +533,19 @@ svg{display:block;flex:none;width:19px;height:19px;fill:none;stroke:currentColor
 #jr-trail a{white-space:nowrap;min-height:30px;font-size:15px;border:1px solid var(--line);border-radius:18px;text-decoration:none;padding:2px 10px;color:#fff}
 #jr-trail a[aria-current]{background:#ffdf99;color:#103d40;border-color:#ffe8b7;font-weight:700}
 #jr-trail a[aria-current]:before{content:'';border-radius:50%;background:#126464;width:7px;height:7px}
-#jr-panel{border-top:1px solid var(--line);max-height:var(--journey-height,min(53dvh,460px));display:flex;flex-direction:column;min-height:0}
-:host(.floating) #jr-panel{max-height:58dvh}
-#jr-scroll{overflow:auto;overscroll-behavior:contain;padding:10px 12px;scrollbar-width:thin;scrollbar-color:#82b0ae transparent}
+#jr-panel{border-top:1px solid var(--line);max-height:min(var(--journey-height,340px),240px,34dvh);display:flex;flex-direction:column;min-height:0}
+:host(.floating) #jr-panel{max-height:48dvh}
+#jr-scroll{overflow:auto;overscroll-behavior:contain;padding:7px 10px;scrollbar-width:thin;scrollbar-color:#82b0ae transparent}
 #jr-options,#jr-dialogue article{padding:9px 0;border-top:1px solid var(--line);margin-top:8px}
 #jr-options .row{margin-top:7px}
 #jr-manage{background:#ffdf99;color:#06343b;border:2px solid #fff0c8;font-weight:800;box-shadow:0 0 0 1px #07383d}
 #jr-dialogue .assistant-handoff{background:#ffdf99;color:#07383d;border:2px solid #fff0c8;font-weight:800;padding:7px 12px}
-#jr-preferences{justify-content:space-between;font-size:16px}
+#jr-preferences{justify-content:space-between;font-size:14px}
 #jr-preferences select{max-width:100%}
 #jr-preferences button{margin-inline-start:auto}
-#jr-hint{margin:12px 0 5px;padding:12px 16px;background:linear-gradient(110deg,#fffcf2,#f4ead2);border-inline-start:4px solid #dfb360;border-radius:12px;color:#143f43;font-size:16px;line-height:1.65;box-shadow:0 4px 12px #00212829}
+#jr-hint{margin:7px 0 4px;padding:8px 11px;text-align:center;background:linear-gradient(110deg,#fffcf2,#f4ead2);border-inline-start:4px solid #dfb360;border-radius:12px;color:#143f43;font-size:15px;line-height:1.65;box-shadow:0 4px 12px #00212829}
 #jr-hint strong{display:block;color:#805117;font-size:15px;font-weight:700}
-#jr-card #jr-hint a{color:#07545b;width:fit-content;font-size:16px;min-height:30px}
+#jr-card #jr-hint a{color:#07545b;width:fit-content;margin-inline:auto;font-size:16px;min-height:30px}
 #jr-name,#jr-hint strong{font-family:"Noto Kufi Arabic","Journey Arabic","IBM Plex Sans Arabic",Tahoma,sans-serif}
 #jr-name{font-size:16px}
 #jr-audio{font-size:15px;padding:5px 10px 0;gap:5px}
@@ -576,7 +580,11 @@ small,#jr-notice,#jr-warning{color:var(--muted);font-size:15px;display:block}
 #jr-notice:not(:empty),#jr-warning:not(:empty){padding:4px 10px;color:#ffdf99}
 #jr-consent{margin:9px 0 0}
 #jr-consent small{margin-bottom:5px}
-@media(max-width:480px){#jr-top{padding:3px 6px}#jr-trail a{font-size:14px;padding:3px 8px}#jr-audio{font-size:14px;padding-inline:6px;gap:4px}#jr-audio button{padding-inline:6px}#jr-name{font-size:15px}#jr-scroll{padding:7px 9px}#jr-panel{max-height:var(--journey-height,54dvh)}}
+#jr-consent:not(.details) #jr-tab,#jr-consent:not(.details) #jr-temporary{display:none}
+#jr-paths{justify-content:center;margin-top:7px}
+#jr-paths a{font-size:14px;color:var(--gold);padding:4px 8px;border:1px solid var(--line);text-decoration:none}
+#jr-name{font-size:14px}#jr-toggle{min-height:30px}#jr-trail a{font-size:13px;min-height:28px}#jr-audio{font-size:13px}
+@media(max-width:480px){#jr-top{padding:3px 6px}#jr-trail a{font-size:14px;padding:3px 8px}#jr-audio{font-size:14px;padding-inline:6px;gap:4px}#jr-audio button{padding-inline:6px}#jr-name{font-size:15px}#jr-scroll{padding:7px 9px}#jr-panel{max-height:min(var(--journey-height,340px),250px,36dvh)}}
 @media(max-height:500px){:host(.floating.open){bottom:6px}#jr-panel,:host(.floating) #jr-panel{max-height:63dvh}#jr-top{padding:1px 5px}}
 @media print{:host{display:none!important}}
 `);
@@ -608,15 +616,14 @@ shadow.innerHTML=`
     <div class="row"><button id="jr-remove">احذف محطتي</button><button id="jr-clearChat">امسح الحوار</button><button id="jr-forget">امسح الكل</button></div>
    </div>
    <div id="jr-resume"></div>
-   <div id="jr-consent"><small>لمتابعة هدفك وحوارك ومواضع القراءة بين التبويبات، احفظها في هذا المتصفح حتى تمسحها.</small>
+   <div id="jr-consent"><small>أتحفظ رحلتك وحوارك للعودة إليهما؟ التفاصيل في «رحلتي».</small>
     <div class="row"><button id="jr-save" class="gold">احفظ عبر التبويبات</button><button id="jr-tab">في هذا التبويب فقط</button><button id="jr-temporary">هذه الصفحة فقط</button></div>
    </div>
-   <div id="jr-hint"></div>
+   <div id="jr-hint"></div><div id="jr-paths" class="row" hidden></div>
    <div id="jr-sounds" hidden>
     <small id="jr-voiceInfo"></small>
-    <div class="row"><select id="jr-speaker" aria-label="الصوت العربي"></select>
-     <select id="jr-rate" aria-label="سرعة النطق"><option value="0.82">متمهّل</option><option value="0.96" selected>معتدل</option><option value="1.12">سريع</option></select>
-     <button id="jr-sample">جرّب الصوت</button></div>
+    <div class="row"><select id="jr-rate" aria-label="سرعة النطق"><option value="0.82">بطيء</option><option value="0.96" selected>معتدل</option><option value="1.12">سريع</option></select>
+     </div>
    </div>
    <div id="jr-dialogue" aria-live="polite"></div>
   </div>
@@ -778,6 +785,7 @@ function render(){
   ui('goal').value=state.goal;
   ui('remove').disabled=!selected;
   ui('consent').hidden=saved||((temporary||tab)&&ui('options').hidden);
+  ui('consent').classList.toggle('details',!ui('options').hidden);
   ui('tab').hidden=tab;
   ui('memory').textContent=saved?'تتزامن رحلتك بين تبويبات هذا المتصفح حتى تمسحها. الزيارة تُسجّل تلقائيًا، والقراءة والفهم تختارهما أنت.':tab?'تستمر الرحلة والحوار في هذا التبويب حتى إغلاقه.':'الرحلة مؤقتة في هذه الصفحة.';
   ui('manage').textContent=saved?'رحلتي · متزامنة':tab?'رحلتي · التبويب':'رحلتي';
@@ -795,6 +803,17 @@ function render(){
   const heading=document.createElement('strong');
   heading.textContent='خطوتك القادمة';
   ui('hint').replaceChildren(heading,document.createTextNode(guide.answer),link(guide.next));
+  const choose=ui('paths');
+  choose.hidden=!!state.readingPath || state.messages.some(m=>m.next!=='#idea') || !state.visits.some(v=>v.key==='#idea') || !['#idea','#cover'].includes(key);
+  if(!choose.hidden && !choose.childElementCount){
+    for(const [choice,title] of [['short','المسار القصير'],['full','الوثيقة كاملة']]){
+      const a=document.createElement('a');a.textContent=title;a.href=rootPath('index.html#'+choice);
+      a.onclick=async e=>{
+        if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey||e.button)return;
+        e.preventDefault();await change(s=>{s.readingPath=choice});await visit(true);location.assign(a.href);
+      };choose.append(a);
+    }
+  }
   const historyMark=JSON.stringify(state.messages.map(m=>m.id));
   if(historyMark!==dialogueMark){
     ui('dialogue').replaceChildren(...state.messages.map(message));
@@ -1025,41 +1044,11 @@ ui('voice').onclick=()=>{
     notice('أستمع… اضغط الميكروفون للإيقاف.');
   }catch{stopVoice();notice('تعذّر الإملاء. يمكنك كتابة السؤال.')}
 };
-// Web Speech exposes no gender field. Automatically use only a known or explicitly
-// labelled female voice. A locale by itself is never evidence of a speaker's identity.
-function suggested(v){
-  return v.localService && /Amany|أماني|أنثى|أنثوي|\bfemale\b|Laila|ليلى|Salma|سلمى|Majedah|Mariam|مريم/i.test(v.name)
-    && !/espeak|robot|compact/i.test(v.name);
-}
-function rank(v){
-  const syrian=/^ar[-_]SY(?:$|[-_])/i.test(v.lang);
-  const enhanced=/premium|enhanced|neural|natural|محسن|طبيعي/i.test(v.name);
-  return (v.localService?8:0)+(suggested(v)?4:0)+(syrian?2:0)+(enhanced?1:0);
-}
-function selectedVoice(){
-  return voices.find(v=>v.voiceURI===ui('speaker').value);
-}
-function refreshVoices(preferSaved=false){
-  const select=ui('speaker');
-  const old=select.value;
-  const preferred=preference(speakerKey);
-  voices=Array.from(window.speechSynthesis?.getVoices()||[]).filter(v=>v.voiceURI && /^ar(?:[-_]|$)/i.test(v.lang))
-    .sort((a,b)=>rank(b)-rank(a));
-  const local=voices.find(v=>v.localService && v.voiceURI===preferred);
-  const choice=(!preferSaved && voices.find(v=>v.voiceURI===old)) || local || voices.find(suggested);
-  select.replaceChildren(new Option(voices.length?'اختر صوتًا للتجربة':'لا صوت عربي متاح على هذا الجهاز',''));
-  for(const v of voices){
-    select.add(new Option(v.name+' · '+v.lang+' · '+(v.localService?'محلي':'خارجي'),v.voiceURI));
-  }
-  select.value=choice?.voiceURI||'';
-  ui('sample').disabled=!choice;
-  ui('voiceInfo').textContent=choice?'جرّب النبرة قبل متابعة القراءة.':
-    voices.length?'اختر صوتًا من القائمة وجرّبه.':'ثبّت صوتًا عربيًا ضمن أصوات الجهاز ثم أعد فتح ضبط الصوت.';
-}
+function refreshVoices(){}
 function spokenText(text){
   return String(text||'').normalize('NFKC')
     .replace(/\[ref:[^\]]*\]|https?:\/\/\S+|#[\w-]+/gi,' ')
-    .replace(/[\u064B-\u065F\u0670\u06D6-\u06EDـ]/g,'')
+    .replace(/ـ/g,'')
     .replace(/[^\p{Script=Arabic}\s،.!؟]/gu,' ')
     .replace(/\s+/g,' ').trim();
 }
@@ -1095,57 +1084,7 @@ function announceGuide(){
   if(text!==lastSpoken)announce(text);
 }
 function speak(text,control,automatic=false){
-  if(!activePage() || mic)return;
-  if(speech && control && playing===control){stopVoice();return}
-  const phrase=spokenText(text);
-  if(!phrase || (speech && automatic && speech.text===phrase))return;
-  stopVoice();
-  if(!voices.length)refreshVoices();
-  const voice=selectedVoice();
-  if(!voice){
-    awaitInteraction=automatic;
-    notice(voices.length?'اختر نبرة تناسبك من «ضبط الصوت».':'لم يظهر صوت عربي على جهازك. راجع «ضبط الصوت».');
-    return;
-  }
-  if(!voice.localService && externalVoice!==voice.voiceURI){
-    if(automatic)return;
-    if(!confirm('هذا الصوت خارجي. هل تسمح بإرسال عبارة النطق إلى خدمته '+(voiceMode?'حتى الكتم أو إغلاق الرفيق؟':'لهذه المرة؟')) || !activePage())return;
-    if(voiceMode)externalVoice=voice.voiceURI;
-  }
-  notice('');
-  const ticket=requestNumber;
-  const start=()=>{
-    if(ticket!==requestNumber || !activePage() || mic || (automatic&&!voiceMode))return;
-    return new Promise(resolve=>{
-      releaseVoice=resolve;
-      try{
-        const line=speech=new SpeechSynthesisUtterance(phrase);
-        line.voice=voice;line.lang=voice.lang;line.rate=Number(ui('rate').value);
-        ui('stop').hidden=false;
-        playing=control;
-        if(control)control.textContent='إيقاف';
-        line.onstart=()=>{if(speech===line)lastSpoken=text};
-        line.onend=()=>{
-          if(speech!==line)return;
-          speech=null;
-          stopVoice();
-        };
-        line.onerror=e=>{
-          if(speech!==line)return;
-          line.onend();
-          awaitInteraction=automatic && e.error==='not-allowed';
-          if(!awaitInteraction)notice('تعذّر تشغيل هذا الصوت. جرّب صوتًا آخر من ضبط الصوت.');
-        };
-        speechSynthesis.speak(line);
-      }catch{
-        stopVoice();notice('تعذّر بدء النطق في هذا المتصفح.');
-      }
-    });
-  };
-  if(navigator.locks){
-    navigator.locks.request(storeKey+'.speaking',{ifAvailable:true},lock=>lock && start())
-      .catch(()=>{if(ticket===requestNumber)stopVoice()});
-  }else start();
+  if(!automatic)notice('الصوت الأنثوي الموحد بانتظار تفعيل المورد الآمن واعتماد العينة. يمكنك متابعة القراءة نصيًا.');
 }
 ui('stop').onclick=stopVoice;
 ui('enable').onclick=()=>{
@@ -1160,27 +1099,10 @@ ui('settings').onclick=()=>{
   ui('settings').setAttribute('aria-expanded',String(!section.hidden));
   if(!section.hidden){refreshVoices();section.scrollIntoView({block:'nearest'})}
 };
-ui('speaker').onchange=()=>{
-  stopVoice();externalVoice=null;
-  const v=selectedVoice();
-  ui('sample').disabled=!v;
-  try{
-    if(v?.localService)localStorage.setItem(speakerKey,v.voiceURI);
-    else localStorage.removeItem(speakerKey);
-  }catch{}
-  ui('voiceInfo').textContent=v?.localService?'سيُستخدم هذا الصوت المحلي في زياراتك التالية.':'جرّب الصوت قبل المتابعة.';
-};
-ui('sample').onclick=()=>speak('أهلين فيك. أنا رفيقتك بالقراءة. شو رأيك نبلش سوا؟');
 ui('replay').onclick=()=>speak(lastSpoken||guideText());
-shadow.addEventListener('click',e=>{
-  if(awaitInteraction && [ui('question'),ui('manage'),ui('save'),ui('tab')].includes(e.target))announce(guideText());
-});
-window.speechSynthesis?.addEventListener?.('voiceschanged',()=>{
-  refreshVoices();
-  if(awaitInteraction && selectedVoice()?.localService && navigator.userActivation?.isActive)announce(guideText());
-});
 setMode(preference(muteKey)!=='1');
 refreshVoices();
+ui('voiceInfo').textContent='صوت أنثوي موحد: بانتظار التفعيل الآمن واعتماد العينة.';
 
 function installGuide(){
   const guide=document.querySelector('body > .wq-tour-reopen');
