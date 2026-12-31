@@ -947,7 +947,7 @@ function message(m,historical=false){
       if(!trainingOpen){ui('training').querySelector('[data-start-practice]')?.click();return}
       ui('question').focus();
     }));
-    if(m.subject&&m.subject!==guideCardId()){
+    if(m.subject&&(m.openSubject||m.subject!==guideCardId())){
       const meta=guidanceManifest?.entityIndex[m.subject]||guidanceManifest?.cardIndex[m.subject];
       const url=meta&&guideDestination({entry:{href:meta.href}});
       if(url){
@@ -1409,14 +1409,20 @@ function repair(card){
   if(card.id==='sec-1')return 'إنجاز الجهة هو ما فعلته المؤسسة، مثل إنهاء تدريب المعلمين. أما النتيجة فهي ما صار الطالب قادرًا على فعله بعد التدريب. افحص الاثنين، ثم ابحث عن شرط حال دون التطبيق.';
   if(card.id==='sec-2')return 'الموجود هو المورد المتاح، والممكن هو القدرة على استخدامه عند اكتمال الشروط، والنتيجة هي ما تحقق فعلًا. مثل القاعة: وجودها لا يكفي إذا فات موعدها العاملين. نغيّر الشرط، ثم نبحث عن شاهد على الانتفاع.';
   if(card.id==='sec-3')return 'سرعة الإجراء تقيس أداء المؤسسة، لكنها لا تكشف وحدها من انتفع ومن حُرم. نراجع وصول الناس وحفظ حقوقهم وما تغيّر لهم، لا المتوسط وحده.';
+  if(card.id==='sec-4')return 'الإنسان ليس متلقيًا فقط، والمؤسسة ليست الغاية. مثلًا، يستطيع الطالب أن يعلّل جوابه، وتتيح له المدرسة بيئة تشجعه على ذلك؛ ويشارك هو في تحسين تجربته. نفحص قدرته والشرط المحيط بها معًا.';
+  if(card.id==='sec-5')return 'نبدأ بمعرفة أين يقع العائق. إذا استطاعت الجهة المسؤولة تعديل موعد القاعة وحدها وكان ذلك كافيًا للانتفاع، فلا داعي لإضافة جهات. أما إذا كان الموعد مرتبطًا بقاعدة لدى جهة أخرى، فنختبر تلك العلاقة قبل اقتراح التنسيق.';
+  if(card.id==='sec-6')return 'هذه المفاهيم طريقة مقترحة لفهم الواقع وليست قوانين مثبتة. مثلًا، لا يكفي أن نقول إن التناغم مفيد؛ نحدد أي علاقة بين الجهات ستتغير، وما النتيجة المتوقعة، وما الملاحظة التي قد تضعف تفسيرنا.';
+  if(card.id==='sec-12')return 'الحزم تجمع مجالات عمل مرتبطة بقدرة الإنسان، لا أنشطة تُجمع لمجرد الجمع. لكل حزمة غاية وتغيير وطرف وعلامة على تحقق الانتفاع. ابدأ باختيار ما تعذر على الإنسان فعله، ثم انظر إلى الحزمة التي قد تساعده على ذلك.';
+  if(card.id==='sec-13')return 'نصيب الجهة هو ما تستطيع المساهمة به ضمن صلاحيتها. تبدأ بالموارد القائمة، فإن احتاجت كلفة إضافية لا تملك اعتمادها، تثبت الحاجة وترفعها إلى المخوّل بدل أن تعد بما لا تملك.';
+  if(card.id==='sec-14')return 'القدرة هنا ليست جهازًا جديدًا أو سلطة بديلة. هي عمل مهني ومنهجي قد يبدأ بشخص ثم فريق صغير يساعد صاحب القضية على فهمها وصوغ البدائل، ويبقى القرار عند صاحب الصلاحية.';
   return [card.repair||card.brief||card.aim,card.criterion&&card.criterion!==card.brief?'ولفحص الفكرة: '+card.criterion:null,card.question&&card.question!==card.criterion?'مثال للفهم: '+card.question:null].filter(Boolean).join(' ');
 }
-function practiceFeedback(q,card,check){
+function practiceFeedback(q,card,check,rawQuestion=q){
   const exact=check?.choices?.find(c=>normalize(c.text)===q);
   if(exact)return exact.reply;
   const words=new Set(questionWords(q));
   const overlap=[...new Set(questionWords(card.criterion||card.brief))].filter(w=>words.has(w));
-  const quote=q.trim().split(/\s+/).slice(0,14).join(' ')+(q.trim().split(/\s+/).length>14?'…':'');
+  const quote=rawQuestion.trim().split(/\s+/).slice(0,14).join(' ')+(rawQuestion.trim().split(/\s+/).length>14?'…':'');
   let reflection='ما الشاهد الذي ستعتمد عليه في جوابك؟';
   if(card.id==='sec-2'&&/موعد|وقت|دوام|مساء|صباح/.test(q))reflection='إن كان اقتراحك تعديل الموعد، فكيف ستعرف بعد التعديل أن من فاتهم الانتفاع تمكنوا منه فعلًا؟';
   else if(card.id==='sec-1'&&/تدريب|معلم|دور[هة]/.test(q))reflection='إذا كان ما ذكرته إنجازًا للتدريب، فبأي مهمة جديدة ستعرف ما صار الطالب قادرًا على تطبيقه؟';
@@ -1464,11 +1470,25 @@ function checkAnswer(q,card,check){
   }
   return 'للمقارنة الذاتية، '+repair(card);
 }
-function localAnswer(s,q,card,entity,check){
+function readerQuestion(q){
+  return /[؟?]|^(?:هل|كيف|لماذا|ليش|شو (?:يعني|هو|هي|ال)|ما (?:معنى|هو|هي|الشرط|الشروط|الدليل|الشاهد|المصدر|المراجع|الفرق|المقصود)|ماذا|اين|وين|من (?:اين|وين)|اشرح|فسر|بسط|وضح|مصدر|مرجع|اعطيني|اعطني|حدثيني|احكي|اريد معرفة|بدي اعرف|ابحث|استكشف)(?:\s|$|ها|لي)/.test(q);
+}
+function namedConditions(text){
+  return (text||'').replace(/(^|[^\p{L}\p{N}]|و)([أابتجدخسشعغفمن]\d+)(?![\p{L}\p{N}])/gu,(all,prefix,id)=>{
+    const title=guidanceManifest?.entityIndex['move-'+id]?.title;
+    return title?prefix+'«'+title+'»':all;
+  });
+}
+function explainEntity(subject){
+  if(subject.id==='move-ت1')return 'نراجع أولًا ما تسأل عنه الاختبارات الآن. ثم نجرّب أسئلة تطلب من الطالب تعليل جوابه والمقارنة، ونضع معيارًا واضحًا للتصحيح. نبحث عن علامة مقترحة: هل يستطيع تعليل جوابه في حالة جديدة لم يتدرّب عليها؟';
+  if(subject.id==='move-ت2')return 'في مثال تعليمي افتراضي، نقيس ما يستطيع الطالب فعله قبل التغيير، ثم في مهمة أخرى مماثلة في الصعوبة بعده. لا تكفي الدرجات الخام وحدها. نختبر صلاحية مؤشر التحسن، أي هل يقيس التغير المقصود فعلًا، قبل ربطه بتقييم المدرسة. ولا محاسبة قبل التأهيل.';
+  return [subject.action,subject.condition&&'قبل البدء: '+namedConditions(subject.condition),subject.evidence&&'كيف نوثّق التنفيذ؟ '+subject.evidence,subject.mark&&'علامة التغير المقترحة: '+subject.mark+'؛ يلزم التحقق من وقوعها.'].filter(Boolean).join(' ');
+}
+function localAnswer(s,q,card,entity,check,rawQuestion=q){
   const id=card?.id;
   const reply=(answer,next=null,extra={})=>({guided:true,answer,next,...extra});
   const section=fullPath.includes(current?.key)?current.key:null;
-  if(/^(?:تخط|اتخط|بلا سؤال|بدون (?:اختبار|اسئلة)|لا اريد (?:اختبار|اسئلة))/.test(q)){
+  if(/^(?:تخط|اتخط|بلا سؤال|بدون (?:اختبار|اسئلة|اسئله)|لا اريد (?:اختبار|اسئلة|اسئله)|ما بدي (?:اسئلة|اسئله|اختبار)|مش عايز (?:اسئلة|اختبار))/.test(q)){
     trainingOpen=false;skippedGuidance=true;s.guidancePending=null;
     return reply('نتابع دون سؤال.',section?fullPath[fullPath.indexOf(section)+1]:null);
   }
@@ -1492,11 +1512,11 @@ function localAnswer(s,q,card,entity,check){
     s.guidancePending=null;s.guidanceResult=null;trainingOpen=false;
     return reply(checkAnswer(q,card,check),null,{subject:id,practice:true,cue:'review'});
   }
-  if(answering&&!/[؟?]|^(?:هل|كيف|لماذا|ما معنى|شو يعني|اشرح|وضح|مصدر|مرجع|اعطيني|اعطني|قرات|فهمت|تابع|كمل|التالي)/.test(q)){
+  if(answering&&!readerQuestion(q)&&!/^(?:قرات|فهمت|تابع|كمل|التالي)/.test(q)){
     s.guidancePending=null;s.guidanceResult=null;trainingOpen=false;
-    return reply(practiceFeedback(q,card,check),null,{subject:id,practice:true,cue:'review'});
+    return reply(practiceFeedback(q,card,check,rawQuestion),null,{subject:id,practice:true,cue:'review'});
   }
-  if(!answering&&/^(?:اجرب|خلينا نجرب|بدي اجرب|اريد تمرين|اعطني تمرين|اعطيني تمرين|تمرين)/.test(q)){
+  if(!answering&&/^(?:اجرب|جربيني|جربني|خلينا نجرب|خليني اجرب|خليني جرب|بدي اجرب|بدي جرب|اريد تمرين|اعطني تمرين|اعطيني تمرين|عطيني تمرين|تمرين)(?:\s|$|[؟?!])/.test(q)){
     trainingOpen=true;showCriterion=false;skippedGuidance=false;
     s.guidanceResult=null;s.guidancePending={card:id,check:id,token:uid(),dialogue:s.dialogue,context:contextOf(current)};
     return reply(check?.prompt||card.question||card.prompt||card.title,null,{subject:id,practice:true,cue:'review'});
@@ -1509,9 +1529,9 @@ function localAnswer(s,q,card,entity,check){
     return reply('في مثال تعليمي افتراضي، جرّب مهمة جديدة واسأل الطالب عن دليله. هل غيّر الدليل حكم المصحّح؟',null,{move:true});
   if(entity?.mark&&/علام|تغير|دليل|شاهد|اثر|تاثير|اثبات|ثبت|شرط|كيف/.test(q)){
     const source='في حركة «'+entity.title+'» ';
-    if(/شرط|شروط/.test(q))return reply(source+'الشروط المقترحة هي '+entity.condition+'.');
+    if(/شرط|شروط/.test(q))return reply(source+'الشروط المقترحة هي '+namedConditions(entity.condition)+'.',null,{subject:entity.id});
     const evidenceText=/دليل|شاهد|اثر|اثبات|ثبت/.test(q)?'شاهد التنفيذ المقترح هو '+entity.evidence+' ':'';
-    return reply(source+evidenceText+'علامة التغيّر التي نبحث عنها هي أن '+entity.mark+' يلزم التحقق من وقوعها، ولا تثبت البطاقة أثرًا سببيًا.');
+    return reply(source+evidenceText+'علامة التغيّر التي نبحث عنها هي أن '+entity.mark+' يلزم التحقق من وقوعها، ولا تثبت البطاقة أثرًا سببيًا.',null,{subject:entity.id});
   }
   if(id==='lab.2'&&/هدف|تعذر|مطابقة|اعتراف|حزمة|محدود|ما المتاح|كم متاح/.test(q))
     return reply(matchAnswer()||'اختر حالة المطابقة وأظهر نتيجتها لنراجع الهدف والمتاح.',null,{transient:true});
@@ -1552,7 +1572,7 @@ const conversationalStopWords=new Set(['كيف','لماذا','يعني','ماذ�
 let documentRecords;
 async function discuss(question,card,entity,previous){
   if(!card||!guidanceManifest)return null;
-  const follow=/^(طيب|وماذا|ومتى|وكيف|ولماذا|واذا|اذا|وضح اكثر|فصل|اعطني مثال|وما |وماهي|وماهو|اشرحها|وضحها|شو يعني|ما معنى (?:ذلك|هذا|هذه))|شاهد|الدليل|الشرط|شروط|علامة|مصدر|مرجع|مراجع|توسع|طبقه|طبّق/.test(question);
+  const follow=/^(طيب|وماذا|ومتى|وكيف|ولماذا|واذا|اذا|وضح اكثر|فصل|اعطني مثال|اعطيني مثال|هات مثال|وما |وماهي|وماهو|اشرحها|وضحها|شو يعني|ما معنى (?:ذلك|هذا|هذه))|شاهد|الدليل|الشرط|شروط|علامة|مصدر|مرجع|مراجع|توسع|طبقه|طبّق/.test(question);
   const fields=/شاهد|دليل|اثبات|مصدر/.test(question)?['evidence','source','criterion']:
     /شرط|شروط|متى|حدود/.test(question)?['condition','criterion','repair']:
     /علامه|علامة|اثر|نتيجه/.test(question)?['mark','criterion']:
@@ -1571,7 +1591,7 @@ async function discuss(question,card,entity,previous){
   const best=ranked[0];
   const explicit=!!best&&(question.includes(normalize(best.record.title))||tokens.includes(normalize(best.record.id)));
   const here=prior||entity||card;
-  const asksAboutHere=/هذه|هذا|هنا|اشرح|فسر|بسط|اعطيني مثال|اعطني مثال|قصدك|تقصد|وضح|بكلام ابسط/.test(question);
+  const asksAboutHere=/هذه|هذا|هنا|اشرح|فسر|بسط|اعطيني مثال|اعطني مثال|هات مثال|قصدك|تقصد|وضح|بكلام ابسط|ما معنى|شو يعني/.test(question);
   const subject=explicit?best.record:follow?here:best?.score>=4?best.record:asksAboutHere?here:null;
   if(!subject)return null;
   if(subject===best?.record&&ranked[1]?.score===best.score&&ranked[1].record.title!==subject.title&&!follow)
@@ -1580,21 +1600,24 @@ async function discuss(question,card,entity,previous){
     const example=subject.id==='sec-2'?'في مثال القاعة، إعلان الموعد الجديد ليس شاهدًا كافيًا. افحص هل تمكّن العاملون الذين فاتتهم الخدمة من الانتفاع بها بعد التعديل.':subject.id==='sec-1'?'قارن قدرة الطالب على تطبيق ما تعلمه في مهمة جديدة بإنجاز التدريب نفسه. لا يكفي عدد المتدربين.':subject.criterion;
     if(example)return {guided:true,explicit,subject:subject.id,answer:example+' ما الملاحظة التي ستجعلك تعيد النظر في اقتراحك؟',cue:'review'};
   }
-  if(/مصدر|مرجع|مراجع|استند|وسع|توسع/.test(question)){
+  if(/مصدر|مرجع|مراجع|استند|وسع|توسع|الاصل|اصلها|اصل المفهوم|من وين جاي/.test(question)){
     const library=(await guideFile('library.json')).find(item=>item.id===subject.id);
     if(library?.synthesis?.length){
       const references=library.sources.map(item=>item.label).slice(0,2);
       return {guided:true,explicit,subject:subject.id,sources:true,answer:'في «'+subject.title+'»، '+library.synthesis.join(' ')+(references.length?' من المراجع المرتبطة بهذا القسم: '+references.join('، ')+'.':'')};
     }
+    if(guidanceManifest.entityIndex[subject.id]&&subject.evidence)return {guided:true,explicit,subject:subject.id,openSubject:true,answer:'يمكنك فتح سجل «'+subject.title+'» وقراءة موضعه وشروطه. الشاهد المقترح للتنفيذ: '+subject.evidence+'؛ وجود السجل لا يثبت وقوع الأثر.'};
+    if(/الاصل|اصلها|اصل المفهوم|من وين جاي/.test(question)&&subject.source?.length){const excerpt=subject.source.find(v=>v.excerpt?.length>45)?.excerpt;return {guided:true,explicit,subject:subject.id,openSubject:true,answer:'ارجع إلى موضع «'+subject.title+'» في الوثيقة.'+(excerpt?' ومن سياقه: «'+excerpt+'»':'')};}
   }
+  if(/مثال|اجرب|تمرين/.test(question)&&subject.action){return {guided:true,explicit,subject:subject.id,answer:explainEntity(subject),cue:'review'};}
   if(/مثال|اجرب|تمرين/.test(question)&&subject.prompt){
     return {guided:true,explicit,subject:subject.id,answer:'لنجرب «'+subject.title+'». '+(subject.question||subject.prompt)+' '+(subject.criterion?'للمقارنة: '+subject.criterion:'')};
   }
   if(/اشرح|فسر|بسط|شو يعني|ما معنى|ماذا يعني|وضح|كيف افهم/.test(question)){
-    const explanation=subject.action?[subject.action,subject.condition&&'قبل ذلك: '+subject.condition,subject.evidence&&'وللتحقق: '+subject.evidence].filter(Boolean).join(' '):repair(subject);
+    const explanation=subject.action?explainEntity(subject):repair(subject);
     if(explanation)return {guided:true,explicit,subject:subject.id,answer:'المقصود بـ«'+subject.title+'»: '+explanation,cue:'review'};
   }
-  const values=fields.map(field=>field==='source'?subject.source?.find(s=>s.excerpt?.length>45)?.excerpt:subject[field]).filter(Boolean);
+  const values=fields.map(field=>field==='source'?subject.source?.find(s=>s.excerpt?.length>45)?.excerpt:field==='condition'?namedConditions(subject[field]):subject[field]).filter(Boolean);
   const value=values.find(v=>!previous?.answer?.includes(v))||values[0]||subject.brief||subject.action;
   if(!value)return null;
   return {guided:true,subject:subject.id,explicit,answer:'في «'+subject.title+'»'+ '، '+value+(subject.question&&value!==subject.question&&!previous?.answer?.includes(subject.question)?' '+subject.question:'')};
@@ -1619,9 +1642,9 @@ shadow.querySelector('form').onsubmit=async e=>{
     if(!current||submitted!==context||ui('question').value.trim()!==question||conversation!==s.dialogue||contextOf(position())!==context||id!==guideCardId()||caseId!==byId('case')?.value||token!==s.guidancePending?.token){
       notice('تغيّر الموضع أو السؤال. راجع سؤالك هنا قبل الإرسال.');return;
     }
-    const anchored=localAnswer(s,normalized,card,entity,check);
+    const anchored=localAnswer(s,normalized,card,entity,check,question);
     const priorSubject=previous?.subject&&previous.subject!==id&&discussion?.subject===previous.subject;
-    const crossTopic=(discussion?.explicit||priorSubject)&&discussion.subject!==id&&!anchored?.next&&!anchored?.transient&&!anchored?.claims&&!anchored?.practice&&!trainingOpen;
+    const crossTopic=(discussion?.explicit||priorSubject)&&discussion.subject!==id&&!anchored?.next&&!anchored?.transient&&!anchored?.claims&&!anchored?.practice&&(!trainingOpen||readerQuestion(normalized));
     const m=(crossTopic?discussion:anchored)||discussion||advise(s,question);
     if(m.transient){
       s.pending=null;
@@ -1631,8 +1654,8 @@ shadow.querySelector('form').onsubmit=async e=>{
     }
     if(m.readReport&&check&&m.claims?.[m.readReport]==='read'&&!skippedGuidance&&m.readReport===current.key){
       m.optional=true;
-      s.guidanceResult=null;s.guidancePending={card:id,check:id,token:uid(),dialogue:s.dialogue,context};
-      trainingOpen=true;
+      s.guidanceResult=null;s.guidancePending=null;
+      trainingOpen=false; // Offer practice only; start it when the reader chooses.
     }
     ui('question').value='';
     s.pending=uid();
