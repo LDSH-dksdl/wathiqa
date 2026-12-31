@@ -587,17 +587,17 @@ function advise(s,question){
   if(deep && next==='#sec-13'){
     check='لا تكفي تسمية الحزم. جرّب ربط حزمة واحدة بجهة قادرة على البدء، ثم بيّن ما تحتاجه من غيرها وكيف ستلاحظ الأثر.';
   }else if(deep){
-    check='اختبر فهمك دون الرجوع إلى النص. '+check;
+    check='إن أحببت أن تتعمق في الفكرة، '+check;
   }
-  let answer=reason+steps[next][0]+' '+check;
+  let answer=reason+steps[next][0]+(deep?' '+check:'');
   if(question && !mentioned.length && !pending && !deep && !follow &&
     !/هدف|اقرا|قرات|ابدا|اين|وين|اتجه|اذهب|خطو|تطبيق|اطبق|قرار|اتحقق|مسار|اريد|لماذا|التالي|فهم|اراجع/.test(q)){
-    answer='أستطيع توجيه رحلتك هنا. '+(byId('ai')?'للبحث في مضمون الوثيقة، انقل سؤالك إلى المساعد أدناه. ':'')+'أقترح أن تبدأ بهذا التمرين. '+check;
+    return {q:question,goal,claims,answer:'لم أجد في معرفتي المحلية جوابًا كافيًا لهذا السؤال. يمكنني مساعدتك في الوصول إلى الأصل أو نقل السؤال إلى المساعد بعد مراجعتك له.',referral:true};
   }
-  if(clarify)answer='هل تخبرني بما قرأته أم تسأل عن المحطة؟ يمكنك تحديد حالتها بنفسك. '+answer;
+  if(clarify)answer='هل تريد أن أشرح هذه المحطة، أم تقصد تسجيل موضع القراءة؟';
   if(question && !clarify && /اشرح|ما معنى|ما المقصود|ما هي|ما هو|الدليل|شاهد|فسر لي|ما الفرق|ما الفكرة/.test(q)){
-    const referral='أحتاج إلى شاهد من الوثيقة لشرح ذلك. اسأل المساعد عن «'+question+'» واطلب منه موضع الدليل.';
-    return {q:question,goal,next,claims,answer:referral,referral:true};
+    const referral='لا أجد شاهدًا كافيًا في معرفتي المحلية لشرح ذلك بثقة. يمكنني نقل سؤالك إلى مسودة المساعد لتراجعها قبل الإرسال.';
+    return {q:question,goal,claims,answer:referral,referral:true};
   }
   return {q:question,goal,next,claims,answer};
 
@@ -1616,8 +1616,8 @@ async function conversationIntent(q,card,entity,previous,discussion){
     const example=(await guideFile('dialogues.json')).find(v=>v.at===focus?.id&&/مثال|جرب|تطبيق/.test(normalize(v.user||'')));
     return reply(example?.reply||focus?.question||focus?.brief||repair(card),{subject:focus?.id});
   }
-  if(/^(?:افتح(?:ي)?|خذني|خدني|وديني|انقلني|انتقل(?: بي)?|روح(?:ي)? (?:الى|على)|دلني|ارشدني)(?:\s|$)/.test(plain)){
-    const target=plain.replace(/^(?:افتح(?:ي)?|خذني|خدني|وديني|انقلني|انتقل(?: بي)?|روح(?:ي)?|دلني|ارشدني)\s*(?:لي|الى|على)?\s*/,'').trim();
+  if(/^(?:افتح(?:ي)?|خذني|خذيني|خدني|خديني|وديني|انقلني|انتقل(?: بي)?|روح(?:ي)? (?:الى|على)|دلني|ارشدني)(?:\s|$)/.test(plain)){
+    const target=plain.replace(/^(?:افتح(?:ي)?|خذني|خذيني|خدني|خديني|وديني|انقلني|انتقل(?: بي)?|روح(?:ي)?|دلني|ارشدني)\s*(?:لي|الى|على)?\s*/,'').trim();
     if(/^(?:المصادر|المراجع|مكتبة المصادر|مكتبة المراجع)$/.test(target))return reply('نفتح مكتبة المصادر ونراجع الأصل الذي تحتاجه.',{sources:true,navigate:{key:'#wq-kb-fab'}});
     if(/^(?:هذا الموضع|الفقرة|الموضع|النص الاصلي|هذا|هناك)$/.test(target)&&previous?.subject){
       const id=previous.subject;const meta=guidanceManifest?.entityIndex[id]||guidanceManifest?.cardIndex[id];
