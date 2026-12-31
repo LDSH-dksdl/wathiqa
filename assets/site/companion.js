@@ -850,7 +850,9 @@ function render(){
         announce(choice);
         await change(s=>{s.readingPath=choice;s.pending=null});
         await visit(true);
-        location.assign(a.href);
+        // The document reader already handles these route hashes in place.
+        if(slot)location.hash=choice;
+        else location.assign(a.href);
       };choose.append(a);
     }
   }
