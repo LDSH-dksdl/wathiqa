@@ -1224,7 +1224,7 @@ async function renderTraining(area,card,nonce){
   const box=document.createElement('div');box.className='jr-practice';
   const prompt=document.createElement('p');prompt.textContent=check?.prompt||card.question||card.prompt;
   box.append(prompt);
-  const instruction=document.createElement('p');instruction.textContent='أجب بطريقتك في خانة الحوار أدناه، وسنناقش جوابك. يمكنك تخطّي التمرين.';box.append(instruction);
+  const instruction=document.createElement('p');instruction.textContent='أجب بطريقتك في خانة الحوار أدناه، وسنناقش جوابك. يخضع جوابك لاختيارك في حفظ الرحلة. يمكنك تخطّي التمرين.';box.append(instruction);
   const choiceRow=document.createElement('div');choiceRow.className='row';
   const choices=document.createElement('details'),choicesTitle=document.createElement('summary');choicesTitle.textContent='خيارات التمرين والمعيار';choices.append(choicesTitle);
   if(check?.choices){
@@ -1416,8 +1416,14 @@ function practiceFeedback(q,card,check){
   if(exact)return exact.reply;
   const words=new Set(questionWords(q));
   const overlap=[...new Set(questionWords(card.criterion||card.brief))].filter(w=>words.has(w));
-  const opener=overlap.length?'ذكرت جانبًا متصلًا بالمعيار («'+overlap.slice(0,3).join('، ')+'»).':'أفهم أن هذا هو اقتراحك. دعنا نقارنه بالمقطع.';
-  return opener+' '+(card.criterion||card.brief||'نحتاج تحديد الشاهد من النص.')+' ما الشاهد الذي ستعتمد عليه في جوابك؟ لا أحكم على صحة الإجابة الحرة آليًا.';
+  const quote=q.trim().split(/\s+/).slice(0,14).join(' ')+(q.trim().split(/\s+/).length>14?'…':'');
+  let reflection='ما الشاهد الذي ستعتمد عليه في جوابك؟';
+  if(card.id==='sec-2'&&/موعد|وقت|دوام|مساء|صباح/.test(q))reflection='إن كان اقتراحك تعديل الموعد، فكيف ستعرف بعد التعديل أن من فاتهم الانتفاع تمكنوا منه فعلًا؟';
+  else if(card.id==='sec-1'&&/تدريب|معلم|دور[هة]/.test(q))reflection='إذا كان ما ذكرته إنجازًا للتدريب، فبأي مهمة جديدة ستعرف ما صار الطالب قادرًا على تطبيقه؟';
+  else if(card.id==='sec-3'&&/سرع|وقت|متوسط/.test(q))reflection='كيف ستتحقق ممن لم تصل إليهم الخدمة، حتى لو تحسن المتوسط؟';
+  else if(/شاهد|دليل|قياس|نتيج/.test(q))reflection='ما النتيجة التي لو ظهرت ستجعلك تراجع اقتراحك؟';
+  const opener='قلت: «'+quote+'». '+(overlap.length?'في كلامك ألفاظ متصلة بمعيار هذه المحطة. ':'دعنا نربط اقتراحك بمعيار هذه المحطة. ');
+  return opener+(card.criterion||card.brief||'نحتاج تحديد الشاهد من النص.')+' '+reflection+' لا أحكم على صحة الإجابة الحرة آليًا.';
 }
 async function openTrainingMove(){
   if(!saved&&!tab){
@@ -1546,7 +1552,7 @@ const conversationalStopWords=new Set(['كيف','لماذا','يعني','ماذ�
 let documentRecords;
 async function discuss(question,card,entity,previous){
   if(!card||!guidanceManifest)return null;
-  const follow=/^(طيب|وماذا|ومتى|وكيف|ولماذا|واذا|اذا|وضح اكثر|فصل|اعطني مثال|وما |وماهي|وماهو|اشرحها|وضحها|شو يعني)|شاهد|الدليل|الشرط|شروط|علامة|مصدر|مرجع|مراجع|توسع|طبقه|طبّق/.test(question);
+  const follow=/^(طيب|وماذا|ومتى|وكيف|ولماذا|واذا|اذا|وضح اكثر|فصل|اعطني مثال|وما |وماهي|وماهو|اشرحها|وضحها|شو يعني|ما معنى (?:ذلك|هذا|هذه))|شاهد|الدليل|الشرط|شروط|علامة|مصدر|مرجع|مراجع|توسع|طبقه|طبّق/.test(question);
   const fields=/شاهد|دليل|اثبات|مصدر/.test(question)?['evidence','source','criterion']:
     /شرط|شروط|متى|حدود/.test(question)?['condition','criterion','repair']:
     /علامه|علامة|اثر|نتيجه/.test(question)?['mark','criterion']:
