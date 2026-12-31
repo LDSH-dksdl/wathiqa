@@ -256,6 +256,7 @@ html[data-gdnav] .sx-bar,html[data-gdnav] .sx-band{display:none!important}
   #app .vw-bar {padding:6px 10px;position:relative;transform:none}
   #app .vw-bar > .vw-row:first-child {grid-template-columns:1fr;gap:6px;padding:0}
   #app .vw-bar .vw-tabs,#app .vw-bar .vw-end {width:100%;justify-content:space-between;gap:2px;min-height:0}
+  #app .vw-bar .vw-tabs {justify-content:flex-start;gap:4px}
   #app .vw-bar .vw-tabs:has(.gn-more[open]) {margin-bottom:var(--menu-space)}
   #app .vw-bar .vw-end:has(.dt-panel:not([hidden])) {margin-bottom:var(--tools-space)}
   #app .vw-bar .dt {width:auto;flex:none}
@@ -264,6 +265,7 @@ html[data-gdnav] .sx-bar,html[data-gdnav] .sx-band{display:none!important}
   #app .vw-bar .gn-more {margin:0}
   #app .vw-bar .gn-panel,#app .vw-bar .dt-panel {max-height:32dvh;min-height:min(100px,32dvh)}
   #app .vw-bar .gn-panel .gn-card {height:76px}
+  #app .vw-bar:not(:has(#wq-journey.open)) .gn-panel{max-height:min(54dvh,355px)}
   #app .vw-bar .vw-meta {font-size:11.5px}
   #app .vw-bar .vw-zoom .vw-btn {padding:5px;min-width:32px}
   #app .vw-bar .vw-end {grid-row:2}
@@ -275,7 +277,6 @@ html[data-gdnav] .sx-bar,html[data-gdnav] .sx-band{display:none!important}
 }
 @media screen {
   #app .vw-bar .gn-panel .gn-card[href="./annex/"] {--c:#f2c56b}
-  #app .vw-bar .gn-panel .gn-card[href="./annex/"] .gn-nm {background:#0b4149}
 }
 @media screen and (max-width:1120px) {
   #app .vw-bar .vw-end {flex-direction:row;align-items:center}
@@ -300,11 +301,23 @@ html[data-gdnav] .sx-bar,html[data-gdnav] .sx-band{display:none!important}
   html.reader-resizing {overflow-anchor:none}
 }
 
-/* Keep the executive annex and video entry legible within the shared reader cards. */
-#app .vw-bar .gn-panel .gn-card[href="./annex/"]{background:#0b4149;border:1px solid #69b5b6}
-#app .vw-bar .gn-panel .gn-card[href="./annex/"] .gn-nm{background:#0b4149}
-#app .vw-bar .gn-panel .vid-list-btn .gn-nm{right:7px;bottom:7px;padding:4px 8px;font-size:12px;max-width:calc(100% - 14px)}
-
+/* A single caption layer leaves the illustrations visible above it. */
+@media screen and (min-width:1121px){
+ #app .vw-bar .vw-tabs{min-width:max-content;justify-content:flex-start;gap:4px}
+ #app .vw-bar .gn-panel{width:max(356px,100%);max-width:calc(100vw - 24px);left:auto}
+ #app .vw-bar .gn-panel .gn-card{height:104px}
+}
+#app .vw-bar .gn-panel .gn-card{border:1px solid #78afaa75;background:#073940;--c:#f2c56b}
+#app .vw-bar .gn-panel .gn-card:before{display:none}
+#app .vw-bar .gn-panel .gn-card .gn-nm{
+ inset:auto 0 0;justify-content:center;white-space:nowrap;gap:0;max-width:none;
+ padding:17px 3px 6px;border-radius:0;font:700 16px/1.5 "IBM Plex Sans Arabic",Tahoma,sans-serif;
+ background:linear-gradient(transparent,rgba(2,31,38,.85) 47%,#032a31);text-shadow:0 1px 3px #002428
+}
+#app .vw-bar .gn-nm i,#app .vw-bar .gn-nm:before,#app .vw-bar .gn-nm:after{display:none}
+#app .vw-bar .gn-card[href="./annex/"] .gn-th{background:#0b4f5c}
+#app .vw-bar .gn-card[href="./annex/"] img{mix-blend-mode:luminosity;opacity:.76;filter:invert(1);object-position:center 45%}
+@media(max-width:365px){#app .vw-bar .gn-panel .gn-card .gn-nm{font-size:15px}}
 /* N5: Decision-mode National Readiness bar and single-row functional distinction inside .gn-panel. */
 .wq-n5-bar{box-sizing:border-box;width:min(100% - 24px,980px);margin:14px auto 4px;padding:12px 14px;border:1px solid #b6d0d1;border-inline-start:4px solid #0b4f5c;border-radius:12px;background:#f2f8f8;color:#0e373c;display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;justify-content:space-between;direction:rtl}
 .wq-n5-bar[hidden]{display:none!important}
@@ -316,9 +329,24 @@ html[data-gdnav] .sx-bar,html[data-gdnav] .sx-band{display:none!important}
 .wq-n5-links a:hover,.wq-n5-links a:focus-visible{background:#e3f1f1;border-color:#0b4f5c;outline:none}
 .wq-n5-links a.wq-n5-primary{background:#0b4f5c;color:#fff;border-color:#0b4f5c}
 .wq-n5-links a.wq-n5-primary:hover,.wq-n5-links a.wq-n5-primary:focus-visible{background:#07383f}
-.wq-gn-legend{margin-top:8px;padding:8px 10px;border-top:1px solid rgba(255,255,255,.16);display:flex;flex-direction:column;gap:5px;font-size:12px;line-height:1.55;color:#d6e9ea;direction:rtl;text-align:right}
-.wq-gn-legend a{color:#ffdf99;text-decoration:underline;text-underline-offset:2px}
-.wq-gn-legend .wq-gn-nr{align-self:flex-start;display:inline-flex;padding:4px 10px;border-radius:8px;background:#0e535c;border:1px solid #75b9ba;color:#fff;text-decoration:none;font-weight:700}
-.wq-gn-legend .wq-gn-nr:hover,.wq-gn-legend .wq-gn-nr:focus-visible{background:#126873}
-.wq-gn-legend p{margin:0;color:#cfe4e5}
-@media print{.wq-n5-bar,.wq-gn-legend{display:none!important}}
+@media print{.wq-n5-bar{display:none!important}}
+
+/* Author follow-up 8238666844: toolbar and captions only. */
+@media screen {
+ #app .vw-bar{padding-block:4px}
+ #app .vw-bar .vw-tabs>.vw-btn,#app .vw-bar .gn-more>summary,#app .vw-bar .dt-btn{font-size:12px;padding:5px 7px;min-height:32px}
+ #app .vw-bar .vw-tabs,#app .vw-bar .vw-end{gap:4px}
+ #app .vw-bar .vw-end{justify-content:flex-start;gap:8px}
+ #app .vw-bar .vw-orientation{display:flex;flex-direction:column;gap:3px;border:0;background:transparent;overflow:visible;border-radius:0}
+ #app .vw-bar .vw-orientation .vw-btn{display:flex;align-items:center;justify-content:center;gap:5px;font-size:13px;padding:2px 6px;min-height:29px;min-width:76px;border:1px solid var(--vw-line);border-radius:8px}
+ #app .vw-bar .vw-orientation .vw-btn:before{content:'';display:inline-block;width:11px;height:15px;border:1.5px solid currentColor;border-radius:2px}
+ #app .vw-bar .vw-orientation [data-orientation=landscape]:before{width:15px;height:11px}
+ #app .vw-bar .gn-panel .gn-card .gn-nm{font-size:14px;white-space:nowrap;padding:4px 3px;background:rgba(2,31,38,.62);border:0;box-shadow:none}
+ #app .vw-bar .gn-panel .gn-card img{mix-blend-mode:normal;filter:none;opacity:1}
+ #app .vw-bar .gn-panel .gn-card{aspect-ratio:1.8;height:auto;border:0}
+}
+
+@media screen and (min-width:1121px){
+ #app .vw-bar > .vw-row:first-child{grid-template-columns:max-content minmax(0,1fr) max-content;gap:10px}
+ #app .vw-bar .gn-more{margin:0}
+}

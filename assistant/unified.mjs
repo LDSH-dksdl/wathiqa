@@ -125,12 +125,19 @@ function documentLink(n){
  url.hash='page='+footerNumber(other)+'&order=ip';
  return url.href;
 }
+function readingQuestion(q){return q.split(' — سياق القراءة:')[0].trim()}
 function pageRequest(q){
  const m=/^(?:(?:افتح|اعرض|أظهر|اظهر|أين|اين|ما في|ما عنوان)\s+)?(?:ص|الصفحة|صفحة)\s*([0-9٠-٩]{1,3})[؟? .]*$/u.exec(q.trim());
  if(!m)return null;
  return Number(m[1].replace(/[٠-٩]/g,d=>d.charCodeAt(0)-1632));
 }
+const companionHelp='يساعدك رفيق القراءة على تحديد هدفك واستئناف رحلتك. اختر «في هذا التبويب» ليستمر الحوار بين المكونات. أستطيع شرح النص بشواهده، ثم تختار ما تنقله إلى الرفيق وتحدّد بنفسك ما فهمت.';
+function asksAboutCompanion(q){
+ return /^(ما (?:هو |دور )?رفيق القراءة|كيف (?:أستخدم|استخدم|أستعمل|أعود إلى) رفيق القراءة|ما الفرق بينك وبين رفيق القراءة)[؟?\s]*$/.test(q.trim());
+}
 async function pageAnswer(q){
+ q=readingQuestion(q);
+ if(asksAboutCompanion(q))return companionHelp;
  const n=pageRequest(q);
  if(scope!=='document'||n===null)return null;
  await retrieve();
@@ -156,11 +163,31 @@ function linkFor(r,ids,links){
  const role=key.match(/^role-([^ -]+)-(.+)$/);if(role&&(ids.move||[]).includes(role[1])&&(ids.actor||[]).includes(role[2]))return local('annex',{move:role[1],actor:role[2]});
  try{const u=new URL(r.url);if(u.origin==='https://ldsh-dksdl.github.io'&&u.pathname.startsWith('/wathiqa/'))return u.href;}catch(e){}return null;
 }
+// Keep the suggestion local. Only the reader can move an excerpt between tools.
+function offerReadingStep(host,question,answer){
+  if(!$('wq-journey')||!answer?.trim())return;
+  const topic=readingQuestion(question).split('\n')[0].trim().slice(0,80);
+  const review=el('button','أخبر رفيق القراءة بما فهمته عن «'+topic+'»');
+  review.type='button';
+  review.className='wq-review-step';
+  review.addEventListener('click',()=>{
+    const excerpt=answer.replace(/\[ref:[^\]\r\n]*\]|\*\*/g,'').replace(/\s+/g,' ').trim().slice(0,480);
+    const chosen=prompt('اختر خلاصة للمراجعة مع الرفيق. يمكنك التعديل أو إلغاء النقل.',topic+' — '+excerpt);
+    if(chosen?.trim())document.dispatchEvent(new CustomEvent('wq-review-summary',{detail:chosen.trim()}));
+  });
+  host.append(review);
+}
+window.WQ.offerReadingStep=offerReadingStep;
+
 let serial=0;
-async function run(q){let n=++serial;$('wq-results').replaceChildren();$('wq-status').textContent='جارٍ البحث في المصادر…';const requested=$('wq-scope').value;if(requested==='development'){$('wq-status').textContent='عناوين ملفات سجل البناء غير مفهرسة في المساعد المحلي. ';const a=el('a','افتح سجل البناء العام');a.href=new URL('../development/',base).href;$('wq-status').append(a);return;}try{const {search,records,ids,links}=await loadPublic();if(n!==serial)return;const page=pageNumber(visiblePage());const direct=/^(هنا|هذه الصفحة|هذا القسم|لخص لي هذه الصفحة|لخّص لي هذه الصفحة)[؟?\s]*$/.test(q.trim())&&page;const matches=direct?records.filter(x=>x.id.startsWith('doc-'+page+':')):null;const number=scope==='document'&&requested!=='annex'?pageRequest(q):null;
+async function run(q){q=readingQuestion(q);let n=++serial;$('wq-results').replaceChildren();$('wq-status').textContent='جارٍ البحث في المصادر…';if(asksAboutCompanion(q)){
+ $('wq-status').textContent=companionHelp;
+ return;
+}
+const requested=$('wq-scope').value;if(requested==='development'){$('wq-status').textContent='عناوين ملفات سجل البناء غير مفهرسة في المساعد المحلي. ';const a=el('a','افتح سجل البناء العام');a.href=new URL('../development/',base).href;$('wq-status').append(a);return;}try{const {search,records,ids,links}=await loadPublic();if(n!==serial)return;const page=pageNumber(visiblePage());const direct=/^(هنا|هذه الصفحة|هذا القسم|لخص لي هذه الصفحة|لخّص لي هذه الصفحة)[؟?\s]*$/.test(q.trim())&&page;const matches=direct?records.filter(x=>x.id.startsWith('doc-'+page+':')):null;const number=scope==='document'&&requested!=='annex'?pageRequest(q):null;
  const r=number!==null?exactPage(number,records):direct?{results:matches.slice(0,5),message:matches.length?'مقاطع من الصفحة في المرجع العام المثبت.':'لا توجد هذه الصفحة في الفهرس العام؛ افتح الوثيقة للقراءة.'}:search(q,{scope:requested,history:false,limit:5,budget:6500});$('wq-status').textContent=r.message;if(direct&&!matches.length){const a=el('a','فتح ص '+page+' للقراءة');a.href=new URL('../index.html#page='+page,base).href;a.addEventListener('click',e=>{if(!e.defaultPrevented&&a.target!=='_blank')$('ai-close').click()});$('wq-status').append(document.createTextNode(' '),a);}for(const x of r.results){const card=el('article','');card.append(el('b',x.title),el('small',x.status+' · '+x.location),el('pre',x.text));const href=linkFor(x,ids,links);if(href){let a=el('a','افتح المرجع');a.href=href;
  if(scope==='document'&&readerOrder()==='ip'&&href.includes('#page=')&&!href.includes('order=ip')){a.textContent='افتح بترتيب الملاحق في النهاية في تبويب جديد';a.target='_blank';a.rel='noopener noreferrer';}
- a.addEventListener('click',e=>{if(!e.defaultPrevented&&a.target!=='_blank')$('ai-close').click()});card.append(a);}$('wq-results').append(card);}}catch(e){if(n===serial)$('wq-status').textContent='تعذّر تحميل فهرس المصادر العامة. استخدم الملحق أو سجل البناء أو فهرس الروابط للتصفح.';}}
+ a.addEventListener('click',e=>{if(!e.defaultPrevented&&a.target!=='_blank')$('ai-close').click()});card.append(a);}offerReadingStep(card,q,x.text);$('wq-results').append(card);}}catch(e){if(n===serial)$('wq-status').textContent='تعذّر تحميل فهرس المصادر العامة. استخدم الملحق أو سجل البناء أو فهرس الروابط للتصفح.';}}
 $('wq-history').checked=false;$('wq-history').disabled=true;$('wq-history').closest('label').hidden=true;
 $('wq-scope').querySelector('option[value=all]').textContent='كل المصادر العامة المفهرسة';
 $('wq-scope').querySelector('option[value=development]').textContent='سجل البناء العام — تصفح مباشر';
@@ -186,5 +213,6 @@ const publicPrivacy=el('p','المحادثات الخاصة والمحفوظة �
 publicPrivacy.className='wq-public-privacy';
 $('wq-local').append(publicPrivacy);
 
-const script=document.createElement('script');script.src=new URL('shared-engine.js?v=journey-1',base).href;document.body.append(script);
+const script=document.createElement('script');script.onload=()=>{window.WQ.assistantReady=true;document.dispatchEvent(new Event('wq-assistant-ready'))};
+script.src=new URL('shared-engine.js?v=journey-2',base).href;document.body.append(script);
 
