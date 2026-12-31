@@ -1,0 +1,30 @@
+name: Reader-first companion candidate
+on:
+  push:
+    branches: [review/companion-reader-first-20270101]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: node --check assets/site/companion.js
+      - run: python -m pip install playwright==1.56.0
+      - run: |
+          if ! command -v google-chrome && ! command -v chromium; then python -m playwright install --with-deps chromium; fi
+          python -m http.server 8765 --bind 127.0.0.1 > /tmp/companion-http.log 2>&1 &
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8765/ >/dev/null; then break; fi
+            sleep 1
+          done
+          python -u tests/companion-reader-first.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: reader-first-evidence
+          path: reader-first-evidence/
+          retention-days: 7

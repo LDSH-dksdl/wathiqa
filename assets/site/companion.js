@@ -443,8 +443,7 @@ function fullAdvice(s,question){
     const claims={[target]:review?'review':understood?'understood':'read'};
     const stateText=review?'سجلت أنك تحتاج إلى مراجعة هذا القسم.':understood?'سجلت أنك قلت إنك فهمت هذا القسم؛ هذا تقريرك، وليس نتيجة تمرين.':'سجلت أنك قرأت «'+sections[at+1]+'» وفق تقريرك.';
     const onward=next?' التالي هو القسم '+arabic(at+2)+' «'+sections[at+2]+'». يمكنك فتحه أو مراجعة فقرة هنا أولًا.':' وصلت إلى نهاية الأقسام الواحد والعشرين. يمكنك مراجعة ما تركته أو الانتقال إلى الختام.';
-    const optional=!skippedGuidance&&guidanceManifest?.cardIndex[target.slice(1)]?.question;
-    return {q:question,answer:stateText+onward+(goalHints[s.goal]?' '+goalHints[s.goal]:'')+(optional?' وإن أحببت سؤالًا قصيرًا: '+optional+' يمكنك تخطيه.':''),next:next||null,claims,readReport:read?target:null,guided:true};
+    return {q:question,answer:stateText+onward,next:next||null,claims,readReport:read?target:null,guided:true};
   }
   if(continueNow){
     const at=fullPath.indexOf(target);
@@ -843,7 +842,7 @@ function toggle(open){
   container.classList.toggle('open',open);
   ui('panel').hidden=!open;
   ui('toggle').setAttribute('aria-expanded',String(open));
-  ui('name').textContent=slot?'رفيق القراءة':open?'رفيقي · إغلاق':'رفيقي';
+  ui('name').textContent='رفيق القراءة';
   ui('trail').hidden=!slot&&!open;
   if(!open){stopVoice();notice('')}
   if(slot)history.replaceState({...history.state,journeyOpen:open},'');
@@ -1177,9 +1176,10 @@ function renderGuidance(){
     more.append(summary,select,row);
     const primary=document.createElement('div');primary.className='row';
     for(const action of [...row.children]){
-      if(/^(أجرّب|عودة إلى)/.test(action.textContent))primary.append(action);
+      if(/^عودة إلى/.test(action.textContent))primary.append(action);
     }
-    area.replaceChildren(title,intro,source,primary,more);
+    if(source.textContent)more.append(source);
+    area.replaceChildren(title,intro,primary,more);
     if(id==='kb.limits')intro.textContent='ما الذي يمنعنا هذا القيد من تعميمه؟ '+card.brief;
     if(/^sec-(?:[1-9]|1\d|2[01])$/.test(card.id))row.append(guideButton('سياق المصادر',async()=>{
       const item=(await guideFile('library.json')).find(x=>x.id===card.id);
@@ -1207,7 +1207,7 @@ function renderGuidance(){
         area.append(detail);
       }
     }
-    const lookup=guideButton('استكشف مفهومًا أو حركة',()=>{ui('question').focus();notice('اكتب الاسم العربي أو الرمز، إن كنت تعرفه، في خانة الحوار.');});more.append(lookup);
+    // Requests for concepts and movements use the conversation input.
     const result=state.guidanceResult;
     if(result?.card===card.id&&result.context===contextOf(current)&&!trainingOpen){const reply=document.createElement('p');reply.textContent=result.reply+' هذه نتيجة هذا المثال فقط.';area.append(reply)}
     if(trainingOpen&&!skippedGuidance){
@@ -1374,11 +1374,22 @@ ui('temporary').onclick=()=>{
   notice('يبقى الحوار في هذه الصفحة فقط.');
   render();ui('question').focus();
 };
+let goalRequest=0;
 ui('goal').onchange=async e=>{
-  const goal=e.target.value;
+  const request=++goalRequest,goal=e.target.value,dialogue=state.dialogue,context=contextOf(current);
   notice('');
-  await change(s=>{s.goal=goal;s.pending=null});
-  if(goal)announce(guideText());
+  if(!goal){await change(s=>{s.goal='';s.pending=null});return}
+  await guidanceReady;
+  const card=await guideCard(guideCardId()).catch(()=>null);
+  const m=await goalResponse(goal,card);
+  if(request!==goalRequest||state.dialogue!==dialogue||contextOf(current)!==context)return;
+  stopVoice();
+  await change(s=>{
+    s.goal=goal;s.guidancePending=null;s.guidanceResult=null;trainingOpen=false;
+    s.pending=uid();s.messages.push({...m,q:goals[goal],id:s.pending,at:Date.now(),context,place:card?.title||label(current.key)});
+  });
+  announce(voiceReply(m));
+  ui('scroll').scrollTop=ui('scroll').scrollHeight;
 };
 ui('free').onclick=()=>{
   change(s=>{s.readingPath='free';s.pending=null});
@@ -1415,7 +1426,7 @@ function repair(card){
   if(card.id==='sec-12')return 'الحزم تجمع مجالات عمل مرتبطة بقدرة الإنسان، لا أنشطة تُجمع لمجرد الجمع. لكل حزمة غاية وتغيير وطرف وعلامة على تحقق الانتفاع. ابدأ باختيار ما تعذر على الإنسان فعله، ثم انظر إلى الحزمة التي قد تساعده على ذلك.';
   if(card.id==='sec-13')return 'نصيب الجهة هو ما تستطيع المساهمة به ضمن صلاحيتها. تبدأ بالموارد القائمة، فإن احتاجت كلفة إضافية لا تملك اعتمادها، تثبت الحاجة وترفعها إلى المخوّل بدل أن تعد بما لا تملك.';
   if(card.id==='sec-14')return 'القدرة هنا ليست جهازًا جديدًا أو سلطة بديلة. هي عمل مهني ومنهجي قد يبدأ بشخص ثم فريق صغير يساعد صاحب القضية على فهمها وصوغ البدائل، ويبقى القرار عند صاحب الصلاحية.';
-  return [card.repair||card.brief||card.aim,card.criterion&&card.criterion!==card.brief?'ولفحص الفكرة: '+card.criterion:null,card.question&&card.question!==card.criterion?'مثال للفهم: '+card.question:null].filter(Boolean).join(' ');
+  return [card.repair||card.brief||card.aim,card.criterion&&card.criterion!==card.brief?'ولفحص الفكرة: '+card.criterion:null,null].filter(Boolean).join(' ');
 }
 function practiceFeedback(q,card,check,rawQuestion=q){
   const exact=check?.choices?.find(c=>normalize(c.text)===q);
@@ -1541,7 +1552,7 @@ function localAnswer(s,q,card,entity,check,rawQuestion=q){
   if(/لم افهم|ما فهمت|مش فاهم|مو فاهم|لا افهم|اشرح|بسط|وضح|راجع معي|لم استوعب|صعب/.test(q)){
     const report=/لم افهم|ما فهمت|مش فاهم|مو فاهم|لا افهم|لم استوعب/.test(q);
     if(/القسم\s*\d+/.test(q)&&'#sec-'+q.match(/القسم\s*(\d+)/)[1]!==section)return reply('هل تقصد الفقرة الظاهرة أم قسمًا آخر؟');
-    return reply(repair(card)+(id==='sec-2'?' إذا صادف الموعد وقت عملك، فهل يمكنك استخدام القاعة؟':''),null,{
+    return reply(repair(card),null,{
       ...(report&&section&&'#'+id===section?{claims:{[section]:'review'}}:{}),subject:id,readReport:section&&/^قرات/.test(q)?section:null,cue:'review'
     });
   }
@@ -1620,8 +1631,46 @@ async function discuss(question,card,entity,previous){
   const values=fields.map(field=>field==='source'?subject.source?.find(s=>s.excerpt?.length>45)?.excerpt:field==='condition'?namedConditions(subject[field]):subject[field]).filter(Boolean);
   const value=values.find(v=>!previous?.answer?.includes(v))||values[0]||subject.brief||subject.action;
   if(!value)return null;
-  return {guided:true,subject:subject.id,explicit,answer:'في «'+subject.title+'»'+ '، '+value+(subject.question&&value!==subject.question&&!previous?.answer?.includes(subject.question)?' '+subject.question:'')};
+  return {guided:true,subject:subject.id,explicit,answer:'في «'+subject.title+'»، '+value};
 }
+// Distinct goal guidance, grounded in existing cards and library records.
+function goalIntent(q){
+  q=q.replace(/[؟?!.]+$/,'').replace(/^(?:اريد|بدي)\s+(?:ان\s+)?/,'');
+  return {'افهم الفكرة':'learn','افهم الفكرة اكثر':'learn','اطبقها':'apply','اطبق الفكرة':'apply','اتخذ قرارا':'decide','اتخذ قرار':'decide','اتحقق من المصادر':'research'}[q]||null;
+}
+async function goalResponse(goal,card){
+  const atStart=!card||['cover','sec-i41'].includes(card.id);
+  const m={guided:true,goal,subject:card?.id};
+  if(goal==='research'){
+    const item=card&&(await guideFile('library.json').catch(()=>[])).find(v=>v.id===card.id);
+    const refs=(item?.sources||[]).map(v=>v.label).filter(Boolean).slice(0,2);
+    return {...m,sources:true,answer:refs.length?'لهذا الموضع مراجع مرتبطة: '+refs.join('، ')+'. '+(item.synthesis||[]).join(' ')+' ارتباطها بالقسم لا يعني أنها تثبت كل مقترحاته.':'يمكننا البدء بمكتبة المصادر والعودة إلى موضع الفكرة. المرجع المرتبط ليس وحده إثباتًا لنتيجة التطبيق.'};
+  }
+  if(goal==='learn')return {...m,cue:'review',answer:atStart?'الفكرة أن نجاح المؤسسات في أعمالها لا يكفي وحده؛ المهم ما يصبح الإنسان قادرًا على فعله عندما تتكامل الشروط حوله. مثلًا، وجود قاعة للتعلم لا يعني أن الجميع يستطيعون استخدامها.':repair(card),...(atStart?{next:'#idea'}:{})};
+  if(goal==='apply')return {...m,answer:card?.id==='sec-2'?'إذا كانت القاعة موجودة ولا يستطيع العاملون حضورها، ابدأ بملاءمة الموعد ثم لاحظ هل حضر من فاتهم الانتفاع فعلًا.':card?.id==='sec-1'?'في المدرسة، لا تكتفِ بعدد الدورات المنجزة؛ جرّب مهمة جديدة تقيس ما صار الطالب قادرًا على فعله.':atStart?'ابدأ بحاجة فعلية في واقعك وحدّد ما يمنع الإنسان من الانتفاع بالموارد الموجودة. الحزم السبع تساعد في تحديد مجال العمل، ثم نبحث عن الجهة والشرط المناسبين.':(card.action||card.criterion||card.brief||card.aim),...(atStart?{next:'#sec-12'}:{cue:'continue'})};
+  return {...m,answer:card?.id==='sec-2'?'في مثال القاعة، قارن تغيير الموعد مع الإبقاء عليه. تحقّق من قدرة الجهة على التعديل ومن وصول الخدمة للعاملين قبل الحكم على جدوى الخيار.':card?.id==='sec-1'?'وازن بين الاكتفاء بتقرير إنجاز التدريب وبين قياس تطبيق الطالب بعده. لا تعتمد الإنجاز وحده دليلًا على تغيّر قدرته.':atStart?'في القرار، نميّز بين ما يمكن البدء به ضمن الصلاحيات القائمة، وما يحتاج موارد أو تفويضًا إضافيًا. ثم نحدد دليلًا يمكن مراجعة القرار على أساسه.':(card.condition?'قبل القرار: '+namedConditions(card.condition)+' '+(card.evidence||''):card.criterion||card.brief||card.aim),...(atStart?{next:'#decision'}:{cue:'continue'})};
+}
+function navigationIntent(q){
+  const match=q.match(/^(?:افتح|خذني(?: الى)?|انقلني(?: الى)?|انتقل(?: الى)?|وديني(?: الى)?)\s+(.+?)[؟?!.]*$/);
+  if(!match||!guidanceManifest)return null;
+  const target=match[1].trim().replace(/^الى\s+/,'');
+  const number=target.match(/^(?:القسم|قسم)\s*(\d{1,2})$/);
+  if(number&&Number(number[1])>=1&&Number(number[1])<=21)return 'sec-'+Number(number[1]);
+  const aliases={'الفكرة':'sec-i41','الفكرة في صفحة واحدة':'sec-i41','السؤال الام':'sec-2','الحزم':'sec-12','الحزم السبع':'sec-12'};
+  if(Object.hasOwn(aliases,target))return aliases[target];
+  if(/^(?:مكتبة المصادر|المصادر|المراجع)$/.test(target))return 'library';
+  return Object.entries(guidanceManifest.cardIndex).find(([id,v])=>/^sec-(?:[1-9]|1\d|2[01])$/.test(id)&&normalize(v.title)===target)?.[0]||null;
+}
+function avoidRepeatedExplanation(m,card,entity,history,q){
+  if(!m.guided||m.practice||m.sources||m.next||m.claims||m.transient||m.goal||m.navigation||!(/اشرح|وضح|بسط|اكثر|ما معنى|شو يعني|فسر/.test(q)))return m;
+  const seen=history.filter(v=>!v.practice&&(v.subject===m.subject||v.context===contextOf(current))).map(v=>normalize(v.answer||''));
+  if(!seen.some(v=>v===normalize(m.answer)))return m;
+  const subject=entity?.id===m.subject?entity:card?.id===m.subject?card:null;
+  const alternatives=[subject?.criterion,subject?.condition,subject?.evidence,subject?.source?.find(v=>v.excerpt?.length>45)?.excerpt].filter(v=>typeof v==='string'&&v.length>20);
+  const unused=alternatives.find(v=>!seen.some(a=>a.includes(normalize(v))));
+  return {...m,answer:unused?'هناك جانب آخر في هذا الموضع: '+unused:'شرحت لك ما يتوفر لدي عن هذه النقطة. لا أريد تكراره أو إضافة تفسير لا يستند إلى الوثيقة؛ يمكنني إظهار الموضع أو المصادر إن أردت.'};
+}
+
 shadow.querySelector('form').onsubmit=async e=>{
   e.preventDefault();
   const question=ui('question').value.trim();
@@ -1637,15 +1686,19 @@ shadow.querySelector('form').onsubmit=async e=>{
   const check=checks?.[id];
   const normalized=normalize(question);
   const previous=state.messages.filter(m=>m.context===context).at(-1);
-  const discussion=await discuss(normalized,card,entity,previous).catch(()=>null);
+  const intent=goalIntent(normalized),destination=navigationIntent(normalized);
+  const goalReply=intent?await goalResponse(intent,card):null;
+  const navigationReply=destination?{guided:true,subject:destination,navigation:destination,answer:'سأفتح لك «'+(guidanceManifest.cardIndex[destination]?.title||'مكتبة المصادر')+'».',cue:destination==='library'?'sources':'continue'}:null;
+  const discussion=goalReply||navigationReply?null:await discuss(normalized,card,entity,previous).catch(()=>null);
   await change(s=>{
     if(!current||submitted!==context||ui('question').value.trim()!==question||conversation!==s.dialogue||contextOf(position())!==context||id!==guideCardId()||caseId!==byId('case')?.value||token!==s.guidancePending?.token){
       notice('تغيّر الموضع أو السؤال. راجع سؤالك هنا قبل الإرسال.');return;
     }
-    const anchored=localAnswer(s,normalized,card,entity,check,question);
+    const anchored=goalReply||navigationReply||localAnswer(s,normalized,card,entity,check,question);
+    if(goalReply||navigationReply){s.guidancePending=null;s.guidanceResult=null;trainingOpen=false;}
     const priorSubject=previous?.subject&&previous.subject!==id&&discussion?.subject===previous.subject;
     const crossTopic=(discussion?.explicit||priorSubject)&&discussion.subject!==id&&!anchored?.next&&!anchored?.transient&&!anchored?.claims&&!anchored?.practice&&(!trainingOpen||readerQuestion(normalized));
-    const m=(crossTopic?discussion:anchored)||discussion||advise(s,question);
+    const m=avoidRepeatedExplanation((crossTopic?discussion:anchored)||discussion||advise(s,question),card,entity,s.messages,normalized);
     if(m.transient){
       s.pending=null;
       notice(m.answer);
@@ -1653,7 +1706,7 @@ shadow.querySelector('form').onsubmit=async e=>{
       return;
     }
     if(m.readReport&&check&&m.claims?.[m.readReport]==='read'&&!skippedGuidance&&m.readReport===current.key){
-      m.optional=true;
+      // No unsolicited exercise after a reading report.
       s.guidanceResult=null;s.guidancePending=null;
       trainingOpen=false; // Offer practice only; start it when the reader chooses.
     }
@@ -1665,7 +1718,11 @@ shadow.querySelector('form').onsubmit=async e=>{
     if(m.readReport)s.readReports={...s.readReports,[m.readReport]:Date.now()};
   });
   const reply=state.messages.at(-1);
-  if(reply&&reply.id===state.pending&&reply.q===question&&state.dialogue===conversation)announce(voiceReply(reply));
+  if(reply&&reply.id===state.pending&&reply.q===question&&state.dialogue===conversation){
+    announce(voiceReply(reply));
+    if(reply.navigation==='library'&&slot)openSourceLibrary();
+    else if(reply.navigation)await guideFollow(reply.navigation,true);
+  }
   ui('scroll').scrollTop=ui('scroll').scrollHeight;
   ui('question').focus({preventScroll:true});
 };
