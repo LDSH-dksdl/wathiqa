@@ -710,6 +710,48 @@ small,#jr-notice,#jr-warning{color:var(--muted);font-size:15px;display:block}
   #jr-hint strong{display:inline;margin-inline-end:8px}
   #jr-card #jr-hint a{display:inline-flex;margin-inline-start:8px}
 }
+
+/* Petroleum and gold: author-approved artwork; all live controls retained. */
+#jr-training{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;align-items:start;margin:8px 0;padding:14px 16px;border:1px solid #c8a86c9c;border-radius:14px;background:radial-gradient(ellipse at 2% 95%,#1d646652,transparent 58%),linear-gradient(115deg,#07333c,#0a454a 52%,#062f38);box-shadow:inset 0 1px 0 #f7dfb134,0 5px 16px #001c2440;color:#f6faf8;font-size:17px;line-height:1.75;overflow-wrap:anywhere}
+#jr-training>*{min-width:0;max-width:100%;margin:0;grid-column:1/-1}
+#jr-training h3{color:#ffe0a2;font-size:23px;font-weight:700;line-height:1.5;margin:0}
+#jr-training p{font-size:17px;line-height:1.75;margin:0;color:#f0f8f6}
+#jr-training>.excerpt{border-inline-start:3px solid #e6ba6c;padding:7px 10px;background:#082d3794;border-radius:6px;color:#faecd0}
+#jr-training select,#jr-training textarea{width:100%;min-height:37px;font-size:16px;background:#082f39;color:#fff;border:1px solid #83b1af70;border-radius:9px;padding:5px 9px}
+#jr-training>.row,#jr-training .jr-practice .row{margin:0;gap:7px;align-items:stretch}
+#jr-training button{min-height:36px;font-size:15px;line-height:1.6;padding:6px 12px;border:1px solid #94bebd68;background:linear-gradient(160deg,#245b60,#103d44);color:#fff;text-align:start;white-space:normal;overflow-wrap:anywhere}
+#jr-training>.row>button:first-child{color:#ffe0a2;border-color:#d6b36b}
+#jr-training button:hover{background:#28666c;border-color:#f7d798}
+#jr-training button:focus-visible,#jr-training select:focus-visible,#jr-training textarea:focus-visible{outline:2px solid #ffdf99;outline-offset:1px}
+#jr-training .jr-lookup{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+#jr-training .jr-lookup input{flex:1 1 200px;width:auto;min-width:0;max-width:100%;font-size:16px;color:#fff;background:#062d37;border:1px solid #9ac0bd77}
+#jr-training .jr-lookup input::placeholder,#jr-training textarea::placeholder{color:#c6dfdd;opacity:1}
+#jr-training .jr-lookup button{flex:none}
+#jr-training .jr-practice{padding:10px;border:1px solid #bbab7475;border-radius:10px;background:#06323bd9}
+#jr-training .jr-practice p{margin-block:0 7px}
+#jr-training .jr-practice textarea{display:block;margin-bottom:8px}
+#jr-audio,form,#jr-warning,#jr-notice{flex:0 0 auto}
+#jr-dialogue article{font-size:16px;line-height:1.75}
+#jr-hint{font-size:16px}
+#jr-name{font-size:16px}
+@container(min-width:650px){
+ #jr-training{grid-template-columns:minmax(0,1fr) minmax(180px,30%);column-gap:18px}
+ #jr-training::before{content:'';grid-column:2;grid-row:1/5;align-self:stretch;min-height:132px;border-radius:11px;pointer-events:none;background:linear-gradient(270deg,#0b424a 0%,transparent 21%),url("${rootPath('assets/site/reading-cards/companion-art.webp')}") center bottom / cover no-repeat;box-shadow:inset 0 0 14px #062d3690}
+ #jr-training>h3,#jr-training>p:first-of-type,#jr-training>select,#jr-training>.excerpt{grid-column:1}
+}
+@container(max-width:649px){
+ #jr-training{padding:12px;gap:8px;background:radial-gradient(ellipse at 0% 0%,#1d64665c,transparent 58%),linear-gradient(135deg,#0b474e,#062f38)}
+ #jr-training h3{font-size:21px}
+ #jr-training p{font-size:16px}
+ #jr-training .jr-lookup input{flex-basis:160px}
+}
+@media(max-width:480px){
+ :host(:not(.floating)) #jr-panel{max-height:min(56dvh,470px)}
+ #jr-training button{padding:6px 9px;min-height:40px}
+}
+@media(max-height:500px){
+ :host(:not(.floating)) #jr-panel{max-height:min(72dvh,380px)}
+}
 @media print{:host{display:none!important}}
 `);
 shadow.adoptedStyleSheets=[sheet];
@@ -1026,7 +1068,7 @@ function renderGuidance(){
     if([...select.options].some(o=>o.value===id))select.value=id;
     select.onchange=()=>{manualCard=select.value;manualFor=current?.key||route;trainingOpen=false;showCriterion=false;renderGuidance()};
     const source=document.createElement('p');source.className='excerpt';
-    source.textContent=card.source?.[0]?.excerpt?'موضع محوري من الأصل: '+card.source[0].excerpt+'…':'افتح موضع البطاقة في الأصل لمراجعة النص.';
+    source.textContent=card.source?.[0]?.excerpt?'فقرة مهمة من الوثيقة: '+card.source[0].excerpt+'…':'افتح موضع البطاقة في الأصل لمراجعة النص.';
     const row=document.createElement('div');row.className='row';
     if(guideDestination(card))row.append(guideButton('افتح الموضع',()=>guideFollow(id,false)));
     row.append(guideButton('أجرّب',async()=>{
@@ -1080,15 +1122,15 @@ function renderGuidance(){
         area.append(detail);
       }
     }
-    const entitySearch=document.createElement('input');entitySearch.type='search';entitySearch.placeholder='رمز كيان مرتبط، مثل move-ت1';
-    entitySearch.setAttribute('aria-label','رمز كيان في الوثيقة');
-    const openEntity=guideButton('اعرض الكيان',()=>{
+    const entitySearch=document.createElement('input');entitySearch.type='search';entitySearch.placeholder='رمز العنصر المرتبط، مثل move-ت1';
+    entitySearch.setAttribute('aria-label','رمز عنصر مرتبط في الوثيقة');
+    const openEntity=guideButton('استكشف التفاصيل',()=>{
       const value=entitySearch.value.trim();
-      if(!Object.hasOwn(guidanceManifest.entityIndex,value)){notice('لم أجد هذا الرمز في فهرس الكيانات العامة.');return}
+      if(!Object.hasOwn(guidanceManifest.entityIndex,value)){notice('لم أجد هذا العنصر بهذا الرمز.');return}
       manualEntity=value;manualEntityFor=current?.key||route;manualCard=guidanceManifest.entityIndex[value].card;manualFor=manualEntityFor;
       renderGuidance();
     });
-    area.append(entitySearch,openEntity);
+    const lookup=document.createElement('div');lookup.className='jr-lookup';lookup.append(entitySearch,openEntity);area.append(lookup);
     const result=state.guidanceResult;
     if(result?.card===card.id){const reply=document.createElement('p');reply.textContent=result.reply+' هذه نتيجة هذا المثال فقط.';area.append(reply)}
     if(trainingOpen&&!skippedGuidance)await renderTraining(area,card,nonce);
