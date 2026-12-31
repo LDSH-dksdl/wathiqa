@@ -782,7 +782,7 @@ shadow.adoptedStyleSheets=[sheet];
 // Scope the streamlined reader UI to the existing shadow root.
 const simpleStyle=new CSSStyleSheet();
 simpleStyle.replaceSync(`
-#jr-scroll{background-image:url("${rootPath('assets/site/reading-cards/book.svg')}");background-position:left center;background-size:auto 78%;background-repeat:no-repeat;background-blend-mode:soft-light}
+#jr-scroll{background-image:linear-gradient(#073d44ef,#073d44ef),url("${rootPath('assets/site/reading-cards/book.svg')}");background-position:center,left center;background-size:100% 100%,auto 78%;background-repeat:no-repeat}
 #jr-training{grid-template-columns:minmax(0,1fr);padding:10px 14px;gap:4px;margin:4px 0}
 #jr-training>h3,#jr-training>p:first-of-type{grid-column:1/-1}
 #jr-training>h3{font-size:17px}
@@ -870,6 +870,8 @@ ui('audio').append(ui('manage'));
 ui('options').prepend(ui('preferences'));
 ui('options').append(ui('trail'),ui('consent'),ui('paths'),ui('replay'),ui('settings'),ui('sounds'));
 ui('question').setAttribute('aria-label','تحدث إلى رفيقة القراءة');
+// Goals are now conversational; keep the existing value for journey state only.
+ui('goal').hidden=true;
 const notice=msg=>{ui('notice').textContent=msg};
 function toggle(open){
   container.classList.toggle('open',open);
@@ -1153,7 +1155,7 @@ function renderGuidance(){
   const area=ui('training'),id=guideCardId();
   if(!area)return;
   const pending=state.messages.find(m=>m.id===state.pending&&m.context===contextOf(current));
-  if(pending||!id){guideRender++;area.hidden=true;area.replaceChildren();delete area.dataset.ready;return}
+  if(pending||!id||state.messages.some(m=>m.context===contextOf(current))){guideRender++;area.hidden=true;area.replaceChildren();delete area.dataset.ready;return}
   const signature=JSON.stringify([id,contextOf(current),state.dialogue]);
   if(area.dataset.ready===signature&&!area.hidden)return;
   const nonce=++guideRender;area.hidden=true;
@@ -1578,6 +1580,8 @@ async function discuss(question,card,entity,previous){
 async function conversationIntent(q,card,entity,previous,discussion){
   const reply=(answer,extra={})=>({guided:true,answer,...extra});
   const plain=q.trim().replace(/[.!؟?]+$/,'');
+  if(/^(?:مرحبا|اهلا|السلام عليكم|هاي|هلا)(?:\s|$)/.test(plain)&&plain.length<35)return reply('أهلًا بك. أستطيع أن أشرح لك فكرة المشروع أو نربطها بما يشغلك، وأن أوصلك إلى أمثلته ومصادره. كيف تحب أن نبدأ؟');
+  if(/^(?:شو (?:هي|هو|هالشي|هالمشروع|هالوثيقة)|ما (?:هذا المشروع|هذه الوثيقة|هو المشروع)|عرفيني (?:بالمشروع|على المشروع)|احكيلي عن المشروع|حدثيني عن المشروع|كيف (?:ابدا|ابدأ)|(?:انا )?اول مرة|من وين ابدا|وين ابدا)/.test(plain))return reply('المشروع يقترح تطوير الأنظمة القائمة بحيث يُقاس نجاحها بما تغيّر في حياة الإنسان، لا بإنجازات كل جهة وحدها. نبدأ بفكرة واحدة، ثم نستكشف الأمثلة أو التطبيق أو القرار أو المصادر بحسب ما يهمك.',{next:'#idea',goal:'learn'});
   const genericGoal=/^(?:(?:انا|لو سمحت|طيب)\s+)?(?:(?:اريد|بدي|حاب|حابب|احب)\s+(?:ان\s+)?)?(?:افهم(?: الفكرة| المشروع| الوثيقة)?|اطبق(?:ها| الفكرة| المشروع)?|اتخذ قرار(?:ا)?|اتحقق من المصادر|اتحقق من المراجع|اعرف المصادر)(?:\s+فقط)?$/;
   if(genericGoal.test(plain)){
     const goal=/اطبق/.test(plain)?'apply':/اتخذ/.test(plain)?'decide':/مصادر|مراجع/.test(plain)?'research':'learn';
@@ -1589,6 +1593,10 @@ async function conversationIntent(q,card,entity,previous,discussion){
     if(goal==='decide')return reply('نبدأ بتحديد النتيجة المطلوبة للناس، ثم نقارن البدائل والقيود ومن يملك القرار. أقترح أن نفتح صفحة القرار لتجربة ذلك على قضية محددة.',{goal,next:'#decision'});
     if(goal==='apply')return reply('لنبدأ بما تعذّر على الإنسان فعله، ثم نختار حركة مناسبة ونحدد شرطها وشاهد تحققها. أخبرني عن الحالة التي تهمك، أو نطّلع على الحزم التي تجمع مجالات العمل.',{goal,next:'#sec-12'});
     return reply(card&&card.id!=='cover'?repair(card):'الفكرة الأساسية هي أن نجاح كل جهة في نشاطها لا يكفي وحده؛ المهم ما تغيّر في حياة الإنسان. قد يكون العائق في جهة واحدة أو في العلاقة بين الجهات. نبدأ بالفكرة في صفحة واحدة.',{goal,...(card?.id==='cover'?{next:'#idea'}:{subject:card?.id})});
+  }
+  if(state.goal==='apply'&&/^(?:انا|عندي|اعمل|اشتغل|عملي|في مدرستي|عنا)/.test(plain)&&/معلم|مدرس|طلاب|تلاميذ|تعليم/.test(plain)){
+    const subject=await guideEntity('move-ت1');
+    if(subject)return reply('في المدرسة، ابدأ بسؤال: هل يستطيع الطالب تطبيق ما تعلمه في حالة جديدة؟ تقترح الوثيقة مراجعة ما يُطلب في التقويم، ثم تجريب أسئلة تعليل ومقارنة بمعيار تصحيح واضح. '+(subject.mark?'علامة التغير المقترحة: '+subject.mark+'؛ نحتاج التحقق منها عمليًا.':''),{subject:subject.id,openSubject:true,goal:'apply'});
   }
   if(/^(?:اعطني|اعطيني|ارني|ورجيني|ما|شو)\s*(?:خيارات التمرين|الخيارات|المعيار)(?:\s|$)/.test(plain)&&trainingOpen&&card){
     const check=(await guideFile('checks.json'))[card.id];
@@ -1625,7 +1633,7 @@ async function conversationIntent(q,card,entity,previous,discussion){
   }
   if(/^(?:اقرا|اريد قراءة|بدي اقرا|خلينا نقرا)\s+(?:الوثيقة كاملة|الوثيقة الكاملة|المسار الكامل)$/.test(plain))return reply('نبدأ من القسم الأول ونقرأ بالوتيرة التي تناسبك.',{path:'full',next:'#sec-1',navigate:{key:'#sec-1'}});
   if(/^(?:اقرا|اريد قراءة|بدي اقرا|خلينا نقرا)\s+(?:المسار القصير|المختصر)$/.test(plain))return reply('نبدأ بالمسار القصير.',{path:'short',next:'#short',navigate:{id:'sec-sp'}});
-  if(/^(?:ارجع|رجعني|عودي|عد بي|ارجعيني)(?:\s|$)/.test(plain)){
+  if(/^(?:ارجع|ارجعي|رجعني|عودي|عد بي|ارجعيني)(?:\s|$)/.test(plain)){
     const frame=state.guidanceFrames?.at(-1),recent=state.visits.filter(v=>v.key!==current?.key).sort((a,b)=>b.at-a.at)[0];
     const point=frame?.point||recent;
     if(point)return reply('نعود إلى «'+label(point.key)+'».',{next:point.key,popFrame:!!frame,navigate:{point}});
@@ -1642,8 +1650,11 @@ async function followConversation(nav){
     if(!saved&&!tab&&!confirm('الرحلة مؤقتة هنا. هل تفتح الموضع دون نقل الحوار؟'))return;
     returnTo(point);location.assign(url);return;
   }
-  if(nav.key){const a=link(nav.key);a.click();return}
-  if(nav.id==='library'){link('#wq-kb-fab').click();return}
+  if(nav.key){
+    if(nav.key==='#wq-kb-fab'&&slot){openSourceLibrary();return}
+    const a=link(nav.key);ui('dialogue').append(a);a.click();a.remove();return
+  }
+  if(nav.id==='library'){await followConversation({key:'#wq-kb-fab'});return}
   if(guidanceManifest?.cardIndex[nav.id]){await guideFollow(nav.id,nav.id!==guideCardId());return}
   const meta=guidanceManifest?.entityIndex[nav.id],url=meta&&guideDestination({entry:{href:meta.href}});
   if(!url)return;
@@ -1913,7 +1924,7 @@ function speak(cue,control,automatic=false){
     if(speech!==clip)return;
     stopVoice();
     awaitInteraction=automatic&&error.name==='NotAllowedError';
-    notice(awaitInteraction?'اضغط «استمع مجددًا» لسماع التوجيه.':'تعذّر تشغيل التسجيل. يمكنك متابعة القراءة نصيًا.');
+    notice(awaitInteraction?'يمكنك الاستماع مجددًا من خيارات الرحلة.':'تعذّر تشغيل التسجيل. يمكنك متابعة القراءة نصيًا.');
   });
 }
 ui('sample').onclick=()=>speak('idea',ui('sample'));
