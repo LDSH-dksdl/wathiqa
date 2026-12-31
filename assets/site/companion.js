@@ -933,13 +933,13 @@ function button(text,action){
   b.type='button';b.textContent=text;b.onclick=action;
   return b;
 }
-function message(m,historical=false){
+function message(m,historical=false,showPlace=historical){
   const article=document.createElement('article');
   const q=document.createElement('p'),a=document.createElement('p'),row=document.createElement('div');
   row.className='row';q.className='question';q.textContent=m.q;a.textContent=m.answer;
   article.append(q,a);
   if(historical){
-    if(m.place)q.prepend(m.place+' · ');
+    if(showPlace&&m.place)q.prepend(m.place+' · ');
   }else{
     if(m.next!==current?.key&&(steps[m.next]||state.visits.some(v=>v.key===m.next)))article.append(link(m.next));
     if(m.optional)row.append(button('أجرّب معك',()=>{
@@ -1127,7 +1127,8 @@ function renderGuidance(){
   const id=guideCardId();
   if(area.dataset.card!==id){area.hidden=true;area.replaceChildren();area.dataset.card=id||''}
   if(!id){guideRender++;area.hidden=true;return}
-  const signature=JSON.stringify([id,contextOf(current),guideEntityId(),state.readingPath,state.guidanceFrames?.at(-1)?.key,trainingOpen,skippedGuidance,state.guidancePending?.token,state.guidanceResult?.at,state.dialogue]);
+  const hasReply=state.messages.some(m=>m.id===state.pending&&m.context===contextOf(current));
+  const signature=JSON.stringify([id,contextOf(current),guideEntityId(),state.readingPath,state.guidanceFrames?.at(-1)?.key,trainingOpen,skippedGuidance,state.guidancePending?.token,state.guidanceResult?.at,state.dialogue,hasReply]);
   if(area.dataset.ready===signature&&!area.hidden)return;
   const nonce=++guideRender;
   delete area.dataset.ready;
@@ -1136,6 +1137,8 @@ function renderGuidance(){
     area.hidden=false;
     const title=document.createElement('h3');title.textContent=card.title;
     const intro=document.createElement('p');intro.textContent=card.brief||card.aim;
+    // Keep the station title; once dialogue starts, avoid showing the brief above every answer.
+    intro.hidden=hasReply&&!trainingOpen;
     const select=document.createElement('select');select.setAttribute('aria-label','اختر موضوع التوجيه في هذا المكون');
     const page=guidePage();
     for(const [key,item] of Object.entries(guidanceManifest.cardIndex))if(item.page===page){
@@ -1178,6 +1181,7 @@ function renderGuidance(){
     for(const action of [...row.children]){
       if(/^عودة إلى/.test(action.textContent))primary.append(action);
     }
+    if(hasReply&&!trainingOpen&&intro.textContent){const overview=document.createElement('p');overview.textContent=intro.textContent;more.append(overview);}
     if(source.textContent)more.append(source);
     area.replaceChildren(title,intro,primary,more);
     if(id==='kb.limits')intro.textContent='ما الذي يمنعنا هذا القيد من تعميمه؟ '+card.brief;
@@ -1336,9 +1340,14 @@ function render(){
     const caption=document.createElement('summary');caption.textContent='الحوار السابق';
     history.append(caption);
     const latest=state.messages.at(-1);
-    const here=latest&&latest.context===contextOf(current)&&latest.id===state.pending;
-    for(const m of state.messages)if(!here||m!==latest)history.append(message(m,true));
-    ui('dialogue').replaceChildren(...(history.childElementCount>1?[history]:[]),...(here?[message(latest)]:[]));
+    const context=contextOf(current);
+    const here=latest&&latest.context===context&&latest.id===state.pending;
+    const conversation=[];
+    for(const m of state.messages){
+      if(m.context===context)conversation.push(message(m,!(here&&m===latest),false));
+      else history.append(message(m,true));
+    }
+    ui('dialogue').replaceChildren(...(history.childElementCount>1?[history]:[]),...conversation);
     dialogueMark=historyMark;
   }
   ui('question').placeholder=trainingOpen?'اكتب جوابك أو اسألني عن التمرين…':'اسألني أو ناقش معي ما تقرأ…';
@@ -1663,7 +1672,7 @@ function navigationIntent(q){
   return Object.entries(guidanceManifest.cardIndex).find(([id,v])=>/^sec-(?:[1-9]|1\d|2[01])$/.test(id)&&normalize(v.title)===target)?.[0]||null;
 }
 function avoidRepeatedExplanation(m,card,entity,history,q,related){
-  if(!m.guided||m.practice||m.sources||m.next||m.claims||m.transient||m.navigation)return m;
+  if(!m.guided||m.practice||m.sources||m.next||m.transient||m.navigation||m.claims&&Object.values(m.claims).some(v=>v!=='review'))return m;
   const seen=history.filter(v=>!v.practice&&(v.subject===m.subject||v.context===contextOf(current))).map(v=>normalize(v.answer||''));
   if(!seen.length)return m;
   const exact=seen.includes(normalize(m.answer));
@@ -1671,7 +1680,7 @@ function avoidRepeatedExplanation(m,card,entity,history,q,related){
     if(exact&&m.goal==='apply')return {...m,answer:'يمكننا نقل الفكرة من المثال إلى واقعك. صف لي العائق أو المجال الذي تريد تطويره، وسأحاول ربطه بحركة أو حزمة مناسبة من الوثيقة.'};
     return m;
   }
-  if(!(/اشرح|وضح|بسط|اكثر|ما معنى|شو يعني|فسر/.test(q)))return m;
+  if(!(/اشرح|وضح|بسط|اكثر|ما معنى|شو يعني|فسر|لم افهم|ما فهمت|مش فاهم|مو فاهم|لا افهم|لم استوعب|صعب/.test(q)))return m;
   const previousWords=new Set(seen.flatMap(questionWords));
   const novel=value=>{
     if(typeof value!=='string'||value.length<20||seen.some(a=>a.includes(normalize(value))))return false;
@@ -1707,7 +1716,7 @@ shadow.querySelector('form').onsubmit=async e=>{
   const normalized=normalize(question);
   const previous=state.messages.filter(m=>m.context===context).at(-1);
   const intent=goalIntent(normalized),destination=navigationIntent(normalized);
-  const related=card&&previous&&/اشرح|وضح|بسط|اكثر|ما معنى|شو يعني|فسر/.test(normalized)?await Promise.all([...new Set([card.related,...(card.alternatives||[])])].filter(key=>key&&guidanceManifest?.cardIndex[key]&&key!=='library').slice(0,2).map(key=>guideCard(key).catch(()=>null))):[];
+  const related=card&&previous&&/اشرح|وضح|بسط|اكثر|ما معنى|شو يعني|فسر|لم افهم|ما فهمت|مش فاهم|مو فاهم|لا افهم|لم استوعب|صعب/.test(normalized)?await Promise.all([...new Set([card.related,...(card.alternatives||[])])].filter(key=>key&&guidanceManifest?.cardIndex[key]&&key!=='library').slice(0,2).map(key=>guideCard(key).catch(()=>null))):[];
   const goalReply=intent?await goalResponse(intent,card):null;
   const navigationReply=destination?{guided:true,subject:destination,navigation:destination,answer:'سأفتح لك «'+(guidanceManifest.cardIndex[destination]?.title||'مكتبة المصادر')+'».',cue:destination==='library'?'sources':'continue'}:null;
   const discussion=goalReply||navigationReply?null:await discuss(normalized,card,entity,previous).catch(()=>null);
@@ -1719,7 +1728,8 @@ shadow.querySelector('form').onsubmit=async e=>{
     if(goalReply||navigationReply){s.guidancePending=null;s.guidanceResult=null;trainingOpen=false;}
     const priorSubject=previous?.subject&&previous.subject!==id&&discussion?.subject===previous.subject;
     const crossTopic=(discussion?.explicit||priorSubject)&&discussion.subject!==id&&!anchored?.next&&!anchored?.transient&&!anchored?.claims&&!anchored?.practice&&(!trainingOpen||readerQuestion(normalized));
-    const m=avoidRepeatedExplanation((crossTopic?discussion:anchored)||discussion||advise(s,question),card,entity,s.messages,normalized,related);
+    const sourced=discussion?.sources&&!anchored?.next&&!anchored?.transient&&!anchored?.claims&&!anchored?.practice;
+    const m=avoidRepeatedExplanation((crossTopic||sourced?discussion:anchored)||discussion||advise(s,question),card,entity,s.messages,normalized,related);
     if(m.transient){
       s.pending=null;
       notice(m.answer);
