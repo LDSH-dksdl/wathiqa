@@ -1,0 +1,85 @@
+"""Targeted reader-first checks. No video or external traffic."""
+import json, shutil
+from pathlib import Path
+from playwright.sync_api import sync_playwright,expect
+OUT=Path('reader-first-evidence'); OUT.mkdir(exist_ok=True)
+events=[]
+def record(**v):
+    events.append(v)
+    print(json.dumps(v,ensure_ascii=False),flush=True)
+    (OUT/'journey.json').write_text(json.dumps(events,ensure_ascii=False,indent=2))
+def latest(page):
+    return page.locator('#jr-dialogue>article').last
+def ask(page,q):
+    page.locator('#jr-question').fill(q)
+    page.locator('#jr-question').press('Enter')
+    expect(latest(page).locator('p').first).to_have_text(q,timeout=20000)
+    a=latest(page).locator('p').nth(1).inner_text()
+    record(question=q,answer=a)
+    return a
+with sync_playwright() as p:
+    browser=p.chromium.launch(executable_path=shutil.which('google-chrome') or shutil.which('chromium'),args=['--no-sandbox'])
+    for width in [1366,390]:
+        ctx=browser.new_context(viewport={'width':width,'height':870 if width>500 else 844})
+        page=ctx.new_page(); page.set_default_timeout(15000)
+        errors=[];blocked=[]
+        page.on('pageerror',lambda e: errors.append(str(e)))
+        def route(r):
+            u=r.request.url
+            if r.request.method=='GET' and u.startswith('http://127.0.0.1:8765/') and (r.request.resource_type!='media' or '/reading-audio/' in u):
+                r.continue_()
+            else:
+                blocked.append((r.request.method,u));r.abort()
+        page.route('**/*',route)
+        page.goto('http://127.0.0.1:8765/#sec-2',wait_until='domcontentloaded')
+        page.evaluate("document.querySelector('#document-tour-auto[open] .document-tour-auto-skip')?.click()")
+        page.locator('#jr-toggle').evaluate('e=>{if(e.ariaExpanded!=="true")e.click()}')
+        expect(page.locator('#jr-training h3')).to_have_text('السؤال الأم',timeout=20000)
+        expect(page.locator('#jr-name')).to_have_text('رفيق القراءة')
+        answers=[]
+        for goal,label in [('learn','أفهم الفكرة'),('apply','أطبّقها'),('decide','أتخذ قرارًا'),('research','أتحقق من المصادر')]:
+            page.locator('#jr-goal').select_option(goal)
+            expect(latest(page).locator('p').first).to_have_text(label)
+            answers.append(latest(page).locator('p').nth(1).inner_text())
+            record(width=width,goal=goal,answer=answers[-1])
+        assert len(set(answers))==4
+        # All turns at this station remain readable without opening historical records.
+        expect(page.locator('#jr-dialogue>article')).to_have_count(4)
+        expect(page.locator('#jr-dialogue>article').first.locator('p').first).to_have_text('أفهم الفكرة')
+        expect(page.locator('#jr-training>p').first).not_to_be_visible()
+        record(width=width,conversation='four visible consecutive turns; brief not repeated above replies')
+        assert 'القاعة' in answers[0] and 'العاملون' in answers[1] and 'قارن' in answers[2]
+        expect(latest(page).get_by_text('افتح مكتبة المصادر',exact=True)).to_be_visible()
+        a=ask(page,'اشرح لي الفرق بين الموجود والممكن والنتيجة')
+        b=ask(page,'اشرح لي الفرق بين الموجود والممكن والنتيجة أكثر')
+        assert a!=b and 'جهة أخرى' in a, (a,b)
+        assert 'لماذا يتعطل الفعل رغم وجود المعرفة' not in b, b
+        misunderstanding=ask(page,'ما فهمت')
+        assert misunderstanding!=a and 'مركز صحي' in misunderstanding and 'افتراضيًا' in misunderstanding, (a,misunderstanding)
+        expect(latest(page).get_by_text('استمع إلى توجيه قصير',exact=True)).to_be_visible()
+        record(width=width,explanation='new hypothetical health example; explicit short audio cue available')
+        expect(page.locator('#jr-training [data-start-practice]')).not_to_be_visible()
+        assert page.locator('#jr-training [data-start-practice]').count()==1
+        assert page.locator('#jr-training').get_by_text('استكشف مفهومًا أو حركة',exact=True).count()==0
+        a=ask(page,'أريد أن أطبقها')
+        assert 'واقعك' in a and a!=answers[1], a
+        page.locator('#jr-question').fill('خذني إلى الحزم السبع')
+        page.locator('#jr-question').press('Enter')
+        expect(page.locator('#jr-training h3')).to_have_text('الحزم السبع',timeout=20000)
+        assert page.evaluate('location.hash')=='#sec-12'
+        record(width=width,navigation='explicit request -> sec-12')
+        assert page.evaluate("localStorage.getItem('wathiqa.reading-journey')===null && sessionStorage.getItem('wathiqa.reading-journey.tab')===null")
+        assert not errors,errors
+        record(width=width,privacy='no persistence without consent',errors=errors,blocked=len(blocked))
+        page.screenshot(path=str(OUT/f'reader-{width}.png'))
+        # Cross-page navigation remains opt-in when the journey is not saved.
+        page.on('dialog',lambda dialog: dialog.accept())
+        page.locator('#jr-question').fill('افتح مستكشف الحركات')
+        page.locator('#jr-question').press('Enter')
+        page.wait_for_url('**/explore.html*',timeout=20000)
+        assert page.evaluate("localStorage.getItem('wathiqa.reading-journey')===null && sessionStorage.getItem('wathiqa.reading-journey.tab')===null")
+        record(width=width,navigation='explicit request -> explorer; consent and no persistence')
+        assert not errors,errors
+        ctx.close()
+    browser.close()
+record(status='passed')
