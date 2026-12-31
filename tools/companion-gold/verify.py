@@ -16,6 +16,16 @@ for path in subprocess.check_output(['git','grep','-l','companion.js','--','*.ht
         t=re.sub(rb'integrity="sha256-[^"]+"',('integrity="'+digest+'"').encode(),t)
         return t
     new=re.sub(rb'<script\b[^>]*\bsrc=["\x27][^"\x27]*companion\.js(?:\?[^"\x27]*)?["\x27][^>]*>',tag,old)
+    # Retain the strict CSP: replace only the old hash of this specific script
+    # inside CSP meta tags, never any unrelated policy or other script hash.
+    tags=re.findall(rb'<script\b[^>]*\bsrc=["\x27][^"\x27]*companion\.js(?:\?[^"\x27]*)?["\x27][^>]*>',old)
+    hashes={h for t in tags for h in re.findall(rb'integrity="(sha256-[^"]+)"',t)}
+    def policy(m):
+        t=m.group(0)
+        if b'content-security-policy' in t.lower():
+            for h in hashes:t=t.replace(h,digest.encode())
+        return t
+    new=re.sub(rb'<meta\b[^>]*>',policy,new,flags=re.I)
     if new!=old:
         p.write_bytes(new); changed.append(path)
 assert 'index.html' in changed
