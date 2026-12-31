@@ -1666,11 +1666,18 @@ function navigationIntent(q){
   const target=match[1].trim().replace(/^الى\s+/,'');
   const number=target.match(/^(?:القسم|قسم)\s*(\d{1,2})$/);
   if(number&&Number(number[1])>=1&&Number(number[1])<=21)return 'sec-'+Number(number[1]);
-  const aliases={'الفكرة':'sec-i41','الفكرة في صفحة واحدة':'sec-i41','السؤال الام':'sec-2','الحزم':'sec-12','الحزم السبع':'sec-12'};
-  if(Object.hasOwn(aliases,target))return aliases[target];
+  const aliases={'الفكرة':'sec-i41','الفكرة في صفحة واحدة':'sec-i41','السؤال الام':'sec-2','الحزم':'sec-12','الحزم السبع':'sec-12',
+    'الملحق التنفيذي':'annex','الملحق':'annex','مستكشف الحركات':'explore','المستكشف':'explore','المرصد':'obs.home',
+    'الجاهزية الوطنية':'national','مختبر الجاهزية':'lab.1','الخريطة التفاعلية':'world.0','مكتبة الكتب':'books','سجل البناء':'record'};
+  if(Object.hasOwn(aliases,target)&&Object.hasOwn(guidanceManifest.cardIndex,aliases[target]))return aliases[target];
   if(/^(?:مكتبة المصادر|المصادر|المراجع)$/.test(target))return 'library';
   return Object.entries(guidanceManifest.cardIndex).find(([id,v])=>/^sec-(?:[1-9]|1\d|2[01])$/.test(id)&&normalize(v.title)===target)?.[0]||null;
 }
+// Illustrative alternatives, not reported field outcomes. Reuse the same conceptual test in a new setting.
+const alternateReadingExamples={
+  'sec-1':'خلينا نأخذ مثالًا افتراضيًا مختلفًا. مؤسسة تصلح طريقًا: إتمام الإصلاح إنجاز للمؤسسة؛ أما النتيجة للإنسان فهي أن يستطيع الوصول إلى عمله أو مدرسته بصورة أسهل. قد ينجح الأول ولا نعرف الثاني إلا إذا لاحظنا ما تغيّر في حياة الناس.',
+  'sec-2':'خلينا نجرّب مثالًا افتراضيًا من الصحة. وجود مركز صحي هو الموجود. قدرة مريض على الوصول إليه في الوقت المناسب هي الممكن. حصوله فعلًا على الرعاية هو النتيجة. إذا تعذّر الوصول، فوجود المركز وحده لا يكفي؛ نبحث عن الشرط الذي حال دون الانتفاع.'
+};
 function avoidRepeatedExplanation(m,card,entity,history,q,related){
   if(!m.guided||m.practice||m.sources||m.next||m.transient||m.navigation||m.claims&&Object.values(m.claims).some(v=>v!=='review'))return m;
   const seen=history.filter(v=>!v.practice&&(v.subject===m.subject||v.context===contextOf(current))).map(v=>normalize(v.answer||''));
@@ -1688,6 +1695,9 @@ function avoidRepeatedExplanation(m,card,entity,history,q,related){
     const fresh=words.filter(w=>!previousWords.has(w));
     return fresh.length>=3&&fresh.length/Math.max(words.length,1)>=0.3;
   };
+  const confusion=/لم افهم|ما فهمت|مش فاهم|مو فاهم|لا افهم|لم استوعب|صعب/.test(q);
+  const example=alternateReadingExamples[m.subject];
+  if(confusion&&example&&!seen.some(a=>a.includes(normalize(example))))return {...m,answer:example,cue:'clarify'};
   if(!exact&&novel(m.answer))return m;
   const subject=entity?.id===m.subject?entity:card?.id===m.subject?card:null;
   // Offer a complementary idea from a linked card, not a second wording of the original.
@@ -1696,7 +1706,7 @@ function avoidRepeatedExplanation(m,card,entity,history,q,related){
   if(next)return {...m,answer:'ومن «'+next.title+'» يتضح جانب مكمّل: '+next.text,subject:m.subject};
   const alternatives=[subject?.condition,subject?.evidence,subject?.criterion].filter(v=>typeof v==='string');
   const unused=alternatives.find(novel);
-  return {...m,answer:unused?'وهناك جانب آخر: '+unused:'لا أملك إضافة دقيقة إلى هذا الشرح من الموضع الحالي. يمكنني أن أفتح لك موضع الفكرة أو مصادرها.'};
+  return {...m,answer:unused?'وهناك جانب آخر: '+unused:confusion?'خلينا نحدد الجزء الذي بقي غير واضح، حتى أشرح لك بطريقة مختلفة. أي عبارة أو فكرة أربكتك؟':'لا أملك إضافة دقيقة إلى هذا الشرح من الموضع الحالي. يمكنني أن أفتح لك موضع الفكرة أو مصادرها.',...(confusion&&!unused?{cue:'clarify'}:{})};
 }
 
 shadow.querySelector('form').onsubmit=async e=>{
@@ -1829,6 +1839,7 @@ if(slot){
 // Keep the mute preference separate from reading data, including page-only journeys.
 const muteKey=storeKey+'.muted';
 let voiceMode=true, lastSpoken='', awaitInteraction=false;
+let lastAutoCue='',lastAutoContext='',lastAutoAt=0;
 let mic, speech, playing, stationVoiceTimer, stationCue='', stationCueAt=0;
 function preference(key){
   try{return localStorage.getItem(key)}catch{return null}
@@ -1938,7 +1949,11 @@ function scheduleStationVoice(context){
   },850);
 }
 function announce(text){
-  if(voiceMode && !mic && activePage())speak(text,null,true);
+  if(!text||!voiceMode||mic||!activePage())return;
+  const context=contextOf(current),now=Date.now();
+  if(!awaitInteraction&&lastAutoCue===text&&lastAutoContext===context&&now-lastAutoAt<25000)return;
+  lastAutoCue=text;lastAutoContext=context;lastAutoAt=now;
+  speak(text,null,true);
 }
 function announceGuide(){
   const text=guideText();
@@ -1977,7 +1992,7 @@ ui('enable').onclick=()=>{
   stopVoice();setMode(!voiceMode);
   try{localStorage.setItem(muteKey,voiceMode?'0':'1')}
   catch{notice('تعذّر حفظ اختيار الكتم على الجهاز.')}
-  if(voiceMode)announce(guideText());
+  if(voiceMode){lastAutoCue='';announce(guideText());}
 };
 ui('settings').onclick=()=>{
   const section=ui('sounds');
