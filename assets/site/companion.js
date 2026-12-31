@@ -936,6 +936,37 @@ function guideDestination(card){
   }catch{return null}
 }
 function guideButton(labelText,action){return button(labelText,action)}
+// Navigation recipes come only from the approved card shard for this component.
+async function activateGuidance(id, seen=new Set()){
+  if(seen.has(id))return false;
+  seen.add(id);
+  const card=await guideCard(id);
+  if(!card||card.entry.page!==guidePage())return false;
+  for(const step of card.entry.activate){
+    if(step===id)continue;
+    if(step==='library'){if(!openSourceLibrary())return false;continue}
+    if(Object.hasOwn(guidanceManifest.cardIndex,step)){
+      if(!await activateGuidance(step,seen))return false;
+      continue;
+    }
+    const split=step.indexOf(':'),action=step.slice(0,split),value=step.slice(split+1);
+    if(step.startsWith('manual:')||step==='manual-only'){
+      notice(step.startsWith('manual:')?value:card.title);return false;
+    }
+    if(step==='destination-only')continue;
+    let node;
+    if(action==='press')node=document.querySelectorAll('nav[aria-label="مستويات العرض"] button')[Number(value)-1];
+    else if(action==='open'&&/^details @\d+$/.test(value))node=document.querySelectorAll('details')[Number(value.slice(9))-1];
+    else if(action==='click'&&value.startsWith('['))node=document.querySelector(value);
+    else node=byId(value.replace(/^#/,''));
+    if(!node){notice('افتح الموضع بالعنوان: '+card.title);return false}
+    if(action==='open'&&node.tagName==='DETAILS')node.open=true;
+    else if((action==='click'||action==='press')&&node.matches('button,[role=tab]'))node.click();
+    else if(action==='focus')node.scrollIntoView({block:'start'});
+    else {notice('افتح الموضع بالعنوان: '+card.title);return false}
+  }
+  return true;
+}
 async function guideFollow(id,sideTrip=false){
   const info=guidanceManifest?.cardIndex[id];
   if(!info)return;
@@ -950,8 +981,15 @@ async function guideFollow(id,sideTrip=false){
     await change(s=>{s.guidanceFrames=[...(s.guidanceFrames||[]),frame]});
   }
   await visit(true);
-  if(url.href!==location.href)location.assign(url.href);
-  else notice('أنت في هذا الموضع.');
+  if(info.page===guidePage()){
+    if(url.hash&&location.hash!==url.hash){
+      await new Promise(resolve=>{window.addEventListener('hashchange',resolve,{once:true});location.hash=url.hash});
+    }
+    await activateGuidance(id);
+  }else{
+    if(tab||saved)try{sessionStorage.setItem(storeKey+'.destination',JSON.stringify({id,journey:state.id}))}catch{}
+    location.assign(url.href);
+  }
 }
 function renderGuidance(){
   const area=ui('training');
@@ -1559,6 +1597,13 @@ if(!returning && saved && !wantSources && !location.search &&
   const match=point && state.visits.find(v=>v.key===point.key && v.edition===edition);
   if(match && (!location.hash || location.hash.slice(1)===match.hash))returning=match;
 }
+guidanceReady.then(async()=>{
+  let request;
+  try{request=JSON.parse(sessionStorage.getItem(storeKey+'.destination'));sessionStorage.removeItem(storeKey+'.destination')}catch{return}
+  const id=request?.id;
+  if(!(tab||saved)||request?.journey!==state.id||!id||guidanceManifest?.cardIndex[id]?.page!==guidePage())return;
+  await activateGuidance(id);
+});
 if(returning){current=returning;resume(returning)}
 else visit();
 render();
