@@ -115,3 +115,55 @@ header.bar .bar-row:has(.wq-tour-reopen){flex-wrap:wrap}
 
 #ai .wq-review-step{display:block;max-width:100%;margin-block:10px 4px;padding:8px 12px;border:1px solid #bb9354;border-radius:12px;background:#fff7e2;color:#074750;font:600 16px/1.65 "IBM Plex Sans Arabic",Tahoma,sans-serif;cursor:pointer;text-align:start;overflow-wrap:anywhere;white-space:normal}
 #ai .wq-review-step:focus-visible{outline:3px solid #1a777c}
+
+/* Reading assistant — visual skin only. All layout, visibility and interaction
+   rules above remain intact. Scoped colors do not leak into the document. */
+#ai{
+ --vw-bar:#092f38;--vw-ink:#f4f9f7;--vw-ink2:#bcd8d7;
+ --vw-chip:#154952;--vw-chip-h:#205b62;--vw-line:#699b9b66;
+ --vw-act:#ffdf99;--vw-act-fg:#15393c;--vw-teal:#e2f1ef;
+ --vw-focus:#ffdf99;--vw-warm:#ffcf80;--vw-warm-bg:#573729;--vw-warm-line:#b78a5b;
+ background:radial-gradient(ellipse at 85% 4%,#1d646c 0%,transparent 42%),linear-gradient(155deg,#092f38,#062a33);
+ color:#f4f9f7;border-color:#c6a569;box-shadow:8px 0 42px #001c2966;
+ color-scheme:dark;
+}
+#ai .ai-h{background:linear-gradient(145deg,#1a5359,#082f38);border-bottom-color:#bfa16b9c;box-shadow:0 3px 14px #00232e55}
+#ai .ai-h b{color:#ffe0a2;font-size:17px}
+#ai .ai-h button,#ai .ai-x,#ai #ai-spk,#ai .wq-history-controls button,#ai-convs>button{
+ color:#f3f9f7;background:linear-gradient(150deg,#21565d,#103b45);border-color:#86b1ae78;
+}
+#ai .ai-h button:hover,#ai .wq-history-controls button:hover{background:#28666c;border-color:#e8c486}
+#ai #ai-close{color:#ffe0a2;border-color:#d6b36b}
+#ai .ai-where,#ai .wq-chat-privacy{background:#0d3942aa;color:#cae2df;border-color:#82b0ad4a}
+#ai .ai-body{
+ background:linear-gradient(180deg,#082f38f7 0%,#082f38eb 40%,#082f38b0 75%,#082f38d9 100%),url("../assets/site/reading-cards/companion-art.webp") center bottom / 100% auto no-repeat;
+ scrollbar-color:#81aaa7 #082f38;
+}
+#ai .ai-m{font-size:15px;line-height:1.75;box-shadow:0 3px 10px #001e2933}
+#ai .ai-a{background:linear-gradient(145deg,#20535b,#123e48);color:#f5faf8;border-color:#91b8b675}
+#ai .ai-u{background:linear-gradient(140deg,#ffe6af,#e9c37d);color:#153b40}
+#ai .ai-err{background:#593b2e;color:#ffe1a3;border-color:#b99161}
+#ai .ai-chips button,#ai .ai-pg{background:linear-gradient(155deg,#1e535b,#113a44);color:#eaf6f3;border-color:#91b8b675}
+#ai .ai-chips button:hover,#ai .ai-pg:hover{color:#ffe3a7;border-color:#d7b87a;background:#225960}
+#ai .ai-f{background:#082f38;border-color:#91b8b65c}
+#ai .ai-f textarea,#ai .ai-gate input{background:#123d47;color:#fff;border-color:#94b6b18c}
+#ai textarea::placeholder,#ai input::placeholder{color:#bed7d4;opacity:1}
+#ai .ai-f .ai-ic{color:#eff9f6;background:linear-gradient(145deg,#286068,#143e48);border-color:#85b3b178}
+#ai .ai-f .ai-ic.on{background:#8c4937;border-color:#e6ad7d;color:#fff}
+#ai #ai-send,#ai .ai-gate .ai-go,#ai #wq-form button{background:linear-gradient(150deg,#ffe5a7,#e9bd73);color:#173b40;border-color:#f6d79c;box-shadow:0 2px 8px #001f2955}
+#ai .ai-convs{background:#082f38;border-color:#80aaa966}
+#ai .ai-cv{background:#16424c;border-color:#80aaa966}
+#ai .ai-cv.on{border-color:#efcf90;box-shadow:inset 0 0 0 1px #efcf90}
+#ai .ai-cv-open,#ai .ai-cv button:not(.ai-cv-open){color:#f4faf8}
+#ai .ai-cv button:not(.ai-cv-open){background:#123a44;border-color:#83aaa978}
+#ai #wq-search-toggle{background:linear-gradient(145deg,#21575e,#103b44);color:#ffe1a0;border-color:#c8ab6c}
+#ai #wq-local{background:#092f38;color:#eef8f5;border-color:#7ca7a56b;scrollbar-color:#81aaa7 #082f38}
+#ai #wq-questions button{background:#164650;color:#f0f8f6;border-color:#86b1ae78}
+#ai #wq-form input[type=search],#ai #wq-form select{background:#123d47;color:#fff;border-color:#88b1b1a0}
+#ai #wq-results article{background:#143f49;color:#f2f8f6;border-color:#86b1ae78}
+#ai #wq-results b,#ai #wq-results a,#ai .wq-citation-link{color:#ffe0a2}
+#ai #wq-results small,#ai .wq-public-privacy,#ai .ai-note{color:#bdd8d5}
+#ai .wq-privacy-link{color:#c6e0dd}
+#ai .wq-review-step{background:#1b5058;color:#ffe0a2;border-color:#c7a86c}
+#ai button:focus-visible,#ai a:focus-visible,#ai input:focus-visible,#ai textarea:focus-visible,#ai select:focus-visible,#ai #wq-local button:focus-visible,#ai #wq-local a:focus-visible{outline:2px solid #ffdf99;outline-offset:2px}
+@media (forced-colors:active){#ai,#ai .ai-body{background:Canvas;color:CanvasText;box-shadow:none}}
