@@ -43,12 +43,19 @@ with sync_playwright() as p:
             answers.append(latest(page).locator('p').nth(1).inner_text())
             record(width=width,goal=goal,answer=answers[-1])
         assert len(set(answers))==4
+        # All turns at this station remain readable without opening historical records.
+        expect(page.locator('#jr-dialogue>article')).to_have_count(4)
+        expect(page.locator('#jr-dialogue>article').first.locator('p').first).to_have_text('أفهم الفكرة')
+        expect(page.locator('#jr-training>p').first).not_to_be_visible()
+        record(width=width,conversation='four visible consecutive turns; brief not repeated above replies')
         assert 'القاعة' in answers[0] and 'العاملون' in answers[1] and 'قارن' in answers[2]
         expect(latest(page).get_by_text('افتح مكتبة المصادر',exact=True)).to_be_visible()
         a=ask(page,'اشرح لي الفرق بين الموجود والممكن والنتيجة')
         b=ask(page,'اشرح لي الفرق بين الموجود والممكن والنتيجة أكثر')
         assert a!=b and 'جهة أخرى' in a, (a,b)
         assert 'لماذا يتعطل الفعل رغم وجود المعرفة' not in b, b
+        misunderstanding=ask(page,'ما فهمت')
+        assert misunderstanding!=a, (a,misunderstanding)
         expect(page.locator('#jr-training [data-start-practice]')).not_to_be_visible()
         assert page.locator('#jr-training [data-start-practice]').count()==1
         assert page.locator('#jr-training').get_by_text('استكشف مفهومًا أو حركة',exact=True).count()==0
