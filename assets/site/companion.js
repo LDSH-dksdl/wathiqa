@@ -784,7 +784,13 @@ small,#jr-notice,#jr-warning{color:var(--muted);font-size:15px;display:block}
 /* A short, gentle compass gesture; the button itself never moves. */
 :host(.floating:not(.open)) #jr-toggle .needle{transform-box:view-box;transform-origin:50% 50%;animation:jr-compass-attention 2s ease-in-out 2}
 @keyframes jr-compass-attention{0%,100%{transform:rotate(0deg)}30%{transform:rotate(48deg)}65%{transform:rotate(-25deg)}}
-@media (prefers-reduced-motion:reduce){:host(.floating:not(.open)) #jr-toggle .needle{animation:none}}
+/* Integrated reader bar: a quiet welcome gesture without moving the text or controls. */
+:host(:not(.floating)) #jr-toggle .needle{transform-box:view-box;transform-origin:50% 50%;animation:jr-compass-header 2s ease-in-out 2}
+@keyframes jr-compass-header{0%,100%{transform:rotate(0deg)}30%{transform:rotate(28deg)}65%{transform:rotate(-16deg)}}
+:host(:not(.floating)) #jr-top{position:relative;isolation:isolate;overflow:hidden}
+:host(:not(.floating)) #jr-top::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:1;background:linear-gradient(115deg,transparent 36%,rgba(255,223,153,.085) 50%,transparent 64%);transform:translateX(-110%);animation:jr-bar-sheen 3.8s ease-in-out 1}
+@keyframes jr-bar-sheen{0%{transform:translateX(-110%)}100%{transform:translateX(110%)}}
+@media (prefers-reduced-motion:reduce){:host(.floating:not(.open)) #jr-toggle .needle,:host(:not(.floating)) #jr-toggle .needle,:host(:not(.floating)) #jr-top::after{animation:none}}
 @media print{:host{display:none!important}}
 `);
 shadow.adoptedStyleSheets=[sheet];
