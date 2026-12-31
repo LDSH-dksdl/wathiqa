@@ -387,3 +387,12 @@ html[data-gdnav] .sx-bar,html[data-gdnav] .sx-band{display:none!important}
 
 /* Motion recovery: approved art remains still until element motion is verified. */
 #app .vw-bar .gn-cards>li .gn-card img{animation:none!important;transform:none!important}
+
+/* Independent internal menu motion — verified local assets. */
+@media (prefers-reduced-motion:no-preference){
+ #app .vw-bar .gn-more[open] .gn-cards>li:nth-child(2) .gn-card img{content:url("reading-cards/motion-earth.webp");animation:none!important;transform:none!important}
+ #app .vw-bar .gn-more[open] .gn-cards>li:nth-child(1) .gn-card img{content:url("reading-cards/motion-glass.webp");animation:none!important;transform:none!important}
+ #app .vw-bar .gn-more[open] .gn-cards>li:nth-child(4) .gn-card img{content:url("reading-cards/motion-lens.webp");animation:none!important;transform:none!important}
+ #app .vw-bar .gn-more[open] .gn-cards>li:nth-child(5) .gn-card img{content:url("reading-cards/motion-build.webp");animation:none!important;transform:none!important}
+ #app .vw-bar .gn-more[open] .gn-cards>li:nth-child(8) .gn-card img{content:url("reading-cards/motion-telescope.webp");animation:none!important;transform:none!important}
+}
