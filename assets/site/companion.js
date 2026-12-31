@@ -162,11 +162,10 @@ function reset(){
   lastSpoken='';
   ui('review').hidden=true;
   ui('summary').value='';
-  externalVoice=null;
   render();
 }
 function hasProgress(){
-  return state.goal || state.messages.length || state.visits.some(v=>v.corrected || v.status!==statuses[0]);
+  return state.readingPath || state.goal || state.messages.length || state.visits.some(v=>v.corrected || v.status!==statuses[0]);
 }
 function sync(){
   if(temporary||paused)return;
@@ -586,6 +585,35 @@ small,#jr-notice,#jr-warning{color:var(--muted);font-size:15px;display:block}
 #jr-name{font-size:14px}#jr-toggle{min-height:30px}#jr-trail a{font-size:13px;min-height:28px}#jr-audio{font-size:13px}
 @media(max-width:480px){#jr-top{padding:3px 6px}#jr-trail a{font-size:14px;padding:3px 8px}#jr-audio{font-size:14px;padding-inline:6px;gap:4px}#jr-audio button{padding-inline:6px}#jr-name{font-size:15px}#jr-scroll{padding:7px 9px}#jr-panel{max-height:min(var(--journey-height,340px),250px,36dvh)}}
 @media(max-height:500px){:host(.floating.open){bottom:6px}#jr-panel,:host(.floating) #jr-panel{max-height:63dvh}#jr-top{padding:1px 5px}}
+#jr-save{justify-content:center;gap:6px;min-height:38px;font-size:15px}
+#jr-preferences #jr-save{margin:0}
+#jr-hint{position:relative;isolation:isolate;overflow:hidden}
+:host(:not(.floating)) #jr-hint:before{content:"";position:absolute;inset:0;z-index:-1;background:center 54% / auto 132% no-repeat url("${rootPath('assets/site/reading-cards/book.svg')}");opacity:.085;pointer-events:none}
+#jr-paths{margin:4px auto;gap:6px}
+#jr-paths a{color:#143f43;background:#ffdf99;justify-content:center;flex:auto;font-weight:700}
+#jr-consent .row{justify-content:center}
+#jr-scroll{padding-block:5px}
+@container(max-width:365px){
+  #jr-preferences select{flex:1 1 40%}
+  #jr-manage,#jr-save{flex:1 0 auto}
+  #jr-hint{margin:4px 0 0;padding:2px 6px}
+  #jr-hint strong{display:inline;margin-inline-end:6px}
+  #jr-hint:has(+ #jr-paths:not([hidden])){display:none}
+  #jr-paths a{padding-inline:4px}
+}
+@media(max-width:365px) and (min-height:600px){
+  :host(:not(.floating)) #jr-panel{max-height:min(284px,42dvh)}
+}
+@media(min-width:1121px){
+  :host(:not(.floating)) #jr-panel{display:grid;grid-template-columns:auto minmax(0,1fr);max-height:min(230px,42dvh)}
+  :host(:not(.floating)) #jr-scroll{grid-column:1/-1;min-height:0}
+  :host(:not(.floating)) #jr-audio{padding:5px 8px;align-self:stretch;background:#042f36}
+  :host(:not(.floating)) form{grid-area:2/2;min-width:0}
+  :host(:not(.floating)) #jr-warning,:host(:not(.floating)) #jr-notice{grid-column:1/-1}
+  #jr-hint{padding:5px 10px;margin:5px 0}
+  #jr-hint strong{display:inline;margin-inline-end:8px}
+  #jr-card #jr-hint a{display:inline-flex;margin-inline-start:8px}
+}
 @media print{:host{display:none!important}}
 `);
 shadow.adoptedStyleSheets=[sheet];
@@ -609,6 +637,7 @@ shadow.innerHTML=`
    <div id="jr-preferences" class="row">
     <select aria-label="هدفي" id="jr-goal"><option value="">هدفي…</option></select>
     <select aria-label="حالتي في هذه المحطة" id="jr-status"></select>
+    <button id="jr-save" class="gold" title="احفظ الرحلة والحوار على هذا المتصفح حتى المسح">${icon('M5 3h14v18l-7-5-7 5z')}احفظ عبر التبويبات</button>
     <button id="jr-manage" aria-expanded="false" aria-controls="jr-options">رحلتي</button>
    </div>
    <div id="jr-options" hidden>
@@ -616,12 +645,13 @@ shadow.innerHTML=`
     <div class="row"><button id="jr-remove">احذف محطتي</button><button id="jr-clearChat">امسح الحوار</button><button id="jr-forget">امسح الكل</button></div>
    </div>
    <div id="jr-resume"></div>
-   <div id="jr-consent"><small>أتحفظ رحلتك وحوارك للعودة إليهما؟ التفاصيل في «رحلتي».</small>
-    <div class="row"><button id="jr-save" class="gold">احفظ عبر التبويبات</button><button id="jr-tab">في هذا التبويب فقط</button><button id="jr-temporary">هذه الصفحة فقط</button></div>
+   <div id="jr-consent" hidden><small>الحفظ عبر التبويبات يبقي الرحلة والحوار في هذا المتصفح حتى المسح.</small>
+    <div class="row"><button id="jr-tab">في هذا التبويب فقط</button><button id="jr-temporary">هذه الصفحة فقط</button></div>
    </div>
    <div id="jr-hint"></div><div id="jr-paths" class="row" hidden></div>
    <div id="jr-sounds" hidden>
-    <small id="jr-voiceInfo"></small>
+    <small>توجيهات صوتية مسجلة. يبقى نص الحوار على جهازك.</small>
+    <button id="jr-sample">استمع إلى العينة</button>
     <div class="row"><select id="jr-rate" aria-label="سرعة النطق"><option value="0.82">بطيء</option><option value="0.96" selected>معتدل</option><option value="1.12">سريع</option></select>
      </div>
    </div>
@@ -652,7 +682,7 @@ function toggle(open){
   ui('toggle').setAttribute('aria-expanded',String(open));
   ui('name').textContent=slot?'رفيق القراءة':open?'رفيقي · إغلاق':'رفيقي';
   ui('trail').hidden=!slot&&!open;
-  if(!open){stopVoice();externalVoice=null;notice('')}
+  if(!open){stopVoice();notice('')}
   if(slot)history.replaceState({...history.state,journeyOpen:open},'');
   if(open){
     if(byId('ai')?.classList.contains('on'))byId('ai-close')?.click();
@@ -664,7 +694,7 @@ function toggle(open){
 ui('toggle').onclick=()=>{
   const opening=ui('panel').hidden;
   toggle(opening);
-  if(opening)announce('أهلين فيك. '+guideText());
+  if(opening)announce(guideText());
 };
 shadow.addEventListener('keydown',e=>{
   if(e.key==='Escape'&&!ui('panel').hidden){
@@ -692,7 +722,7 @@ function station(v,active=false){
     if(!target){e.preventDefault();return}
     if(target.key.split('#')[0]===route){
       e.preventDefault();
-      announce('منرجع سوا على '+label(target.key)+'.');
+      announce('back');
     }
     returnTo(target);
   };
@@ -722,7 +752,7 @@ function link(key){
     // Flush the position even when navigation beats the scroll debounce.
     visit(true);
     if(path!==route)returnTo({key});
-    else if(steps[key])announce(spokenSteps[key]);
+    else if(steps[key])announce(key==='#idea'?'choice':spokenSteps[key]);
   };
   if(key==='#wq-kb-fab'){
     if(slot)a.onclick=event=>{event.preventDefault();openSourceLibrary()};
@@ -784,7 +814,8 @@ function render(){
   ui('status').disabled=!selected;
   ui('goal').value=state.goal;
   ui('remove').disabled=!selected;
-  ui('consent').hidden=saved||((temporary||tab)&&ui('options').hidden);
+  ui('save').hidden=saved||((temporary||tab)&&ui('options').hidden);
+  ui('consent').hidden=saved||ui('options').hidden;
   ui('consent').classList.toggle('details',!ui('options').hidden);
   ui('tab').hidden=tab;
   ui('memory').textContent=saved?'تتزامن رحلتك بين تبويبات هذا المتصفح حتى تمسحها. الزيارة تُسجّل تلقائيًا، والقراءة والفهم تختارهما أنت.':tab?'تستمر الرحلة والحوار في هذا التبويب حتى إغلاقه.':'الرحلة مؤقتة في هذه الصفحة.';
@@ -802,15 +833,24 @@ function render(){
   }
   const heading=document.createElement('strong');
   heading.textContent='خطوتك القادمة';
-  ui('hint').replaceChildren(heading,document.createTextNode(guide.answer),link(guide.next));
+  const target=link(guide.next);
+  if(guide.next==='#idea'&&!state.readingPath&&!guide.q){
+    target.textContent='ابدأ بالفكرة والسؤال الأم ←';
+    ui('hint').replaceChildren(heading,target);
+  }else ui('hint').replaceChildren(heading,document.createTextNode(guide.answer),target);
   const choose=ui('paths');
-  choose.hidden=!!state.readingPath || state.messages.some(m=>m.next!=='#idea') || !state.visits.some(v=>v.key==='#idea') || !['#idea','#cover'].includes(key);
+  choose.hidden=!!state.readingPath || key!=='#idea';
+  if(!choose.hidden)ui('hint').replaceChildren(heading,'كيف تحب أن تتابع بعد الفكرة والسؤال الأم؟');
   if(!choose.hidden && !choose.childElementCount){
     for(const [choice,title] of [['short','المسار القصير'],['full','الوثيقة كاملة']]){
       const a=document.createElement('a');a.textContent=title;a.href=rootPath('index.html#'+choice);
       a.onclick=async e=>{
         if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey||e.button)return;
-        e.preventDefault();await change(s=>{s.readingPath=choice});await visit(true);location.assign(a.href);
+        e.preventDefault();
+        announce(choice);
+        await change(s=>{s.readingPath=choice;s.pending=null});
+        await visit(true);
+        location.assign(a.href);
       };choose.append(a);
     }
   }
@@ -825,16 +865,13 @@ ui('manage').onclick=()=>{
   options.hidden=!options.hidden;
   ui('manage').setAttribute('aria-expanded',String(!options.hidden));
   render();
-  if(!saved){
-    ui('consent').hidden=options.hidden&&(temporary||tab);
-    if(!options.hidden)ui('scroll').scrollTop=0;
-  }
+  if(!options.hidden)ui('scroll').scrollTop=0;
 };
 ui('save').onclick=async()=>{
   paused=false;
   await change(()=>{},'save');
   visit(true);
-  if(saved)notice('ستجد رحلتك في تبويبات هذا المتصفح.');
+  if(saved)notice('');
   ui('question').focus();
 };
 ui('tab').onclick=async()=>{
@@ -945,7 +982,7 @@ ui('accept').onclick=async()=>{
     s.messages.push({id:s.pending,at:Date.now(),summary:true,q:text,answer,next:guidance.next});
   });
   ui('scroll').scrollTop=ui('scroll').scrollHeight;
-  announce('حفظت خلاصتك. '+guideText());
+  announce('summary');
 };
 document.addEventListener('wq-review-summary',event=>{
   if(typeof event.detail!=='string'||!event.detail.trim())return;
@@ -970,9 +1007,8 @@ if(slot){
 
 // Keep the mute preference separate from reading data, including page-only journeys.
 const muteKey=storeKey+'.muted';
-const speakerKey=storeKey+'.localVoice';
-let voices=[], voiceMode=true, lastSpoken='', externalVoice=null, awaitInteraction=false;
-let mic, speech, playing, requestNumber=0, releaseVoice;
+let voiceMode=true, lastSpoken='', awaitInteraction=false;
+let mic, speech, playing;
 function preference(key){
   try{return localStorage.getItem(key)}catch{return null}
 }
@@ -982,11 +1018,9 @@ function setMode(on){
   ui('enable').textContent=on?'كتم الصوت':'شغّل الصوت';
   if(!on){
     stopVoice();
-    externalVoice=null;
   }
 }
 function stopVoice(){
-  requestNumber++;
   awaitInteraction=false;
   const old=mic;
   mic=null;
@@ -994,13 +1028,11 @@ function stopVoice(){
   if(old)notice('');
   ui('voice').setAttribute('aria-pressed','false');
   if(speech){
+    speech.pause();
     speech=null;
-    try{speechSynthesis.cancel()}catch{}
   }
-  releaseVoice?.();
-  releaseVoice=null;
   ui('stop').hidden=true;
-  if(playing)playing.textContent='استمع';
+  if(playing)playing.textContent=playing===ui('sample')?'استمع إلى العينة':'استمع';
   playing=null;
 }
 function activePage(){
@@ -1016,7 +1048,6 @@ window.addEventListener('blur',()=>{
 });
 window.addEventListener('storage',e=>{
   if(e.key===muteKey || e.key===null)setMode(preference(muteKey)!=='1');
-  if(e.key===speakerKey)refreshVoices(true);
 });
 ui('voice').onclick=()=>{
   if(mic){stopVoice();notice('');return}
@@ -1044,36 +1075,22 @@ ui('voice').onclick=()=>{
     notice('أستمع… اضغط الميكروفون للإيقاف.');
   }catch{stopVoice();notice('تعذّر الإملاء. يمكنك كتابة السؤال.')}
 };
-function refreshVoices(){}
-function spokenText(text){
-  return String(text||'').normalize('NFKC')
-    .replace(/\[ref:[^\]]*\]|https?:\/\/\S+|#[\w-]+/gi,' ')
-    .replace(/ـ/g,'')
-    .replace(/[^\p{Script=Arabic}\s،.!؟]/gu,' ')
-    .replace(/\s+/g,' ').trim();
-}
+// Only fixed, reviewed cue IDs can reach the same-origin audio directory.
 const spokenSteps={
-  '#short':'خلينا نبلش بالفكرة الأساسية. شو السؤال اللي ببالك؟',
-  '#sec-12':'تعال نتعرف على الحزم السبع. أي حزمة أقرب لسؤالك؟',
-  '#sec-13':'هلق مين بيقدر يبلش؟ خلينا نختار جهة ونشوف شو بإيدها تعمل.',
-  'explore.html':'خلينا نفتح المستكشف. اختار حركة وشوف شو بتحتاج معها.',
-  'annex/':'من الملحق، اختار أول خطوة. شو لازم يتوفر حتى تنجح؟',
-  'observatory/':'خلينا نشوف بالمرصد شو تغير. أي دليل ممكن يغير رأيك؟',
-  '#decision':'خلينا نحدد مين رح يبلش، وإيمتى منراجع النتيجة.',
-  'references/':'خلينا نلاقي الفكرة بالفهرس ونرجع لمكانها بالوثيقة.',
-  '#wq-kb-fab':'من مكتبة المصادر، اختار إحالة. شو بيقول المصدر نفسه؟',
-  'national-readiness/lab.html':'خلينا نجرب بالمختبر. شو بيصير لو غيرنا شرط واحد؟'
+  '#idea':'idea','#full':'full','#short':'short','#sec-12':'bundles','#sec-13':'roles',
+  'explore.html':'explore','annex/':'annex','observatory/':'monitor','#decision':'decision',
+  'references/':'references','#wq-kb-fab':'sources','national-readiness/lab.html':'lab'
 };
 function voiceReply(m){
-  if(m.referral)return 'بدك شرح أكتر؟ فيك تنقل سؤالك لمساعد الوثيقة وتشوف الدليل.';
-  if(m.answer.startsWith('هل تخبرني'))return 'قصدك إنك قرأت هالجزء، أو بدك تعرف من وين تبلش؟';
-  if(m.next && (m.answer.startsWith('لنعد')||m.answer.startsWith('آخر موضع')))return 'منرجع سوا على '+label(m.next)+'.';
-  if(m.next && m.answer.startsWith('لنراجع'))return 'خد وقتك، منراجع سوا '+label(m.next)+'.';
-  if(m.answer.startsWith('أستطيع توجيه'))return 'فيني ساعدك تختار خطوتك الجاية. وللشرح اسأل مساعد الوثيقة.';
-  const step=spokenSteps[m.next]||'خلينا نكمل من هون.';
-  return m.summary?'حفظت خلاصتك. '+step:step;
+  if(m.referral||m.answer.startsWith('أستطيع توجيه'))return 'assistant';
+  if(m.summary)return 'summary';
+  if(m.answer.startsWith('هل تخبرني'))return 'clarify';
+  if(m.answer.startsWith('لنعد')||m.answer.startsWith('آخر موضع'))return 'back';
+  if(m.answer.startsWith('لنراجع'))return 'review';
+  return Object.hasOwn(spokenSteps,m.next)?spokenSteps[m.next]:'continue';
 }
 function guideText(){
+  if(!ui('paths').hidden)return 'choice';
   return voiceReply(nextGuide());
 }
 function announce(text){
@@ -1083,9 +1100,32 @@ function announceGuide(){
   const text=guideText();
   if(text!==lastSpoken)announce(text);
 }
-function speak(text,control,automatic=false){
-  if(!automatic)notice('الصوت الأنثوي الموحد بانتظار تفعيل المورد الآمن واعتماد العينة. يمكنك متابعة القراءة نصيًا.');
+function speak(cue,control,automatic=false){
+  if(!cue)return;
+  if(speech&&control&&playing===control){stopVoice();return}
+  stopVoice();
+  const clip=new Audio(new URL('assets/site/reading-audio/'+cue+'.mp3',base).href);
+  clip.playbackRate=Number(ui('rate').value);
+  speech=clip;
+  playing=control;
+  if(control)control.textContent='إيقاف';
+  ui('stop').hidden=false;
+  lastSpoken=cue;
+  clip.onended=()=>{if(speech===clip)stopVoice()};
+  clip.play().catch(error=>{
+    if(speech!==clip)return;
+    stopVoice();
+    awaitInteraction=automatic&&error.name==='NotAllowedError';
+    notice(awaitInteraction?'اضغط «استمع مجددًا» لسماع التوجيه.':'تعذّر تشغيل التسجيل. يمكنك متابعة القراءة نصيًا.');
+  });
 }
+ui('sample').onclick=()=>speak('idea',ui('sample'));
+ui('rate').onchange=()=>{
+  if(speech)speech.playbackRate=Number(ui('rate').value);
+};
+shadow.addEventListener('click',event=>{
+  if(awaitInteraction && !event.target.closest('button,a,select') && activePage())announce(guideText());
+});
 ui('stop').onclick=stopVoice;
 ui('enable').onclick=()=>{
   stopVoice();setMode(!voiceMode);
@@ -1097,12 +1137,10 @@ ui('settings').onclick=()=>{
   const section=ui('sounds');
   section.hidden=!section.hidden;
   ui('settings').setAttribute('aria-expanded',String(!section.hidden));
-  if(!section.hidden){refreshVoices();section.scrollIntoView({block:'nearest'})}
+  if(!section.hidden)section.scrollIntoView({block:'nearest'});
 };
 ui('replay').onclick=()=>speak(lastSpoken||guideText());
 setMode(preference(muteKey)!=='1');
-refreshVoices();
-ui('voiceInfo').textContent='صوت أنثوي موحد: بانتظار التفعيل الآمن واعتماد العينة.';
 
 function installGuide(){
   const guide=document.querySelector('body > .wq-tour-reopen');
@@ -1170,7 +1208,6 @@ window.addEventListener('pagehide',()=>{
 window.addEventListener('pageshow',e=>{
   if(e.persisted){
     setMode(preference(muteKey)!=='1');
-    refreshVoices(true);
     sync();
     toggle(!!slot&&!!history.state?.journeyOpen);
   }
