@@ -378,6 +378,8 @@ const paths={
   research:['#wq-kb-fab','observatory/']
 };
 const goals={learn:'أفهم الفكرة',apply:'أطبّقها',decide:'أتخذ قرارًا',research:'أتحقق من المصادر'};
+const goalHints={learn:'لهدف الفهم، لخّص الفقرة وقارن خلاصتك بالنص.',apply:'لهدف التطبيق، حدّد خطوة صغيرة وشرطها.',
+  decide:'لهدف القرار، سمِّ بديلًا وما قد يغيّر حكمك.',research:'لهدف التحقق، ميّز النص الأصلي عن استنتاجك وراجع الشاهد.'};
 const normalize=text=>text.replace(/[\u064b-\u065fـ]/g,'').replace(/[إأآٱ]/g,'ا')
   .replace(/[٠-٩]/g,n=>'٠١٢٣٤٥٦٧٨٩'.indexOf(n)).replace(/[۰-۹]/g,n=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(n));
 function fullAdvice(s,question){
@@ -409,7 +411,7 @@ function fullAdvice(s,question){
     const stateText=review?'سجلت أنك تحتاج إلى مراجعة هذا القسم.':understood?'سجلت أنك قلت إنك فهمت هذا القسم؛ هذا تقريرك، وليس نتيجة تمرين.':'سجلت أنك قرأت «'+sections[at+1]+'» وفق تقريرك.';
     const onward=next?' التالي هو القسم '+arabic(at+2)+' «'+sections[at+2]+'». يمكنك فتحه أو مراجعة فقرة هنا أولًا.':' وصلت إلى نهاية الأقسام الواحد والعشرين. يمكنك مراجعة ما تركته أو الانتقال إلى الختام.';
     const optional=!skippedGuidance&&guidanceManifest?.cardIndex[target.slice(1)]?.question;
-    return {q:question,answer:stateText+onward+(optional?' وإن أحببت سؤالًا قصيرًا: '+optional+' يمكنك تخطيه.':''),next:next||null,claims,readReport:read?target:null,guided:true};
+    return {q:question,answer:stateText+onward+(goalHints[s.goal]?' '+goalHints[s.goal]:'')+(optional?' وإن أحببت سؤالًا قصيرًا: '+optional+' يمكنك تخطيه.':''),next:next||null,claims,readReport:read?target:null,guided:true};
   }
   if(continueNow){
     const at=fullPath.indexOf(target);
@@ -421,7 +423,7 @@ function fullAdvice(s,question){
   const at=fullPath.indexOf(here);
   const finished=['read','understood'].includes(reported);
   const next=finished?fullPath[at+1]:here||fullPath[0];
-  return {q:'',answer:next?'محطتك '+label(next)+'؛ اقرأها ثم أخبرني بما قرأت، أو اختر تمرينًا قصيرًا.':'وصلت إلى نهاية الأقسام. راجع ما تحتاج إليه بالوتيرة التي تناسبك.',next:next||null,guided:true};
+  return {q:'',answer:(next?'محطتك '+label(next)+'؛ اقرأها ثم أخبرني بما قرأت، أو اختر تمرينًا قصيرًا.':'وصلت إلى نهاية الأقسام. راجع ما تحتاج إليه بالوتيرة التي تناسبك.')+(goalHints[s.goal]?' '+goalHints[s.goal]:''),next:next||null,guided:true};
 }
 const topics=[
   [/(?:ال|لل)?مسار القصير|المختصر/,'#short'],[/الحزم|حزمة|القسم 12/,'#sec-12'],
@@ -718,7 +720,7 @@ shadow.innerHTML=`
    </div>
    <div id="jr-options" hidden>
     <small id="jr-memory"></small>
-    <div class="row"><button id="jr-remove">احذف محطتي</button><button id="jr-clearChat">امسح الحوار</button><button id="jr-forget">امسح الكل</button></div>
+    <div class="row"><button id="jr-free">حرّر المسار</button><button id="jr-remove">احذف محطتي</button><button id="jr-clearChat">امسح الحوار</button><button id="jr-forget">امسح الكل</button></div>
    </div>
    <div id="jr-resume"></div>
    <div id="jr-consent" hidden><small>الحفظ عبر التبويبات يبقي الرحلة والحوار في هذا المتصفح حتى المسح.</small>
@@ -894,7 +896,7 @@ function guideCardId(){
   const active=[...document.querySelectorAll('[aria-pressed="true"], [aria-selected="true"]')];
   for(const el of active){
     for(const part of [el.id,el.dataset.kind&&'wq-kb-tabs '+el.dataset.kind,el.dataset.t&&'data-t='+el.dataset.t]){
-      const id=part&&guidanceManifest.tabs[page+' '+part];
+      const id=part&&(guidanceManifest.tabs[page+' '+part]||guidanceManifest.tabs[part]);
       if(index[id])return id;
     }
   }
@@ -939,6 +941,10 @@ async function guideFollow(id,sideTrip=false){
   if(!info)return;
   const url=guideDestination({entry:{href:info.href}});
   if(!url){notice('هذا الموضع يحتاج فتحًا يدويًا بالعنوان: '+info.title);return}
+  if(url.pathname!==location.pathname&&!tab&&!saved){
+    notice('للاحتفاظ بالحوار والعودة بين الصفحات، اختر «في هذا التبويب فقط» من «رحلتي»، ثم افتح الموضع.');
+    return;
+  }
   if(sideTrip&&current){
     const frame={key:current.key,point:current,goal:state.goal,dialogue:state.dialogue};
     await change(s=>{s.guidanceFrames=[...(s.guidanceFrames||[]),frame]});
@@ -982,11 +988,14 @@ function renderGuidance(){
     if(card.related&&guidanceManifest.cardIndex[card.related]&&card.related!==next)
       row.append(guideButton('صلة: '+guidanceManifest.cardIndex[card.related].title,()=>guideFollow(card.related,true)));
     const frame=state.guidanceFrames?.at(-1);
-    if(frame)row.append(guideButton('عودة إلى '+label(frame.key),()=>{
-      change(s=>{s.guidanceFrames?.pop()});
+    if(frame)row.append(guideButton('عودة إلى '+label(frame.key),async()=>{
+      await change(s=>{s.guidanceFrames?.pop()});
       const target=frame.point||{key:frame.key};
       const url=target.key.split('#')[0]===route?null:rootPath(target.key.split('#')[0]);
-      if(url){url.hash=target.hash||'';location.assign(url.href)}else resume(target);
+      if(url){
+        returnTo({...target,status:statuses[0]});
+        url.hash=target.hash||'';location.assign(url.href);
+      }else resume(target);
     }));
     row.append(guideButton('سؤال المساعد',()=>handoff(card.ask||card.question||card.title)));
     area.replaceChildren(title,intro,select,source,row);
@@ -1094,6 +1103,7 @@ function render(){
   ui('tab').hidden=tab;
   ui('memory').textContent=saved?'تتزامن رحلتك بين تبويبات هذا المتصفح حتى تمسحها. الزيارة تُسجّل تلقائيًا، والقراءة والفهم تختارهما أنت.':tab?'تستمر الرحلة والحوار في هذا التبويب حتى إغلاقه.':'الرحلة مؤقتة في هذه الصفحة.';
   ui('manage').textContent=saved?'رحلتي · متزامنة':tab?'رحلتي · التبويب':'رحلتي';
+  ui('free').hidden=!state.readingPath||state.readingPath==='free';
   ui('warning').textContent=storageWarning;
   const guide=nextGuide();
   const recent=state.visits.filter(v=>v.key!==key).sort((a,b)=>b.at-a.at)[0];
@@ -1113,7 +1123,7 @@ function render(){
     ui('hint').replaceChildren(heading,target);
   }else ui('hint').replaceChildren(heading,document.createTextNode(guide.answer),...(target?[target]:[]));
   const choose=ui('paths');
-  choose.hidden=!!state.readingPath || key!=='#idea';
+  choose.hidden=(!!state.readingPath&&state.readingPath!=='free') || key!=='#idea';
   if(!choose.hidden)ui('hint').replaceChildren(heading,'كيف تحب أن تتابع بعد الفكرة والسؤال الأم؟');
   if(!choose.hidden && !choose.childElementCount){
     for(const [choice,title] of [['short','المسار القصير'],['full','الوثيقة كاملة']]){
@@ -1172,6 +1182,10 @@ ui('goal').onchange=async e=>{
   notice('');
   await change(s=>{s.goal=goal;s.pending=null});
   if(goal)announce(guideText());
+};
+ui('free').onclick=()=>{
+  change(s=>{s.readingPath='free';s.pending=null});
+  notice('المسار حر الآن. اختر اقتراح الرفيقة أو ارجع إلى موضع من رحلتك.');
 };
 ui('status').onchange=async e=>{
   const value=e.target.value,key=current.key;
