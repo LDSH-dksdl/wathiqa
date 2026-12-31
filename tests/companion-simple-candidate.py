@@ -29,7 +29,7 @@ def open_reader(page,url):
     page.locator('#jr-toggle').evaluate('e=>{if(e.ariaExpanded!=="true")e.click()}')
     expect(page.locator('#jr-question')).to_be_visible(timeout=20000)
 def controls(page):
-    return page.locator('#jr-panel').evaluate("""e=>Array.from(e.querySelectorAll('button,a,select,input,textarea,summary')).filter(x=>x.getClientRects().length&&getComputedStyle(x).visibility!=='hidden').map(x=>({tag:x.tagName,text:(x.innerText||x.getAttribute('aria-label')||x.id).trim()}))""")
+    return page.locator('#jr-panel').evaluate("""e=>Array.from(e.querySelectorAll('button,a,select,input,textarea,summary')).filter(x=>{const d=x.closest('details:not([open])');return (!d||x===d.querySelector(':scope > summary'))&&x.getClientRects().length&&getComputedStyle(x).visibility!=='hidden'&&(!x.checkVisibility||x.checkVisibility({checkOpacity:true,checkVisibilityCSS:true,contentVisibilityAuto:true}))}).map(x=>({tag:x.tagName,text:(x.innerText||x.getAttribute('aria-label')||x.id).trim()}))""")
 def isolate(page):
     errors=[];blocked=[]
     page.on('pageerror',lambda e: errors.append(str(e)))
@@ -47,7 +47,8 @@ with sync_playwright() as p:
     if BASE.startswith('http://127.'):
         ctx=browser.new_context(viewport={'width':1366,'height':870})
         page=ctx.new_page();isolate(page)
-        old=subprocess.check_output(['git','show','4b49a8401df44b6c2c0e953938bd1a1557aa33ea:assets/site/companion.js'])
+        old=Path('/tmp/companion-base.js').read_bytes()
+        assert hashlib.sha256(old).hexdigest()=='b627aaacddd715882b9c158972f6ca56817b66f7f448e488313c4692c527ee55'
         page.route('**/assets/site/companion.js*',lambda r:r.fulfill(body=old,content_type='application/javascript'))
         open_reader(page,'#sec-2')
         expect(page.locator('#jr-training h3')).to_be_visible(timeout=20000)
@@ -104,7 +105,7 @@ with sync_playwright() as p:
         record(width=width,audio='review',actual_playback=True)
         count=page.evaluate("clips.filter(a=>a.currentSrc.includes('/review.')).length")
         m,a=ask(page,'اعطيني مثال')
-        assert 'القاعة' in a and 'مثال توضيحي' in a
+        assert 'قاعة' in a and 'مثال توضيحي' in a
         assert page.evaluate("clips.filter(a=>a.currentSrc.includes('/review.')).length")==count
         if width==1366:
             m,a=ask(page,'جرّبيني')

@@ -16,8 +16,8 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-          fetch-depth: 0
       - run: node --check assets/site/companion.js
+      - run: curl -fsSL https://raw.githubusercontent.com/LDSH-dksdl/wathiqa/4b49a8401df44b6c2c0e953938bd1a1557aa33ea/assets/site/companion.js -o /tmp/companion-base.js
       - run: python -m pip install playwright==1.56.0
       - run: |
           if ! command -v google-chrome && ! command -v chromium; then python -m playwright install --with-deps chromium; fi

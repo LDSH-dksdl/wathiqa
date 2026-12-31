@@ -782,7 +782,7 @@ shadow.adoptedStyleSheets=[sheet];
 // Scope the streamlined reader UI to the existing shadow root.
 const simpleStyle=new CSSStyleSheet();
 simpleStyle.replaceSync(`
-#jr-scroll{background-image:linear-gradient(#073d44ef,#073d44ef),url("${rootPath('assets/site/reading-cards/book.svg')}");background-position:center,left center;background-size:100% 100%,auto 78%;background-repeat:no-repeat}
+#jr-scroll{background-image:linear-gradient(#073d44e3,#073d44e3),url("${rootPath('assets/site/reading-cards/book.svg')}");background-position:center,left center;background-size:100% 100%,auto 78%;background-repeat:no-repeat}
 #jr-training{grid-template-columns:minmax(0,1fr);padding:10px 14px;gap:4px;margin:4px 0}
 #jr-training>h3,#jr-training>p:first-of-type{grid-column:1/-1}
 #jr-training>h3{font-size:17px}
@@ -1596,11 +1596,12 @@ async function conversationIntent(q,card,entity,previous,discussion){
     }
     if(goal==='decide')return reply('نبدأ بتحديد النتيجة المطلوبة للناس، ثم نقارن البدائل والقيود ومن يملك القرار. أقترح أن نفتح صفحة القرار لتجربة ذلك على قضية محددة.',{goal,next:'#decision'});
     if(goal==='apply')return reply('لنبدأ بما تعذّر على الإنسان فعله، ثم نختار حركة مناسبة ونحدد شرطها وشاهد تحققها. أخبرني عن الحالة التي تهمك، أو نطّلع على الحزم التي تجمع مجالات العمل.',{goal,next:'#sec-12'});
-    return reply(card&&card.id!=='cover'?repair(card):'الفكرة الأساسية هي أن نجاح كل جهة في نشاطها لا يكفي وحده؛ المهم ما تغيّر في حياة الإنسان. قد يكون العائق في جهة واحدة أو في العلاقة بين الجهات. نبدأ بالفكرة في صفحة واحدة.',{goal,...(card?.id==='cover'?{next:'#idea'}:{subject:card?.id})});
+    const explanation=card&&card.id!=='cover'?repair(card):previous?.goal==='learn'?'مثلًا، قد تنهي المدرسة تدريب المعلمين، لكن يبقى الطالب عاجزًا عن تطبيق ما تعلمه في مسألة جديدة. هنا نبحث عمّا تغيّر للإنسان وعن الشرط الذي عطّل التطبيق، لا عن عدد الدورات وحده.':'الفكرة الأساسية هي أن نجاح كل جهة في نشاطها لا يكفي وحده؛ المهم ما تغيّر في حياة الإنسان. قد يكون العائق في جهة واحدة أو في العلاقة بين الجهات.';
+    return reply(explanation,{goal,...(card?.id==='cover'?{next:'#idea'}:{subject:card?.id})});
   }
   if(state.goal==='apply'&&/^(?:انا|عندي|اعمل|اشتغل|عملي|في مدرستي|عنا)/.test(plain)&&/معلم|مدرس|طلاب|تلاميذ|تعليم/.test(plain)){
     const subject=await guideEntity('move-ت1');
-    if(subject)return reply('في المدرسة، ابدأ بسؤال: هل يستطيع الطالب تطبيق ما تعلمه في حالة جديدة؟ تقترح الوثيقة مراجعة ما يُطلب في التقويم، ثم تجريب أسئلة تعليل ومقارنة بمعيار تصحيح واضح. '+(subject.mark?'علامة التغير المقترحة: '+subject.mark+'؛ نحتاج التحقق منها عمليًا.':''),{subject:subject.id,openSubject:true,goal:'apply'});
+    if(subject)return reply('في المدرسة، ابدأ بسؤال: هل يستطيع الطالب تطبيق ما تعلمه في حالة جديدة؟ تقترح الوثيقة مراجعة ما يُطلب في التقويم، ثم تجريب أسئلة تعليل ومقارنة بمعيار تصحيح واضح. '+(subject.mark?'علامة التغير المقترحة: '+subject.mark.replace(/[.؛،]+$/,'')+'؛ نحتاج التحقق منها عمليًا.':''),{subject:subject.id,openSubject:true,goal:'apply'});
   }
   if(/^(?:اعطني|اعطيني|ارني|ورجيني|ما|شو)\s*(?:خيارات التمرين|الخيارات|المعيار)(?:\s|$)/.test(plain)&&trainingOpen&&card){
     const check=(await guideFile('checks.json'))[card.id];
