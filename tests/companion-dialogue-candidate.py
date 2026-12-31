@@ -45,7 +45,11 @@ with sync_playwright() as p:
             page.wait_for_function("clips.some(a=>a.currentSrc.includes('/review.')&&a.currentTime>0.1)")
             record(width=width,audio='review',actual_playback=True)
             page.locator('#jr-stop').evaluate('e=>{if(!e.hidden)e.click()}')
-            page.locator('#jr-training [data-start-practice]').click()
+            m,a=ask(page,'جرّبيني')
+            assert 'قاعة' in a
+            expect(page.locator('#jr-training .jr-practice')).to_be_visible()
+            m,a=ask(page,'ما الشرط الذي أحتاجه؟')
+            assert 'الموعد' in a
             expect(page.locator('#jr-training .jr-practice')).to_be_visible()
             assert page.locator('#jr-training textarea,#jr-training input[type=search]').count()==0
             assert page.locator('#jr-question').get_attribute('placeholder').startswith('اكتب جوابك')
@@ -60,6 +64,11 @@ with sync_playwright() as p:
             record(width=width,audio='sources',actual_playback=True)
             page.locator('#jr-stop').evaluate('e=>{if(!e.hidden)e.click()}')
             page.screenshot(path=str(OUT/'desktop-dialogue.png'))
+            m.get_by_text('افتح مكتبة المصادر',exact=True).click()
+            expect(page.locator('#wq-kb-panel')).to_be_visible()
+            page.locator('#wq-kb-close').click()
+            page.locator('#jr-toggle').evaluate('e=>{if(e.ariaExpanded!=="true")e.click()}')
+            record(width=width,source_library='opened by contextual link')
             # Check a different chapter without playing any of its media.
             page.evaluate("location.hash='#sec-12'")
             expect(page.locator('#jr-training h3')).to_have_text('الحزم السبع',timeout=20000)
@@ -70,9 +79,18 @@ with sync_playwright() as p:
             assert 'قياس قبلي وبعدي' in a
             expect(m.get_by_text('افتح موضع «ما يُحكم به على المعلم والمدرسة»',exact=True)).to_be_visible()
             m,a=ask(page,'طيب ما الشروط قبل البدء؟')
-            assert 'لا محاسبة قبل التأهيل' in a
+            assert 'لا محاسبة قبل التأهيل' in a and 'ما يُطلب في التقويم' in a and 'تدريب المعلم' in a
             m,a=ask(page,'اشرحها بكلام أبسط')
-            assert 'قياس قبلي وبعدي' in a and 'اختبار صلاحية' in a
+            assert 'قبل التغيير' in a and 'مماثلة في الصعوبة' in a
+            page.wait_for_function("clips.some(a=>a.currentSrc.includes('/review.')&&a.currentTime>0.1)")
+            record(width=width,audio='review',actual_playback=True)
+            page.locator('#jr-enable').click()
+            assert page.evaluate('clips.every(a=>a.paused)')
+            count=page.evaluate('clips.length')
+            m,a=ask(page,'اشرح لي ما يُطلب في التقويم')
+            assert 'تعليل' in a
+            assert page.evaluate('clips.length')==count
+            record(width=width,mute='no additional audio started')
             m,a=ask(page,'أريد معرفة move-ت1')
             assert 'ما يُطلب في التقويم' in a
             assert page.locator('#jr-training input[type=search]').count()==0
@@ -81,6 +99,16 @@ with sync_playwright() as p:
         assert page.evaluate("localStorage.getItem('wathiqa.reading-journey')===null && sessionStorage.getItem('wathiqa.reading-journey.tab')===null")
         assert not errors,errors
         record(width=width,privacy='no journey stored without consent',page_errors=errors,blocked_requests=len(blocked))
+        if width==1366:
+            page.locator('#jr-save').click()
+            page.wait_for_function("JSON.parse(localStorage.getItem('wathiqa.reading-journey')||'{}').messages?.some(m=>m.q.includes('أقترح فتح القاعة مساء'))")
+            page.reload(wait_until='domcontentloaded')
+            page.evaluate("document.querySelector('#document-tour-auto[open] .document-tour-auto-skip')?.click()")
+            page.locator('#jr-toggle').evaluate('e=>{if(e.ariaExpanded!=="true")e.click()}')
+            expect(page.locator('#jr-training h3')).to_have_text('الحزم السبع',timeout=20000)
+            expect(page.locator('#jr-dialogue').get_by_text('الحوار السابق',exact=True)).to_be_visible()
+            assert page.locator('#jr-dialogue').get_by_text('أقترح فتح القاعة مساء حتى يتمكن الموظفون من الحضور',exact=False).count()>0
+            record(width=width,resume='same chapter and saved practice after explicit consent')
         ctx.close()
     browser.close()
 record(status='passed',script_sha256=hashlib.sha256(Path('assets/site/companion.js').read_bytes()).hexdigest())
