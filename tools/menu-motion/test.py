@@ -19,9 +19,15 @@ with sync_playwright() as pw:
     for width,height,reduce in [(1366,768,False),(390,844,False),(1366,768,True)]:
         page=b.new_page(viewport={'width':width,'height':height},
                          reduced_motion='reduce' if reduce else 'no-preference')
-        page.goto(url,wait_until='domcontentloaded')
+        page.add_init_script("localStorage.setItem('tour-v1','1')")
+        page.goto(url+'#home',wait_until='domcontentloaded')
+        page.wait_for_timeout(450)
+        skip=page.locator('#document-tour-auto .document-tour-auto-skip').first
+        if skip.is_visible(): skip.click()
+        assert not page.locator('#document-tour-auto').is_visible()
         menu=page.locator('.gn-more').first
-        menu.evaluate('(e)=>{e.open=true}')
+        menu.locator('summary').click()
+        assert menu.evaluate('(e)=>e.open')
         page.wait_for_timeout(1500)
         cards=menu.locator('.gn-cards>li img')
         assert cards.count()==8
