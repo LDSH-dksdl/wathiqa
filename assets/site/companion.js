@@ -976,9 +976,9 @@ function message(m,historical=false){
   if(historical){
     if(m.place)q.prepend(m.place+' · ');
   }else{
-    if(m.next!==current?.key&&(steps[m.next]||state.visits.some(v=>v.key===m.next)))article.append(link(m.next));
+    if(m.next!==current?.key&&(steps[m.next]||state.visits.some(v=>v.key===m.next)))row.append(link(m.next));
     // Practice begins only in conversation.
-    if(!m.next&&m.subject&&(m.openSubject||m.subject!==guideCardId())&&!m.sources){
+    if(!row.childElementCount&&m.subject&&m.showSubject!==false&&(m.openSubject||m.subject!==guideCardId())&&!m.sources){
       const meta=guidanceManifest?.entityIndex[m.subject]||guidanceManifest?.cardIndex[m.subject];
       const url=meta&&guideDestination({entry:{href:meta.href}});
       if(url){
@@ -992,11 +992,11 @@ function message(m,historical=false){
         }
       }
     }
-    if(m.sources){const sourceLink=link('#wq-kb-fab');sourceLink.textContent='افتح مكتبة المصادر';row.append(sourceLink);}
+    if(m.sources&&!row.childElementCount){const sourceLink=link('#wq-kb-fab');sourceLink.textContent='افتح مكتبة المصادر';row.append(sourceLink);}
     if(m.move&&!m.next&&!row.childElementCount)row.append(button('افتح تدريب المعلم',()=>openTrainingMove()));
   }
   const options=document.createElement('details'),caption=document.createElement('summary');options.className='reply-options';caption.textContent='خيارات الرد';options.append(caption);
-  if(!m.summary){const handoffButton=button('انقل السؤال للمساعد',()=>handoff(m.handoffQuestion||m.q));handoffButton.className='assistant-handoff';(m.referral?row:options).append(handoffButton);}
+  if(!m.summary){const handoffButton=button('انقل السؤال للمساعد',()=>handoff(m.handoffQuestion||m.q));handoffButton.className='assistant-handoff';(m.referral&&!row.childElementCount?row:options).append(handoffButton);}
   options.append(button('حذف',()=>{
     stopVoice();
     lastSpoken='';
@@ -1147,7 +1147,10 @@ async function guideFollow(id,sideTrip=false){
     }
     await activateGuidance(id);
   }else{
-    if(tab||saved)try{sessionStorage.setItem(storeKey+'.destination',JSON.stringify({id,journey:state.id}))}catch{}
+    if(tab||saved){
+      try{sessionStorage.setItem(storeKey+'.destination',JSON.stringify({id,journey:state.id}))}catch{}
+      returnTo({key:url.pathname.slice(base.pathname.length).replace(/index\.html$/,'')});
+    }
     location.assign(url.href);
   }
 }
@@ -1443,7 +1446,8 @@ function localAnswer(s,q,card,entity,check,rawQuestion=q){
   const section=fullPath.includes(current?.key)?current.key:null;
   if(/^(?:تخط|اتخط|بلا سؤال|بدون (?:اختبار|اسئلة|اسئله)|لا اريد (?:اختبار|اسئلة|اسئله)|ما بدي (?:اسئلة|اسئله|اختبار)|مش عايز (?:اسئلة|اختبار))/.test(q)){
     trainingOpen=false;skippedGuidance=true;s.guidancePending=null;
-    return reply('نتابع دون سؤال.',section?fullPath[fullPath.indexOf(section)+1]:null);
+    const next=section?fullPath[fullPath.indexOf(section)+1]:null;
+    return reply('نتابع دون سؤال.',next,{navigate:next&&/كمل|تابع|التالي/.test(q)?{key:next}:null});
   }
   if(/(?:اقرا|قراءة|بدي|اريد|اختار|ابدا|افتح).*(?:الوثيقة كاملة|الكامل)/.test(q)&&!/(?:لا |ما |لم |[؟?«»"])/.test(q)){
     s.readingPath='full';
@@ -1699,7 +1703,8 @@ shadow.querySelector('form').onsubmit=async e=>{
     if(m.readReport){s.guidanceResult=null;s.guidancePending=null;trainingOpen=false;}
     ui('question').value='';
     s.pending=uid();
-    s.messages.push({...m,q:question,id:s.pending,at:Date.now(),context,place:entity?.title||card?.title||label(current.key)});
+    const showSubject=!m.subject||previous?.subject!==m.subject||!!m.openSubject||!!m.navigate;
+    s.messages.push({...m,showSubject,q:question,id:s.pending,at:Date.now(),context,place:entity?.title||card?.title||label(current.key)});
     if(m.goal)s.goal=m.goal;
     if(m.path)s.readingPath=m.path;
     if(m.navigate||m.goal){trainingOpen=false;s.guidancePending=null;}
@@ -1939,7 +1944,7 @@ ui('enable').onclick=()=>{
   stopVoice();setMode(!voiceMode);
   try{localStorage.setItem(muteKey,voiceMode?'0':'1')}
   catch{notice('تعذّر حفظ اختيار الكتم على الجهاز.')}
-  if(voiceMode)announce(guideText());
+  if(voiceMode){lastAutoCue='';announce(guideText())}
 };
 ui('settings').onclick=()=>{
   const section=ui('sounds');
