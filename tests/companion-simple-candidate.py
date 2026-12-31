@@ -52,6 +52,7 @@ with sync_playwright() as p:
         page.route('**/assets/site/companion.js*',lambda r:r.fulfill(body=old,content_type='application/javascript'))
         open_reader(page,'#sec-2')
         expect(page.locator('#jr-training h3')).to_be_visible(timeout=20000)
+        page.locator('#jr-stop').evaluate('e=>{if(!e.hidden)e.click()}')
         before=controls(page)
         record(baseline=before,count_before=len(before))
         page.screenshot(path=str(OUT/'before.png'))
@@ -80,7 +81,7 @@ with sync_playwright() as p:
         assert 'الأنظمة القائمة' in a and 'حياة الإنسان' in a
         if width==1366:
             m,a=ask(page,'أفهم الفكرة')
-            assert 'الإنسان' in a
+            assert 'الطالب' in a and 'الشرط' in a
             m,a=ask(page,'بدي أطبقها')
             assert 'حركة مناسبة' in a and 'شاهد' in a
             m,a=ask(page,'أنا معلم وعندي طلاب')
@@ -96,6 +97,7 @@ with sync_playwright() as p:
         page.wait_for_function("location.hash==='#sec-2'",timeout=20000)
         expect(page.locator('#jr-training h3')).to_have_text('السؤال الأم',timeout=20000)
         record(width=width,navigation='named natural request reached sec-2')
+        page.locator('#jr-stop').evaluate('e=>{if(!e.hidden)e.click()}')
         after=controls(page)
         record(width=width,section_controls=after,count_after=len(after))
         if before is not None and width==1366:assert len(after)<len(before), (len(after),len(before))
@@ -108,6 +110,8 @@ with sync_playwright() as p:
         assert 'قاعة' in a and 'مثال توضيحي' in a
         assert page.evaluate("clips.filter(a=>a.currentSrc.includes('/review.')).length")==count
         if width==1366:
+            m,a=ask(page,'اعطيني موضوع مرتبط')
+            assert 'يمكن أن نصل هذه الفكرة' in a
             m,a=ask(page,'جرّبيني')
             assert 'قاعة' in a
             m,a=ask(page,'ما المعيار')

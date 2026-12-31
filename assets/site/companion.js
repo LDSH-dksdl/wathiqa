@@ -1159,15 +1159,15 @@ function renderGuidance(){
   if(!area)return;
   const pending=state.messages.find(m=>m.id===state.pending&&m.context===contextOf(current));
   if(pending||!id||state.messages.some(m=>m.context===contextOf(current))){guideRender++;area.hidden=true;area.replaceChildren();delete area.dataset.ready;return}
-  const signature=JSON.stringify([id,contextOf(current),state.dialogue]);
+  const signature=JSON.stringify([id,contextOf(current),guideEntityId(),state.dialogue]);
   if(area.dataset.ready===signature&&!area.hidden)return;
   const nonce=++guideRender;area.hidden=true;
-  guideCard(id).then(card=>{
+  Promise.all([guideCard(id),guideEntity(guideEntityId())]).then(([card,entity])=>{
     if(nonce!==guideRender||!card)return;
     const title=document.createElement('h3');
-    title.textContent=id==='cover'?'أهلًا بك، أنا رفيقة قراءتك':card.title;
+    title.textContent=id==='cover'?'أهلًا بك، أنا رفيقة قراءتك':entity?.title||card.title;
     const intro=document.createElement('p');
-    intro.textContent=id==='cover'?'أساعدك على فهم المشروع، وربطه بما يهمك، والوصول إلى أمثلته ومصادره. تحدث إليّ بطريقتك، أو نبدأ بالفكرة في صفحة واحدة.':card.brief||card.aim||card.title;
+    intro.textContent=id==='cover'?'أساعدك على فهم المشروع، وربطه بما يهمك، والوصول إلى أمثلته ومصادره. تحدث إليّ بطريقتك، أو نبدأ بالفكرة في صفحة واحدة.':entity?.action||card.brief||card.aim||card.title;
     area.replaceChildren(title,intro);
     area.hidden=false;area.dataset.ready=signature;
   }).catch(()=>{if(nonce===guideRender){area.hidden=true;delete area.dataset.ready}});
@@ -1473,7 +1473,7 @@ function localAnswer(s,q,card,entity,check,rawQuestion=q){
     s.guidancePending=null;s.guidanceResult=null;trainingOpen=false;
     return reply(practiceFeedback(q,card,check,rawQuestion),null,{subject:id,practice:true,cue:'review'});
   }
-  if(!answering&&/^(?:اجرب|جربيني|جربني|خلينا نجرب|خليني اجرب|خليني جرب|بدي اجرب|بدي جرب|اريد تمرين|اعطني تمرين|اعطيني تمرين|عطيني تمرين|تمرين)(?:\s|$|[؟?!])/.test(q)){
+  if(!answering&&/^(?:اجرب|جربيني|جربني|خلينا نجرب|خليني اجرب|خليني جرب|بدي اجرب|بدي جرب|اريد تمرين|اعطني تمرين|اعطيني تمرين|عطيني تمرين|تمرين|اختبر فهمي|اختبريني|تحقق من فهمي)(?:\s|$|[؟?!])/.test(q)){
     trainingOpen=true;showCriterion=false;skippedGuidance=false;
     s.guidanceResult=null;s.guidancePending={card:id,check:id,token:uid(),dialogue:s.dialogue,context:contextOf(current)};
     return reply(check?.prompt||card.question||card.prompt||card.title,null,{subject:id,practice:true,cue:'review'});
@@ -1603,6 +1603,12 @@ async function conversationIntent(q,card,entity,previous,discussion){
     const subject=await guideEntity('move-ت1');
     if(subject)return reply('في المدرسة، ابدأ بسؤال: هل يستطيع الطالب تطبيق ما تعلمه في حالة جديدة؟ تقترح الوثيقة مراجعة ما يُطلب في التقويم، ثم تجريب أسئلة تعليل ومقارنة بمعيار تصحيح واضح. '+(subject.mark?'علامة التغير المقترحة: '+subject.mark.replace(/[.؛،]+$/,'')+'؛ نحتاج التحقق منها عمليًا.':''),{subject:subject.id,openSubject:true,goal:'apply'});
   }
+  if(card&&/^(?:ما|شو|اي|ماذا|هل)\s+(?:الذي يرتبط|يرتبط|في شي مرتبط|في شيء مرتبط|صلة|البدائل|الصلات|المواضيع المرتبطة)|^(?:اعطني|اعطيني|ارني|ورجيني)\s+(?:صلة|موضوعا مرتبطا|موضوع مرتبط|البدائل|الصلات)/.test(plain)){
+    const focus=previous?.subject&&guidanceManifest?.cardIndex[previous.subject]?await guideCard(previous.subject):card;
+    const ids=[...new Set([focus?.related,...(focus?.alternatives||[])].filter(id=>guidanceManifest?.cardIndex[id]))];
+    const related=ids[0]&&await guideCard(ids[0]);
+    if(related)return reply('يمكن أن نصل هذه الفكرة بـ«'+related.title+'». '+(related.brief||related.aim||'نراجع العلاقة في موضعها.'),{subject:related.id,openSubject:true});
+  }
   if(/^(?:اعطني|اعطيني|ارني|ورجيني|ما|شو)\s*(?:خيارات التمرين|الخيارات|المعيار)(?:\s|$)/.test(plain)&&trainingOpen&&card){
     const check=(await guideFile('checks.json'))[card.id];
     const choice=/خيارات/.test(plain)&&check?.choices?.length?check.choices.map(c=>c.text).join('؛ '):card.criterion;
@@ -1620,8 +1626,8 @@ async function conversationIntent(q,card,entity,previous,discussion){
   if(/^(?:افتح(?:ي)?|خذني|خذيني|خدني|خديني|وديني|انقلني|انتقل(?: بي)?|روح(?:ي)? (?:الى|على)|دلني|ارشدني)(?:\s|$)/.test(plain)){
     const target=plain.replace(/^(?:افتح(?:ي)?|خذني|خذيني|خدني|خديني|وديني|انقلني|انتقل(?: بي)?|روح(?:ي)?|دلني|ارشدني)\s*(?:لي|الى|على)?\s*/,'').trim();
     if(/^(?:المصادر|المراجع|مكتبة المصادر|مكتبة المراجع)$/.test(target))return reply('نفتح مكتبة المصادر ونراجع الأصل الذي تحتاجه.',{sources:true,navigate:{key:'#wq-kb-fab'}});
-    if(/^(?:هذا الموضع|الفقرة|الموضع|النص الاصلي|هذا|هناك)$/.test(target)&&previous?.subject){
-      const id=previous.subject;const meta=guidanceManifest?.entityIndex[id]||guidanceManifest?.cardIndex[id];
+    if(/^(?:هذا الموضع|الفقرة|الموضع|النص الاصلي|هذا|هناك)$/.test(target)&&(previous?.subject||card?.id)){
+      const id=previous?.subject||card.id;const meta=guidanceManifest?.entityIndex[id]||guidanceManifest?.cardIndex[id];
       if(meta)return reply('إلى «'+meta.title+'».',{subject:id,openSubject:true,navigate:{id}});
     }
     const aliases=[[/^(?:الفكرة|الفكرة في صفحة(?: واحدة)?)$/,'sec-i41'],[/^السؤال الام$/,'sec-2'],[/^(?:الوثيقة كاملة|الوثيقة الكاملة|المسار الكامل)$/,'full'],[/^(?:المسار القصير|المختصر)$/,'sec-sp'],[/^(?:الحزم|الحزم السبع)$/,'sec-12'],[/^(?:الجهات|نصيب الجهات)$/,'sec-13'],[/^(?:الملحق|الملحق التنفيذي)$/,'annex'],[/^(?:المستكشف|مستكشف الحركات)$/,'explore'],[/^(?:المرصد|مرصد التطوير)$/,'obs.home'],[/^(?:المختبر|مختبر الفرص)$/,'lab.1'],[/^(?:القرار|صفحة القرار)$/,'p-dec'],[/^(?:مكتبة الكتب|الكتب)$/,'books'],[/^(?:سجل البناء)$/,'record'],[/^(?:مستكشف الوثيقة)$/,'ref.browse'],[/^(?:خريطة التجارب|الخريطة)$/,'world.0'],[/^(?:الجاهزية الوطنية)$/,'national']];
@@ -1645,7 +1651,7 @@ async function conversationIntent(q,card,entity,previous,discussion){
   }
   if(/^(?:كمل|كملي|تابع|تابعي|اكمل|التالي|بعدها|نتابع)(?:\s|$)/.test(plain)&&!fullPath.includes(current?.key)&&card?.next&&guidanceManifest?.cardIndex[card.next])
     return reply('نتابع إلى «'+guidanceManifest.cardIndex[card.next].title+'».',{subject:card.next,navigate:{id:card.next}});
-  if(/^(?:اسالي المساعد|اسال المساعد|انقلي السؤال للمساعد|انقل السؤال للمساعد)$/.test(plain)&&previous?.q)return reply('يمكنني نقل السؤال إلى مسودة المساعد بعد مراجعتك لها.',{referral:true,handoffQuestion:previous.q});
+  if(/^(?:اسالي المساعد|اسال المساعد|انقلي السؤال للمساعد|انقل السؤال للمساعد)$/.test(plain)&&(previous?.q||card?.ask))return reply('يمكنني نقل السؤال إلى مسودة المساعد بعد مراجعتك لها.',{referral:true,handoffQuestion:previous?.q||card.ask});
   return null;
 }
 async function followConversation(nav){
@@ -1657,6 +1663,8 @@ async function followConversation(nav){
   }
   if(nav.key){
     if(nav.key==='#wq-kb-fab'&&slot){openSourceLibrary();return}
+    if(slot&&nav.key.startsWith('#')){await visit(true);location.hash=nav.key;return}
+    if(nav.key.split('#')[0]!==route&&!saved&&!tab&&!confirm('الرحلة مؤقتة هنا. هل تفتح الموضع دون نقل الحوار؟'))return;
     const a=link(nav.key);ui('dialogue').append(a);a.click();a.remove();return
   }
   if(nav.id==='library'){await followConversation({key:'#wq-kb-fab'});return}
