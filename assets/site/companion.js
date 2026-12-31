@@ -1145,7 +1145,7 @@ function renderGuidance(){
     if([...select.options].some(o=>o.value===id))select.value=id;
     select.onchange=()=>{manualCard=select.value;manualFor=current?.key||route;trainingOpen=false;showCriterion=false;renderGuidance()};
     const source=document.createElement('p');source.className='excerpt';
-    source.textContent=card.source?.[0]?.excerpt?.length>45?'فقرة مهمة من الوثيقة: '+card.source[0].excerpt+'…':'شرح مبسّط — '+repair(card);
+    source.textContent=card.source?.[0]?.excerpt?.length>45?'فقرة مهمة من الوثيقة: '+card.source[0].excerpt+'…':'للفهم: '+repair(card);
     const row=document.createElement('div');row.className='row';
     if(guideDestination(card))row.append(guideButton('افتح الموضع',()=>guideFollow(id,false)));
     const start=guideButton('أجرّب',async()=>{
@@ -1486,7 +1486,7 @@ function localAnswer(s,q,card,entity,check){
     s.guidancePending=null;s.guidanceResult=null;trainingOpen=false;
     return reply(checkAnswer(q,card,check),null,{subject:id,practice:true,cue:'review'});
   }
-  if(answering&&!/[؟?]|^(?:هل|كيف|لماذا|ما معنى|شو يعني|اشرح|وضح|مصدر|مرجع|اعطيني|اعطني)/.test(q)){
+  if(answering&&!/[؟?]|^(?:هل|كيف|لماذا|ما معنى|شو يعني|اشرح|وضح|مصدر|مرجع|اعطيني|اعطني|قرات|فهمت|تابع|كمل|التالي)/.test(q)){
     s.guidancePending=null;s.guidanceResult=null;trainingOpen=false;
     return reply(practiceFeedback(q,card,check),null,{subject:id,practice:true,cue:'review'});
   }
@@ -1516,7 +1516,7 @@ function localAnswer(s,q,card,entity,check){
     const report=/لم افهم|ما فهمت|مش فاهم|مو فاهم|لا افهم|لم استوعب/.test(q);
     if(/القسم\s*\d+/.test(q)&&'#sec-'+q.match(/القسم\s*(\d+)/)[1]!==section)return reply('هل تقصد الفقرة الظاهرة أم قسمًا آخر؟');
     return reply(repair(card)+(id==='sec-2'?' إذا صادف الموعد وقت عملك، فهل يمكنك استخدام القاعة؟':''),null,{
-      claims:report&&section&&'#'+id===section?{[section]:'review'}:{},readReport:section&&/^قرات/.test(q)?section:null,cue:'review'
+      ...(report&&section&&'#'+id===section?{claims:{[section]:'review'}}:{}),subject:id,readReport:section&&/^قرات/.test(q)?section:null,cue:'review'
     });
   }
   if(section&&/^(قرات|انهيت|اطلعت|فهمت)/.test(q)&&('#'+id!==section||/لكن|لست|غير متاكد|ما فهمت|[؟?]/.test(q)))
@@ -1546,7 +1546,7 @@ const conversationalStopWords=new Set(['كيف','لماذا','يعني','ماذ�
 let documentRecords;
 async function discuss(question,card,entity,previous){
   if(!card||!guidanceManifest)return null;
-  const follow=/^(طيب|وماذا|ومتى|وكيف|ولماذا|وضح اكثر|فصل|اعطني مثال|وما |وماهي|وماهو)|شاهد|الدليل|الشرط|شروط|علامة|مصدر|مرجع|مراجع|توسع|طبقه|طبّق/.test(question);
+  const follow=/^(طيب|وماذا|ومتى|وكيف|ولماذا|واذا|اذا|وضح اكثر|فصل|اعطني مثال|وما |وماهي|وماهو|اشرحها|وضحها|شو يعني)|شاهد|الدليل|الشرط|شروط|علامة|مصدر|مرجع|مراجع|توسع|طبقه|طبّق/.test(question);
   const fields=/شاهد|دليل|اثبات|مصدر/.test(question)?['evidence','source','criterion']:
     /شرط|شروط|متى|حدود/.test(question)?['condition','criterion','repair']:
     /علامه|علامة|اثر|نتيجه/.test(question)?['mark','criterion']:
@@ -1610,7 +1610,8 @@ shadow.querySelector('form').onsubmit=async e=>{
       notice('تغيّر الموضع أو السؤال. راجع سؤالك هنا قبل الإرسال.');return;
     }
     const anchored=localAnswer(s,normalized,card,entity,check);
-    const crossTopic=discussion?.explicit&&discussion.subject!==id&&!anchored?.next&&!anchored?.transient&&!anchored?.claims&&!trainingOpen;
+    const priorSubject=previous?.subject&&previous.subject!==id&&discussion?.subject===previous.subject;
+    const crossTopic=(discussion?.explicit||priorSubject)&&discussion.subject!==id&&!anchored?.next&&!anchored?.transient&&!anchored?.claims&&!anchored?.practice&&!trainingOpen;
     const m=(crossTopic?discussion:anchored)||discussion||advise(s,question);
     if(m.transient){
       s.pending=null;
@@ -1707,7 +1708,7 @@ if(slot){
 // Keep the mute preference separate from reading data, including page-only journeys.
 const muteKey=storeKey+'.muted';
 let voiceMode=true, lastSpoken='', awaitInteraction=false;
-let mic, speech, playing, stationVoiceTimer;
+let mic, speech, playing, stationVoiceTimer, stationCue='', stationCueAt=0;
 function preference(key){
   try{return localStorage.getItem(key)}catch{return null}
 }
@@ -1784,6 +1785,7 @@ const spokenSteps={
 function voiceReply(m){
   if(m.guided){
     if(['review','clarify','assistant','back','summary','continue'].includes(m.cue))return m.cue;
+    if(m.sources)return 'sources';
     if(m.next&&Object.hasOwn(spokenSteps,m.next))return spokenSteps[m.next];
     if(m.next||m.readReport||m.claims&&Object.keys(m.claims).length)return 'continue';
     return null; // A recording is never represented as the dynamic answer.
@@ -1807,7 +1809,11 @@ function scheduleStationVoice(context){
   stationVoiceTimer=setTimeout(()=>{
     if(contextOf(current)!==context||!voiceMode||!activePage()||mic||speech||ui('question').value.trim())return;
     const pending=state.messages.find(m=>m.id===state.pending&&m.context===context);
-    if(!pending)announceGuide();
+    if(!pending){
+      const cue=guideText();
+      if(!cue||cue===lastSpoken||(cue===stationCue&&Date.now()-stationCueAt<25000))return;
+      stationCue=cue;stationCueAt=Date.now();announce(cue);
+    }
   },850);
 }
 function announce(text){
