@@ -767,6 +767,13 @@ small,#jr-notice,#jr-warning{color:var(--muted);font-size:15px;display:block}
 @media(max-height:500px){
  :host(:not(.floating)) #jr-panel{max-height:min(72dvh,380px)}
 }
+@container(min-width:900px){
+ #jr-training{grid-template-columns:repeat(2,minmax(0,1fr));align-content:start}
+ #jr-training>h3{grid-column:1/-1}
+ #jr-training>p:first-of-type{grid-column:1}
+ #jr-training>.excerpt{grid-column:2;grid-row:2;background:#082d37d9}
+ #jr-training>.row,#jr-training>details{grid-column:auto}
+}
 @media print{:host{display:none!important}}
 `);
 shadow.adoptedStyleSheets=[sheet];
@@ -788,7 +795,7 @@ shadow.innerHTML=`
     <div class="row"><button id="jr-accept" class="gold">أضف إلى حواري</button><button id="jr-decline">تجاهل</button></div>
    </div>
    <div id="jr-preferences" class="row">
-    <select aria-label="هدفي" id="jr-goal"><option value="">هدفي…</option></select>
+    <select aria-label="اختر ما تريد الآن" id="jr-goal"><option value="">اختر ما تريد الآن</option></select>
     <select aria-label="حالتي في هذه المحطة" id="jr-status"></select>
     <button id="jr-save" class="gold" title="احفظ الرحلة والحوار على هذا المتصفح حتى المسح">${icon('M5 3h14v18l-7-5-7 5z')}احفظ عبر التبويبات</button>
     <button id="jr-manage" aria-expanded="false" aria-controls="jr-options">رحلتي</button>
@@ -806,7 +813,7 @@ shadow.innerHTML=`
    <div id="jr-sounds" hidden>
     <small>توجيهات صوتية مسجلة. يبقى نص الحوار على جهازك.</small>
     <button id="jr-sample">استمع إلى العينة</button>
-    <div class="row"><select id="jr-rate" aria-label="سرعة النطق"><option value="0.82">بطيء</option><option value="0.96" selected>معتدل</option><option value="1.12">سريع</option></select>
+    <div class="row"><select id="jr-rate" aria-label="سرعة النطق"><option value="0.82">بطيء</option><option value="1" selected>معتدل</option><option value="1.12">سريع</option></select>
      </div>
    </div>
    <div id="jr-dialogue" aria-live="polite"></div>
@@ -828,7 +835,7 @@ shadow.innerHTML=`
 if(!slot)container.className='floating';
 (slot||document.body).append(container);
 for(const [key,value] of Object.entries(goals))ui('goal').add(new Option(value,key));
-for(const value of statuses)ui('status').add(new Option(value,value));
+for(const value of statuses)ui('status').add(new Option('حالة القراءة · '+value,value));
 const notice=msg=>{ui('notice').textContent=msg};
 function toggle(open){
   container.classList.toggle('open',open);
@@ -1504,8 +1511,52 @@ function localAnswer(s,q,card,entity,check){
     if(!feedback.includes('هل تقصد')){s.guidancePending=null;s.guidanceResult=null;trainingOpen=false}
     return reply(feedback);
   }
-  if(/كيف|لماذا|ليش|شو يعني|مثال|ما معنى|ما هو|ما هي/.test(q))return reply(card.brief+' '+repair(card));
+
   return null;
+}
+const questionWords=text=>normalize(text||'').replace(/ة/g,'ه').split(/[^\p{L}\p{N}]+/u)
+  .map(word=>word.replace(/^ال/,'')).filter(word=>word.length>2&&!conversationalStopWords.has(word));
+const conversationalStopWords=new Set(['كيف','لماذا','يعني','ماذا','يمكن','اريد','الذي','التي','هذا','هذه','هناك','اشرح','وضح','مثال','عندي','بدي','اكثر']);
+let documentRecords;
+async function discuss(question,card,entity,previous){
+  if(!card||!guidanceManifest)return null;
+  const follow=/^(طيب|وماذا|ومتى|وكيف|ولماذا|وضح اكثر|فصل|اعطني مثال|وما |وماهي|وماهو)|شاهد|الدليل|الشرط|شروط|علامة|مصدر|مرجع|مراجع|توسع|طبقه|طبّق/.test(question);
+  const fields=/شاهد|دليل|اثبات|مصدر/.test(question)?['evidence','source','criterion']:
+    /شرط|شروط|متى|حدود/.test(question)?['condition','criterion','repair']:
+    /علامه|علامة|اثر|نتيجه/.test(question)?['mark','criterion']:
+    /تطبيق|اطبق|خطوه|خطوة|كيف/.test(question)?['action','repair','criterion']:['brief','action','aim','criterion'];
+  if(!documentRecords){
+    const files=[...new Set([...Object.values(guidanceManifest.cardIndex),...Object.values(guidanceManifest.entityIndex)].map(item=>item.shard).filter(Boolean))];
+    documentRecords=Promise.all(files.map(guideFile)).then(groups=>groups.flat().map(record=>({
+      record,title:new Set(questionWords(record.title)),body:new Set(questionWords([record.brief,record.action,record.condition,record.mark,record.criterion,record.evidence,...(record.source||[]).map(item=>item.excerpt)].filter(Boolean).join(' ')))
+    }))).catch(error=>{documentRecords=null;throw error});
+  }
+  const records=await documentRecords,words=[...new Set(questionWords(question))];
+  const prior=records.find(item=>item.record.id===previous?.subject)?.record;
+  const ranked=records.map(({record,title,body})=>({record,score:words.reduce((sum,w)=>sum+(title.has(w)?4:body.has(w)?1:0),0)+(words.length&&question.includes(normalize(record.title))?12:0)}))
+    .sort((a,b)=>b.score-a.score);
+  const best=ranked[0];
+  const explicit=best&&question.includes(normalize(best.record.title));
+  const here=prior||entity||card;
+  const asksAboutHere=/هذه|هذا|هنا|اشرح|فسر|بسط|اعطيني مثال|اعطني مثال|قصدك|تقصد|وضح|بكلام ابسط/.test(question);
+  const subject=explicit?best.record:follow?here:best?.score>=4?best.record:asksAboutHere?here:null;
+  if(!subject)return null;
+  if(subject===best?.record&&ranked[1]?.score===best.score&&ranked[1].record.title!==subject.title&&!follow)
+    return {guided:true,answer:'هل تقصد «'+subject.title+'» أم «'+ranked[1].record.title+'»؟'};
+  if(/مصدر|مرجع|مراجع|استند|وسع|توسع/.test(question)){
+    const library=(await guideFile('library.json')).find(item=>item.id===subject.id);
+    if(library?.synthesis?.length){
+      const references=library.sources.map(item=>item.label).slice(0,2);
+      return {guided:true,explicit,subject:subject.id,answer:'في «'+subject.title+'»، '+library.synthesis.join(' ')+(references.length?' من المراجع المرتبطة بهذا القسم: '+references.join('، ')+'.':'')};
+    }
+  }
+  if(/مثال|اجرب|تمرين/.test(question)&&subject.prompt){
+    return {guided:true,explicit,subject:subject.id,answer:'لنجرب «'+subject.title+'». '+subject.prompt+' وعند المقارنة، '+subject.criterion};
+  }
+  const values=fields.map(field=>field==='source'?subject.source?.find(s=>s.excerpt?.length>45)?.excerpt:subject[field]).filter(Boolean);
+  const value=values.find(v=>!previous?.answer?.includes(v))||values[0]||subject.brief||subject.action;
+  if(!value)return null;
+  return {guided:true,subject:subject.id,explicit,answer:'في «'+subject.title+'»'+ '، '+value+(subject.question&&value!==subject.question&&!previous?.answer?.includes(subject.question)?' '+subject.question:'')};
 }
 shadow.querySelector('form').onsubmit=async e=>{
   e.preventDefault();
@@ -1520,11 +1571,16 @@ shadow.querySelector('form').onsubmit=async e=>{
   const context=contextOf(current),id=guideCardId(),token=state.guidancePending?.token;
   const [card,entity,checks]=await Promise.all([guideCard(id),guideEntity(guideEntityId()),guideFile('checks.json')].map(p=>p.catch(()=>null)));
   const check=checks?.[id];
+  const normalized=normalize(question);
+  const previous=state.messages.filter(m=>m.context===context).at(-1);
+  const discussion=await discuss(normalized,card,entity,previous).catch(()=>null);
   await change(s=>{
     if(!current||submitted!==context||ui('question').value.trim()!==question||conversation!==s.dialogue||contextOf(position())!==context||id!==guideCardId()||caseId!==byId('case')?.value||token!==s.guidancePending?.token){
       notice('تغيّر الموضع أو السؤال. راجع سؤالك هنا قبل الإرسال.');return;
     }
-    const m=localAnswer(s,normalize(question),card,entity,check)||advise(s,question);
+    const anchored=localAnswer(s,normalized,card,entity,check);
+    const crossTopic=discussion?.explicit&&discussion.subject!==id&&!anchored?.next&&!anchored?.transient&&!anchored?.claims&&!trainingOpen;
+    const m=(crossTopic?discussion:anchored)||discussion||advise(s,question);
     if(m.transient){
       s.pending=null;
       notice(m.answer);
@@ -1718,7 +1774,9 @@ function speak(cue,control,automatic=false){
   if(!cue)return;
   if(speech&&control&&playing===control){stopVoice();return}
   stopVoice();
-  const clip=new Audio(new URL('assets/site/reading-audio/'+cue+'.mp3',base).href);
+  const clip=new Audio();
+  const audioPath='assets/site/reading-audio/'+cue;
+  clip.src=new URL(audioPath+(clip.canPlayType('audio/flac')?'.flac':'.mp3'),base).href;
   clip.playbackRate=Number(ui('rate').value);
   speech=clip;
   playing=control;

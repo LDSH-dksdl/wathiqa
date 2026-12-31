@@ -67,7 +67,9 @@ for cue, text in texts.items():
     if not pieces:
         raise RuntimeError(f'No audio for {cue}')
     wav = OUTPUT / f'{cue}.wav'
-    sf.write(wav, np.concatenate(pieces[:-1]), 24000)
+    waveform = np.concatenate(pieces[:-1])
+    sf.write(wav, waveform, 24000)
+    sf.write(OUTPUT / f'{cue}.flac', waveform, 24000, subtype='PCM_16')
     subprocess.run(['ffmpeg', '-hide_banner', '-loglevel', 'error', '-y', '-i', str(wav),
                     '-codec:a', 'libmp3lame', '-b:a', '64k', str(OUTPUT / f'{cue}.mp3')], check=True)
     print(cue, round(sf.info(wav).duration, 1), flush=True)

@@ -407,3 +407,9 @@ html[data-gdnav] .sx-bar,html[data-gdnav] .sx-band{display:none!important}
 #app .vw-bar .vw-orientation .vw-btn:focus-visible{outline:2px solid #b87e28;outline-offset:2px}
 @media(max-width:640px){#app .vw-bar .vw-orientation .vw-btn{width:42px;min-width:42px;height:42px;min-height:42px}}
 @media(forced-colors:active){#app .vw-bar .vw-orientation .vw-btn::before{border-color:ButtonText;forced-color-adjust:none}#app .vw-bar .vw-orientation .vw-btn[aria-pressed="true"]{outline:2px solid Highlight}}
+
+@media screen and (min-width:1121px){
+ #app .vw-bar>.vw-row:first-child:has(#wq-journey.open){grid-template-columns:1fr auto}
+ #app .vw-bar:has(#wq-journey.open) #journey-slot{grid-column:1/-1;grid-row:2}
+ #app .vw-bar:has(#wq-journey.open) .vw-end{grid-column:2;grid-row:1}
+}
