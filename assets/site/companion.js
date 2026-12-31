@@ -775,6 +775,12 @@ small,#jr-notice,#jr-warning{color:var(--muted);font-size:15px;display:block}
  #jr-training>.excerpt{grid-column:2;grid-row:2;background:#082d37d9}
  #jr-training>.row,#jr-training>details{grid-column:auto}
 }
+/* Closed floating companion: compact, accessible, and out of the reader's way. */
+:host(.floating:not(.open)){width:44px;max-width:44px}
+:host(.floating:not(.open)) #jr-card{width:44px;height:44px;border-radius:50%}
+:host(.floating:not(.open)) #jr-top{padding:0;gap:0;flex-wrap:nowrap;flex:1}
+:host(.floating:not(.open)) #jr-toggle{width:100%;height:100%;min-height:0;flex:1;padding:0;gap:0;justify-content:center;border-radius:50%}
+:host(.floating:not(.open)) #jr-name,:host(.floating:not(.open)) #jr-toggle .chev{display:none}
 @media print{:host{display:none!important}}
 `);
 shadow.adoptedStyleSheets=[sheet];
@@ -782,7 +788,7 @@ const icon=d=>'<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+d+'"/></sv
 shadow.innerHTML=`
 <section id="jr-card" aria-label="رفيق رحلة القراءة">
  <div id="jr-top">
-  <button id="jr-toggle" aria-expanded="false" aria-controls="jr-panel">
+  <button id="jr-toggle" aria-label="رفيق القراءة" title="رفيق القراءة" aria-expanded="false" aria-controls="jr-panel">
    <svg class="seal" aria-hidden="true" viewBox="0 0 32 32"><circle cx="16" cy="16" r="13" stroke-width="1"/><path d="M16 1v4m0 22v4M1 16h4m22 0h4M22 9l-3 10-10 4 4-10z"/><path fill="currentColor" d="M22 9l-6 7-3-3z"/></svg>
    <span id="jr-name"></span><svg class="chev" aria-hidden="true" viewBox="0 0 20 20"><path d="m4 7 6 6 6-6"/></svg>
   </button>
