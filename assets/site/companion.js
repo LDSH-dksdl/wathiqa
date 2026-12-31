@@ -287,9 +287,25 @@ function visitURL(v){
   u.hash=v.hash;
   return u.href;
 }
+function framePoint(){
+  const point=position()||current;
+  const details=[...document.querySelectorAll('details')];
+  return {...point,card:guideCardId(),opened:details.flatMap((item,i)=>item.open?[i]:[])};
+}
+async function restoreCard(point){
+  await guidanceReady;
+  if(guidanceManifest?.cardIndex[point.card]?.page!==guidePage())return;
+  await activateGuidance(point.card);
+  if(Array.isArray(point.opened)){
+    document.querySelectorAll('details').forEach((el,i)=>{el.open=point.opened.includes(i)});
+  }
+  manualCard=point.card;manualFor=point.key;renderGuidance();
+  ui('training').querySelector('button')?.focus({preventScroll:true});
+}
 function resume(v){
   cancelReturn?.();
   restoring=true;
+  if(v.card)restoreCard(v);
   const nav=byId('pages');
   if(slot && v.order && v.edition===edition){
     // Use the reader's own ordering, orientation and pagination.
@@ -345,6 +361,7 @@ function returnTo(v){
   }else if(saved||tab){
     try{
       const request={id:state.id,key:v.key,open:!ui('panel').hidden,rate:ui('rate').value};
+      if(v.card)request.point=v;
       if(voiceMode||v.status)sessionStorage.setItem(pendingKey,JSON.stringify(request));
     }catch{}
   }
@@ -404,6 +421,7 @@ function fullAdvice(s,question){
     return {q:question,answer:'يمكنك العودة إلى «'+label(frame.key)+'» من موضعك المحفوظ.',next:frame.key,guided:true,popFrame:true};
   }
   if((read||understood||review)&&!target)return {q:question,answer:'أي قسم تقصد؟ اذكر رقمه كي أسجل تقريرك له وحده، أو تابع القراءة دون تسجيل.',next:'#sec-1',guided:true};
+  if(/[«»“”"]/.test(q)||/القسم\s*\d{1,2}.*القسم\s*\d{1,2}/.test(q))return {q:question,answer:'أي قسم تقصد بتقريرك الشخصي؟',next:here,guided:true};
   if(negative)return {q:question,answer:'لن أسجل قراءة لم تقررها. يمكنك البقاء هنا أو اختيار القسم التالي بنفسك.',next:target||'#sec-1',guided:true};
   if(read||understood||review){
     const at=fullPath.indexOf(target),next=fullPath[at+1];
@@ -973,11 +991,10 @@ async function guideFollow(id,sideTrip=false){
   const url=guideDestination({entry:{href:info.href}});
   if(!url){notice('هذا الموضع يحتاج فتحًا يدويًا بالعنوان: '+info.title);return}
   if(url.pathname!==location.pathname&&!tab&&!saved){
-    notice('للاحتفاظ بالحوار والعودة بين الصفحات، اختر «في هذا التبويب فقط» من «رحلتي»، ثم افتح الموضع.');
-    return;
+    if(!confirm('الرحلة مؤقتة هنا. هل تفتح الصفحة دون نقل الحوار؟'))return;
   }
   if(sideTrip&&current){
-    const frame={key:current.key,point:current,goal:state.goal,dialogue:state.dialogue};
+    const frame={key:current.key,point:framePoint(),goal:state.goal,dialogue:state.dialogue};
     await change(s=>{s.guidanceFrames=[...(s.guidanceFrames||[]),frame]});
   }
   await visit(true);
@@ -1023,7 +1040,7 @@ function renderGuidance(){
     const next=state.readingPath==='full'&&fullPath.includes('#'+id)?
       fullPath[fullPath.indexOf('#'+id)+1]?.slice(1):card.next;
     if(next&&guidanceManifest.cardIndex[next])row.append(guideButton('متابعة: '+guidanceManifest.cardIndex[next].title,()=>guideFollow(next,false)));
-    if(card.related&&guidanceManifest.cardIndex[card.related]&&card.related!==next)
+    if(card.related&&guidanceManifest.cardIndex[card.related])
       row.append(guideButton('صلة: '+guidanceManifest.cardIndex[card.related].title,()=>guideFollow(card.related,true)));
     const frame=state.guidanceFrames?.at(-1);
     if(frame)row.append(guideButton('عودة إلى '+label(frame.key),async()=>{
@@ -1255,9 +1272,14 @@ shadow.querySelector('form').onsubmit=async e=>{
   notice('');
   paused=false;
   const conversation=state.dialogue;
+  const reportId=normalize(question).match(/(?:القسم|قسم)\s*(\d{1,2})/);
+  const reportCard=state.readingPath==='full'?await guideCard(reportId?'sec-'+Number(reportId[1]):current?.key?.slice(1)).catch(()=>null):null;
   await change(s=>{
     if(conversation!==s.dialogue)return;
     const m=advise(s,question);
+    if(m.readReport && reportCard?.id===m.readReport.slice(1) && reportCard.source?.[0]?.excerpt){
+      m.answer+=' موضع للمراجعة: «'+reportCard.source[0].excerpt+'…»';
+    }
     s.pending=uid();
     s.messages.push({...m,id:s.pending,at:Date.now()});
     if(m.goal)s.goal=m.goal;
@@ -1293,7 +1315,7 @@ async function handoff(q){
   if(!tab&&!saved){notice('للانتقال بالسؤال إلى الوثيقة، اختر حفظ الرحلة في التبويب من «رحلتي».');return}
   try{
     if(current){
-      const frame={key:current.key,point:current,goal:state.goal,dialogue:state.dialogue};
+      const frame={key:current.key,point:framePoint(),goal:state.goal,dialogue:state.dialogue};
       await change(s=>{s.guidanceFrames=[...(s.guidanceFrames||[]),frame]});
     }
     sessionStorage.setItem(draftKey,JSON.stringify({id:state.id,text:draft.trim()}));
@@ -1559,6 +1581,7 @@ try{
   const request=JSON.parse(sessionStorage.getItem(pendingKey));
   if(request?.id===state.id){
     returning=state.visits.find(v=>v.key===request.key&&v.key.split('#')[0]===route);
+    if(returning&&request.point?.key===returning.key&&request.point.edition===edition)returning=request.point;
     if((request.open || request.voice) && request.key.split('#')[0]===route){
       window.addEventListener('load',()=>{
         if(request.id!==state.id || wantSources)return;
