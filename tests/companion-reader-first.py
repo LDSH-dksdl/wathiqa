@@ -36,6 +36,19 @@ with sync_playwright() as p:
         page.locator('#jr-toggle').evaluate('e=>{if(e.ariaExpanded!=="true")e.click()}')
         expect(page.locator('#jr-training h3')).to_have_text('السؤال الأم',timeout=20000)
         expect(page.locator('#jr-name')).to_have_text('رفيق القراءة')
+        # The integrated bar has a finite compass gesture and a non-interactive gold sweep.
+        needle=page.locator('#jr-toggle .needle')
+        bar=page.locator('#jr-top')
+        assert needle.evaluate("e=>getComputedStyle(e).animationName")=='jr-compass-header'
+        assert needle.evaluate("e=>getComputedStyle(e).animationIterationCount")=='2'
+        assert bar.evaluate("e=>getComputedStyle(e,'::after').animationName")=='jr-bar-sheen'
+        assert bar.evaluate("e=>getComputedStyle(e,'::after').pointerEvents")=='none'
+        assert bar.evaluate("e=>getComputedStyle(e,'::after').animationIterationCount")=='1'
+        page.emulate_media(reduced_motion='reduce')
+        assert needle.evaluate("e=>getComputedStyle(e).animationName")=='none'
+        assert bar.evaluate("e=>getComputedStyle(e,'::after').animationName")=='none'
+        page.emulate_media(reduced_motion='no-preference')
+        record(width=width,component='integrated reader',motion='finite needle gesture and gold sweep; reduced-motion respected')
         answers=[]
         for goal,label in [('learn','أفهم الفكرة'),('apply','أطبّقها'),('decide','أتخذ قرارًا'),('research','أتحقق من المصادر')]:
             page.locator('#jr-goal').select_option(goal)
