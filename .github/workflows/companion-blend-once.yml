@@ -1,0 +1,27 @@
+name: Verify seamless companion background
+on:
+  push:
+    branches: [fix/companion-blended-art-20261231]
+permissions:
+  contents: write
+jobs:
+  visual:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - run: python -m pip install playwright==1.56.0
+      - run: python -B tools/companion-gold/verify.py
+      - name: Save tested changes
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -u
+          git rm .github/workflows/companion-blend-once.yml tools/companion-gold/verify.py
+          git commit -m "Refresh exact companion script fingerprints"
+          git push origin HEAD:fix/companion-blended-art-20261231
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: companion-blended-art
+          path: companion-visual-evidence/

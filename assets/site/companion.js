@@ -736,7 +736,9 @@ small,#jr-notice,#jr-warning{color:var(--muted);font-size:15px;display:block}
 #jr-name{font-size:16px}
 @container(min-width:650px){
  #jr-training{grid-template-columns:minmax(0,1fr) minmax(180px,30%);column-gap:18px}
- #jr-training::before{content:'';grid-column:2;grid-row:1/5;align-self:stretch;min-height:132px;border-radius:11px;pointer-events:none;background:linear-gradient(270deg,#0b424a 0%,transparent 21%),url("${rootPath('assets/site/reading-cards/companion-art.webp')}") center bottom / cover no-repeat;box-shadow:inset 0 0 14px #062d3690}
+ #jr-training{position:relative;isolation:isolate;overflow:hidden}
+ #jr-training::before{content:'';position:absolute;inset:0 auto 0 0;width:38%;z-index:-1;pointer-events:none;background:url("${rootPath('assets/site/reading-cards/companion-art.webp')}") left 48% / cover no-repeat;opacity:.94;mask-image:linear-gradient(to right,#000 0%,#000 46%,#000b 68%,transparent 100%),linear-gradient(to bottom,transparent 0%,#000 13%,#000 65%,transparent 100%);mask-composite:intersect;-webkit-mask-image:linear-gradient(to right,#000 0%,#000 46%,#000b 68%,transparent 100%),linear-gradient(to bottom,transparent 0%,#000 13%,#000 65%,transparent 100%);-webkit-mask-composite:source-in}
+
  #jr-training>h3,#jr-training>p:first-of-type,#jr-training>select,#jr-training>.excerpt{grid-column:1}
 }
 @container(max-width:649px){
