@@ -172,7 +172,7 @@ function change(edit, action='edit'){
   run();
 }
 function reset(){
-  state=fresh(); saved=false; tab=false;paused=true; storageWarning='';
+  state=fresh(); saved=false; tab=false;paused=true; storageWarning='';trainingOpen=false;showCriterion=false;skippedGuidance=false;
   stopVoice();
   ui('question').value='';
   ui('options').hidden=true;
@@ -961,7 +961,7 @@ function message(m,historical=false){
         }
       }
     }
-    if(m.sources)row.append(button('افتح مكتبة المصادر',()=>openSourceLibrary()));
+    if(m.sources){const sourceLink=link('#wq-kb-fab');sourceLink.textContent='افتح مكتبة المصادر';row.append(sourceLink);}
     if(m.move)article.append(button('افتح تدريب المعلم',()=>openTrainingMove()));
     const cue=voiceReply(m);
     if(cue)row.append(button('استمع إلى توجيه قصير',e=>speak(cue,e.currentTarget)));
@@ -1576,6 +1576,10 @@ async function discuss(question,card,entity,previous){
   if(!subject)return null;
   if(subject===best?.record&&ranked[1]?.score===best.score&&ranked[1].record.title!==subject.title&&!follow)
     return {guided:true,answer:'هل تقصد «'+subject.title+'» أم «'+ranked[1].record.title+'»؟'};
+  if(previous?.practice&&subject.id===previous.subject&&/شاهد|دليل|قياس|نجاح|نتيج/.test(question)&&!(/مصدر|مرجع|مراجع/.test(question))){
+    const example=subject.id==='sec-2'?'في مثال القاعة، إعلان الموعد الجديد ليس شاهدًا كافيًا. افحص هل تمكّن العاملون الذين فاتتهم الخدمة من الانتفاع بها بعد التعديل.':subject.id==='sec-1'?'قارن قدرة الطالب على تطبيق ما تعلمه في مهمة جديدة بإنجاز التدريب نفسه. لا يكفي عدد المتدربين.':subject.criterion;
+    if(example)return {guided:true,explicit,subject:subject.id,answer:example+' ما الملاحظة التي ستجعلك تعيد النظر في اقتراحك؟',cue:'review'};
+  }
   if(/مصدر|مرجع|مراجع|استند|وسع|توسع/.test(question)){
     const library=(await guideFile('library.json')).find(item=>item.id===subject.id);
     if(library?.synthesis?.length){
