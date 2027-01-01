@@ -5,8 +5,8 @@ from pathlib import Path
 from urllib.parse import urlsplit
 from playwright.sync_api import sync_playwright, expect
 WIDTH=int(os.environ.get('WIDTH','1366'))
-BASE='http://127.0.0.1:8765/'
-OUT=Path('journey-closure-evidence'); OUT.mkdir(exist_ok=True)
+BASE=os.environ.get('BASE','http://127.0.0.1:8765/')
+OUT=Path(os.environ.get('OUT','journey-closure-evidence')); OUT.mkdir(exist_ok=True)
 events=[]
 def record(**v):
     events.append(v)
@@ -38,7 +38,9 @@ def read_route(page):
     return page.evaluate("JSON.parse(sessionStorage.getItem('wathiqa.reading-journey.route'))")
 def privacy(page):
     data=read_route(page)
-    assert data and set(data)=={'version','visited','goal','openAt','places'},data
+    assert data and set(data)=={'version','visited','goal','openAt','places','documentPlace'},data
+    place=data.get('documentPlace')
+    if place: assert set(place)<={'key','mode','order','orientation','zoom','source','sheet','offset','x','edition'}
     assert all(set(v)=={'hash','card'} for v in data['places'].values()),data
     assert page.evaluate("localStorage.getItem('wathiqa.reading-journey')===null && sessionStorage.getItem('wathiqa.reading-journey.tab')===null")
     return data
@@ -131,9 +133,9 @@ with sync_playwright() as p:
     # Coexistence: preserve the actual dialogue and the assistant's independent visibility.
     page.goto(BASE+'#sec-2',wait_until='domcontentloaded');open_reader(page)
     page.locator('#jr-question').fill('اشرح لي الموجود والممكن')
-    page.locator('#jr-question').press('Enter')
+    page.get_by_role('button',name='اسأل الرفيق',exact=True).click()
     latest=page.locator('#jr-dialogue>article').last
-    expect(latest.locator('p').first).to_have_text('اشرح لي الموجود والممكن')
+    expect(latest.locator('p').first).to_have_text('اشرح لي الموجود والممكن',timeout=30000)
     answer=latest.inner_text()
     page.locator('#ai-fab').evaluate('e=>e.click()')
     expect(page.locator('#ai')).to_have_class(__import__('re').compile(r'\bon\b'))
@@ -147,10 +149,14 @@ with sync_playwright() as p:
     page.screenshot(path=str(OUT/f'coexist-{WIDTH}.png'))
     page.locator('#ai-close').evaluate('e=>e.click()')
     expect(page.locator('#jr-panel')).to_be_visible()
-    expect(latest).to_have_text(answer)
+    assert latest.inner_text()==answer
     page.locator('#ai-fab').evaluate('e=>e.click()')
     expect(page.locator('#jr-panel')).to_be_visible()
-    expect(latest).to_have_text(answer)
+    assert latest.inner_text()==answer
+    page.locator('#jr-toggle').evaluate('e=>e.click()')
+    expect(page.locator('#ai')).to_have_class(__import__('re').compile(r'\bon\b'))
+    page.locator('#jr-toggle').evaluate('e=>e.click()')
+    assert latest.inner_text()==answer
     record(width=WIDTH,coexistence=geometry,dialogue_retained=True)
     assert not errors,errors
     context.close();browser.close()

@@ -1,11 +1,12 @@
 name: PR234 integrated reader journey
 on:
   push:
-    branches: [feat/reader-journey-closure]
+    branches: [feat/reader-journey-closure, fix/reader-station-navigation, main]
 permissions:
   contents: read
 jobs:
   verify:
+    if: github.ref_name == 'feat/reader-journey-closure'
     runs-on: ubuntu-24.04
     timeout-minutes: 18
     strategy:
@@ -41,4 +42,97 @@ jobs:
           path: |
             journey-closure-evidence/
             cognition-evidence/
+          retention-days: 7
+  remaining-pr235:
+    # The explicitly named test-infrastructure-only checkpoint leaves the tested product untouched.
+    if: github.ref_name == 'fix/reader-station-navigation' && github.event.head_commit.message != 'Configure one-shot PR235 live verification'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    strategy:
+      fail-fast: false
+      matrix:
+        check: [mobile-route, reload-320, reload-390, reload-1366]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: node --check assets/site/companion.js
+      - run: python tests/pin-reading-companion.py --check
+      - run: python -m pip install playwright==1.56.0
+      - name: Exercise only the outstanding reader journey gates
+        env:
+          CHECK: ${{ matrix.check }}
+        run: |
+          set -euo pipefail
+          if ! command -v chromium && ! command -v google-chrome; then python -m playwright install --with-deps chromium; fi
+          python -m http.server 8765 --bind 127.0.0.1 >/tmp/companion-http.log 2>&1 &
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:8765/ >/dev/null && break; sleep 1; done
+          if [ "$CHECK" = mobile-route ]; then
+            WIDTH=390 python -u tests/reader-journey-closure.py
+          else
+            WIDTH="${CHECK#reload-}" python -u tests/reader-journey-reload.py
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pr235-${{ matrix.check }}-evidence
+          path: journey-closure-evidence/
+          retention-days: 7
+  published-pr235:
+    # One-shot verification for the explicitly titled merge; no later recurring checks.
+    if: github.ref_name == 'main' && startsWith(github.event.head_commit.message, 'Merge PR235 verified reader journey')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python -m pip install playwright==1.56.0
+      - name: Match published bytes to the exact merged checkout
+        run: |
+          set -euo pipefail
+          python -u - <<'PY'
+          import hashlib,json,time,urllib.request
+          from pathlib import Path
+          base='https://ldsh-dksdl.github.io/wathiqa/'
+          files=['assets/site/companion.js','annex/index.html','books/executive-annex-intro.html','books/index.html','books/project-build-record-intro.html','case-route-12-13.html','creative-gallery.html','development/build-record.html','development/index.html','explore.html','guide.html','index.html','innovation/example.html','innovation/timing/index.html','map.html','mas02-reader.html','national-readiness/index.html','national-readiness/institutional.html','national-readiness/lab.html','observatory/index.html','original-reader.html','reading-12-13.html','references/index.html']
+          out=Path('journey-closure-evidence');out.mkdir(exist_ok=True)
+          expected={p:hashlib.sha256(Path(p).read_bytes()).hexdigest() for p in files}
+          def get(path):
+              req=urllib.request.Request(base+path+'?pr235verify='+str(time.time_ns()),headers={'Cache-Control':'no-cache','User-Agent':'Wathiqa-PR235-release-check'})
+              with urllib.request.urlopen(req,timeout=15) as response:
+                  return hashlib.sha256(response.read()).hexdigest()
+          deadline=time.monotonic()+360
+          while time.monotonic()<deadline:
+              try:
+                  if get('assets/site/companion.js')==expected['assets/site/companion.js']:
+                      actual={p:get(p) for p in files}
+                      mismatches=[p for p in files if actual[p]!=expected[p]]
+                      if not mismatches:
+                          evidence={'matched':len(files),'expected':expected,'served':actual}
+                          print(json.dumps(evidence),flush=True)
+                          (out/'published-bytes.json').write_text(json.dumps(evidence,indent=2))
+                          break
+                      print('Waiting for exact published files:',mismatches,flush=True)
+              except Exception as e:
+                  print('Waiting for published checkout:',str(e),flush=True)
+              time.sleep(8)
+          else:
+              raise AssertionError('The published files did not match the merged checkout')
+          PY
+      - name: Check published reader position using an isolated mobile browser
+        env:
+          BASE: https://ldsh-dksdl.github.io/wathiqa/
+          WIDTH: "390"
+        run: |
+          set -euo pipefail
+          if ! command -v chromium && ! command -v google-chrome; then python -m playwright install --with-deps chromium; fi
+          python -u tests/reader-journey-reload.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pr235-published-evidence
+          path: journey-closure-evidence/
           retention-days: 7

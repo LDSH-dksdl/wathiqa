@@ -70,7 +70,7 @@ const openSourcesKey=storeKey+'.openSources';
 const tempKey=storeKey+'.temporary';
 const tabKey=storeKey+'.tab';
 const routeSessionKey=storeKey+'.route';
-let routeActive=false,routeOpenAt='',routePlaces={},routeRestoring=false;
+let routeActive=false,routeOpenAt='',routePlaces={},routeRestoring=false,documentPlace=null;
 const draftKey=storeKey+'.assistantDraft';
 let tab=false,temporary=false,storageEpoch=null;
 try{storageEpoch=localStorage.getItem(epochKey)}catch{}
@@ -175,7 +175,7 @@ function change(edit, action='edit'){
   run();
 }
 function reset(){
-  routeActive=false;routeOpenAt='';routePlaces={};try{sessionStorage.removeItem(routeSessionKey)}catch{}
+  routeActive=false;routeOpenAt='';routePlaces={};documentPlace=null;try{sessionStorage.removeItem(routeSessionKey)}catch{}
   state=fresh(); saved=false; tab=false;paused=true; storageWarning='';trainingOpen=false;showCriterion=false;skippedGuidance=false;
   stopVoice();
   ui('question').value='';
@@ -259,7 +259,7 @@ function position(){
   if(!page)return null;
   const sec=page.dataset.sec;
   const m=host.dataset.mode;
-  const key=m==='full'?(page.id==='cover'?'cover':sec):m==='home'?'cover':m;
+  const key=(m==='full'||m==='decision')?(page.id==='cover'?'cover':sec):m==='home'?'cover':m;
   if(!key)return null;
   const rect=page.getBoundingClientRect();
   const block=[...page.querySelectorAll('[data-reading-key]')].find(n=>n.getBoundingClientRect().bottom>edge);
@@ -278,7 +278,8 @@ function visit(force=false,leaving=false){
   if(!point)return;
   const changedContext=contextOf(point)!==contextOf(current);
   if(changedContext){
-    manualCard=manualEntity='';
+    if(slot||manualFor!==point.key)manualCard='';
+    manualEntity='';
     trainingOpen=showCriterion=false;notice('');
     lastSpoken='';
     if(speech)stopVoice();
@@ -430,6 +431,7 @@ const fullPath=Array.from({length:21},(_,i)=>'#sec-'+(i+1));
    if(href){
      const url=guideDestination({entry:{href}});
      if(url){
+       if(key==='#decision')url.hash='p-dec';
        const place=routePlaces[key];
        if(place&&typeof place.hash==='string')url.hash=place.hash;
        return url;
@@ -446,7 +448,11 @@ const fullPath=Array.from({length:21},(_,i)=>'#sec-'+(i+1));
      if(!routeRestoring&&route&&Object.hasOwn(pages,route)&&current?.key?.split('#')[0]===route){
        routePlaces[route]={hash:componentHash(),card:guideCardId()||''};
      }
-     sessionStorage.setItem(routeSessionKey,JSON.stringify({version:1,visited,goal:Object.hasOwn(goals,state.goal)?state.goal:'',openAt:routeOpenAt,places:routePlaces}));
+     if(slot&&!restoring&&itinerary.includes(itineraryKey(current))){
+       const {key,mode,order,orientation,zoom,source,sheet,offset,x,edition}=current;
+       documentPlace={key,mode,order,orientation,zoom,source,sheet,offset,x,edition};
+     }
+     sessionStorage.setItem(routeSessionKey,JSON.stringify({version:1,documentPlace,visited,goal:Object.hasOwn(goals,state.goal)?state.goal:'',openAt:routeOpenAt,places:routePlaces}));
    }catch{storageWarning='تعذّر حفظ مسار التنقل تلقائيًا في هذا التبويب.';}
  }
  function restoreRouteProgress(){
@@ -455,6 +461,9 @@ const fullPath=Array.from({length:21},(_,i)=>'#sec-'+(i+1));
      const data=JSON.parse(sessionStorage.getItem(routeSessionKey));
      if(data?.version!==1||!Array.isArray(data.visited))return;
      routeActive=true;
+     const place=data.documentPlace;
+     if(place?.edition===edition&&itinerary.includes(itineraryKey(place))&&place.key.startsWith('#')&&
+        Number.isFinite(place.offset)&&Number.isInteger(place.sheet)&&/^\d+$/.test(place.source))documentPlace=place;
      routeOpenAt=itinerary.includes(data.openAt)?data.openAt:'';
      routePlaces=Object.fromEntries(Object.entries(data.places||{}).filter(([page,place])=>
        Object.hasOwn(pages,page)&&page&&typeof place?.hash==='string'&&place.hash.length<250&&
@@ -466,9 +475,35 @@ const fullPath=Array.from({length:21},(_,i)=>'#sec-'+(i+1));
    }catch{}
  }
  restoreRouteProgress();
+ const incomingDocumentPlace=slot&&documentPlace&&(
+   (routeOpenAt&&routeOpenAt===itineraryKey(documentPlace))||
+   (!routeOpenAt&&(!location.hash||itineraryKey({key:location.hash})===itineraryKey(documentPlace))&&
+     ['reload','back_forward'].includes(performance.getEntriesByType('navigation')[0]?.type))
+ )?documentPlace:null;
  const routeArrival=routeOpenAt===route&&!!route;
  const routeRestore=routePlaces[route];
  routeRestoring=!!routeRestore&&!!routeRestore.card&&(routeArrival||routeRestore.hash===componentHash());
+ // The main reader repaginates after fonts load. Align an explicit journey
+ // destination after that layout, then release it as soon as the reader moves.
+ function alignStation(key){
+   if(!slot||!key?.startsWith('#'))return;
+   const anchor=key==='#idea'?'sec-i41':key==='#decision'?'p-dec':key.slice(1);
+   const abort=new AbortController();
+   for(const type of ['pointerdown','wheel','touchstart','keydown','hashchange','pagehide'])
+     window.addEventListener(type,()=>abort.abort(),{signal:abort.signal,once:true,passive:true});
+   const align=()=>{
+     if(abort.signal.aborted)return;
+     const page=byId(anchor)?.closest('#pages>.page');
+     if(page&&!page.hidden&&itineraryKey(position())!==key){
+       window.scrollBy(0,page.getBoundingClientRect().top-topEdge()-12);
+       visit(true);
+     }
+   };
+   requestAnimationFrame(align);
+   document.fonts.ready.then(()=>requestAnimationFrame(align));
+   if(document.readyState!=='complete')window.addEventListener('load',align,{once:true,signal:abort.signal});
+   setTimeout(()=>{align();abort.abort()},1200);
+ }
  async function followItinerary(key){
    if(!itinerary.includes(key))return;
    const url=itineraryURL(key);
@@ -477,8 +512,9 @@ const fullPath=Array.from({length:21},(_,i)=>'#sec-'+(i+1));
    await visit(true);
    saveRouteProgress();
    if(cross){location.assign(url.href);return;}
-   if(url.hash!==location.hash)location.hash=url.hash;
-   else visit(true);
+   if(url.hash!==location.hash){
+     window.addEventListener('hashchange',()=>alignStation(key),{once:true});location.hash=url.hash;
+   }else{alignStation(key);visit(true);}
  }
  function itineraryLink(key){
    const a=document.createElement('a');
@@ -559,21 +595,38 @@ const fullPath=Array.from({length:21},(_,i)=>'#sec-'+(i+1));
    const main=(componentOrder[route]||all).filter(id=>all.includes(id));
    return [main,all.filter(id=>!main.includes(id))];
  }
+ function stationNode(id,meta){
+   const target=meta.target||'';
+   if(id==='ref.guide')return byId('explorer-tour');
+   if(target.startsWith('click:'))return document.querySelector(target.slice(6));
+   if(id.startsWith('world.'))return document.querySelector('#stepper [data-i="'+id.slice(6)+'"]');
+   if(target.startsWith('binding:ref.'))return document.querySelector('button[data-t="'+id.slice(4)+'"]');
+   if(id.startsWith('obs.')&&target.startsWith('manual:'))return byId('view-title');
+   if(id.startsWith('exp.'))return byId('mtitle');
+   if(route==='creative-gallery.html'&&target.startsWith('manual:'))return byId('viewerTitle');
+   const numbered=target.match(/^(.*?) @(\d+)$/);
+   if(numbered){
+     if(route==='national-readiness/institutional.html'&&['details','h3'].includes(numbered[1]))
+       return document.querySelector('[data-guide-'+numbered[1]+'="'+numbered[2]+'"]');
+     return document.querySelectorAll(numbered[1])[Number(numbered[2])-1];
+   }
+   if(target.startsWith('#'))return byId(target.slice(1));
+   try{return document.querySelector(target)}catch{return null}
+ }
  async function followLocalStation(id){
-   if(guidanceManifest?.cardIndex[id]?.page!==guidePage())return;
-   // The explorer's hash encodes its filters, so replacing it with a heading
-   // would clear the reader's selections. Move to the actual heading instead.
-   const meta=guidanceManifest.cardIndex[id];
-   // Resolve the approved local recipe without replacing structured filters.
+   const meta=guidanceManifest?.cardIndex[id];
+   if(meta?.page!==guidePage())return;
    const activated=await activateGuidance(id);
-   const target=meta.target||'', numbered=target.match(/^(.*?) @(\d+)$/);
-   let node=target.startsWith('#')?byId(target.slice(1)):numbered?document.querySelectorAll(numbered[1])[Number(numbered[2])-1]:null;
-   if(!node&&!target.startsWith('manual:')&&!numbered&&!target.startsWith('#'))try{node=document.querySelector(target)}catch{}
-   if(node?.getClientRects().length)node.scrollIntoView({block:'start',behavior:'instant'});
+   await new Promise(resolve=>requestAnimationFrame(resolve));
+   const node=stationNode(id,meta);
+   for(let detail=node?.closest('details');detail;detail=detail.parentElement?.closest('details'))detail.open=true;
+   if(!activated||!node?.getClientRects().length){
+     notice('تعذّر فتح موضع '+meta.title);return;
+   }
+   node.scrollIntoView({block:'start',behavior:'instant'});
    await visit(true);
    manualCard=id;manualFor=current?.key||route;trainingOpen=false;showCriterion=false;
    saveRouteProgress();render();
-   if(!activated)notice('هذه البطاقة تشرح الموضع؛ افتح الجزء المعني يدويًا إن لم يظهر تلقائيًا: '+meta.title);
  }
  function componentPicker(id){
    const details=document.createElement('details');details.className='jr-itinerary jr-component-itinerary';
@@ -1228,7 +1281,7 @@ function activeDetail(){
   const open=details.filter(el=>el.open&&el.getClientRects().length);
   const el=open.includes(lastDetail)?lastDetail:open.length===1?open[0]:null;
   if(!el)return;
-  const target='details @'+(details.indexOf(el)+1);
+  const target='details @'+(el.dataset.guideDetails||details.indexOf(el)+1);
   return Object.keys(guidanceManifest?.cardIndex||{}).find(id=>{
     const item=guidanceManifest.cardIndex[id];
     return item.page===guidePage()&&(item.target===target||(el.id&&item.target==='#'+el.id));
@@ -1316,6 +1369,35 @@ async function activateGuidance(id, seen=new Set()){
   seen.add(id);
   const card=await guideCard(id);
   if(!card||card.entry.page!==guidePage())return false;
+  if(route==='reading-12-13.html'){
+    const hash=new URL(card.entry.href,base).hash;
+    if(hash!==location.hash)await new Promise(resolve=>{
+      window.addEventListener('hashchange',resolve,{once:true});location.hash=hash;
+    });
+  }
+  if(route==='creative-gallery.html'&&!byId('viewer').hidden)byId('back').click();
+  if(route==='map.html'){
+    if(!byId('modal').hidden)document.querySelector('.mclose')?.click();
+    if(!byId('welcome').hidden&&!/^help\.[1-4]$/.test(id))byId('wclose').click();
+    if(!byId('dm').hidden&&!/^help\.[56]$/.test(id))byId('dm-go').click();
+    const step=new URL(card.entry.href,base).hash.match(/^#s(\d+)$/);
+    if(step)document.querySelector('#stepper [data-i="'+step[1]+'"]')?.click();
+  }
+  if(route==='references/'){
+    if(id==='ref.guide'){byId('tour-open').click();return byId('explorer-tour').open;}
+    if(byId('explorer-tour')?.open)byId('tour-close').click();
+    if(id.startsWith('ref.')&&card.entry.target.startsWith('binding:')){
+      byId('t-browse').click();
+      await new Promise(resolve=>requestAnimationFrame(resolve));
+      stationNode(id,card.entry)?.click();
+    }else if(/^#t-/.test(card.entry.target))stationNode(id,card.entry)?.click();
+  }
+  if(route==='national-readiness/institutional.html'&&id.startsWith('cell.')){
+    const hash=new URL(card.entry.href,base).hash;
+    if(hash!==location.hash)await new Promise(resolve=>{
+      window.addEventListener('hashchange',resolve,{once:true});location.hash=hash;
+    });
+  }
   for(const step of card.entry.activate){
     if(step===id)continue;
     if(step==='library'){if(!openSourceLibrary())return false;continue}
@@ -1328,9 +1410,21 @@ async function activateGuidance(id, seen=new Set()){
       let trigger;
       if(route==='map.html'&&id.startsWith('help.')){
         trigger=document.querySelector(card.entry.target);
-        if(!trigger?.getClientRects().length){byId('helpbtn')?.click();trigger=document.querySelector(card.entry.target);}
+        if(!trigger?.getClientRects().length){(id==='help.5'||id==='help.6'?byId('dm-open'):byId('helpbtn'))?.click();trigger=document.querySelector(card.entry.target);}
       }else if(route==='map.html'&&id.startsWith('exp.')){
         trigger=document.querySelector('[data-e="'+CSS.escape(id.slice(4))+'"]');
+      }else if(route==='observatory/'){
+        const kind=id.slice(4);
+        byId(kind==='path'?'nav-home':'nav-search').click();
+        if(kind==='path')trigger=document.querySelector('.pathcard');
+        else{
+          const scope=byId('scope');scope.value=kind+'s';scope.dispatchEvent(new Event('change'));
+          trigger=document.querySelector('#results button');
+        }
+      }else if(route==='national-readiness/institutional.html'&&id.startsWith('lens.')){
+        const select=byId('f-left');select.value=id.slice(5);
+        if(!select.value)return false;
+        select.dispatchEvent(new Event('change',{bubbles:true}));continue;
       }else if(route==='creative-gallery.html'){
         const title=card.entry.target?.replace(/^manual:/,'');
         trigger=[...document.querySelectorAll('button')].find(el=>el.getAttribute('aria-label')==='افتح '+title);
@@ -1341,7 +1435,7 @@ async function activateGuidance(id, seen=new Set()){
     if(step==='destination-only')continue;
     let node;
     if(action==='press')node=document.querySelectorAll('nav[aria-label="مستويات العرض"] button')[Number(value)-1];
-    else if(action==='open'&&/^details @\d+$/.test(value))node=document.querySelectorAll('details')[Number(value.slice(9))-1];
+    else if(action==='open'&&/^details @\d+$/.test(value))node=stationNode(id,{target:value});
     else if(action==='click'&&value.startsWith('['))node=document.querySelector(value);
     else node=byId(value.replace(/^#/,''));
     if(!node){notice('افتح الموضع بالعنوان: '+card.title);return false}
@@ -1633,7 +1727,7 @@ ui('temporary').onclick=()=>{
     // This tab declines restoration. The flag contains no journey data.
     sessionStorage.setItem(tempKey,'1');
     sessionStorage.removeItem(tabKey);
-    sessionStorage.removeItem(routeSessionKey);routeActive=false;routeOpenAt='';routePlaces={};routeRestoring=false;
+    sessionStorage.removeItem(routeSessionKey);routeActive=false;routeOpenAt='';routePlaces={};routeRestoring=false;documentPlace=null;
     for(const k of [draftKey,pendingKey,openSourcesKey])sessionStorage.removeItem(k);
   }catch{notice('تعذّر تثبيت اختيار الخصوصية في هذا التبويب.');return}
   tab=false;temporary=true;storageWarning='';
@@ -2302,6 +2396,15 @@ function installGuide(){
 installGuide();
 window.addEventListener('load',installGuide);
 if(byId('ai'))new MutationObserver(syncCoexist).observe(byId('ai'),{attributes:true,attributeFilter:['class']});
+// A native interaction supersedes the explicitly selected guidance card.
+for(const type of ['click','change']){
+  document.addEventListener(type,event=>{
+    if(!slot&&manualCard&&event.isTrusted&&event.target!==container&&
+       event.target.closest('button,summary,select,input,a,[role=tab]')){
+      manualCard='';schedule();
+    }
+  },true);
+}
 document.addEventListener('toggle',event=>{
   if(event.target.tagName!=='DETAILS'||slot)return;
   if(event.target.open)lastDetail=event.target;
@@ -2320,6 +2423,7 @@ window.addEventListener('resize',schedule);
 // Reject a stale action during the scroll debounce, including keyboard activation.
 shadow.addEventListener('click',event=>{
   if(!event.target.closest('#jr-hint a,#jr-dialogue>article a,#jr-training button,#jr-dialogue>article>button'))return;
+  if(event.target.closest('[data-local-station],[data-next-local]'))return;
   if(restoring||contextOf(position())!==contextOf(current)){
     event.preventDefault();event.stopImmediatePropagation();visit(true);
   }
@@ -2367,7 +2471,10 @@ document.addEventListener('visibilitychange',()=>{
 });
 window.addEventListener('pagehide',()=>{
   stopVoice();clearTimeout(timer);
-  if(!saved&&!tab)return;
+  if(!saved&&!tab){
+    if(routeActive&&!temporary&&!paused){current=position()||current;saveRouteProgress();}
+    return;
+  }
   const point=position()||current;
   if(point&&!removed){
     // Match the history entry to a visit without putting dialogue in the URL or history.
@@ -2422,7 +2529,7 @@ if(slot && wantSources){
   window.addEventListener('load',()=>openSourceLibrary(true),{once:true});
 }else{
   const arrives=routeOpenAt&&(routeOpenAt.startsWith('#')?!!slot:routeOpenAt===route);
-  if(arrives){routeOpenAt='';saveRouteProgress();}
+  if(arrives){if(!incomingDocumentPlace)alignStation(routeOpenAt);routeOpenAt='';saveRouteProgress();}
   toggle(!!arrives||!!slot&&(!!history.state?.journeyOpen||!!returning));
 }
 // Preserve a saved checkpoint when the same component is opened in another tab.
@@ -2442,6 +2549,7 @@ guidanceReady.then(async()=>{
     if(candidate&&guidanceManifest?.cardIndex[candidate]?.page===guidePage())await followLocalStation(candidate);
   }finally{routeRestoring=false;saveRouteProgress();render();}
 });
+if(!returning&&incomingDocumentPlace)returning={...incomingDocumentPlace,hash:incomingDocumentPlace.key.slice(1)};
 if(returning){current=returning;resume(returning)}
 else visit();
 render();

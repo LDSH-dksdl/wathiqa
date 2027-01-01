@@ -486,7 +486,7 @@ header.site-header .nav-more-btn:hover { background: rgba(239,209,145,0.18) !imp
   header.site-header .nav-more-btn { padding: 0.28rem 0.62rem !important; font-size: 0.78rem !important; min-height: 40px !important; }
   .human-entry { width: calc(100% - 20px); margin: 12px auto 14px; }
 }
-</style><script defer src="assets/site/companion.js?v=journey-4146b1ceca"></script>
+</style><script defer src="assets/site/companion.js?v=journey-a1b7cc57bb"></script>
 </head>
 <body><header class="site-header"><div aria-label="الموضع في المشروع" class="nav-bar" role="navigation"><div class="crumbs"><a href="index.html">الوثيقة الجامعة</a><span aria-hidden="true" class="sep">‹</span><a href="national-readiness/">الجاهزية الوطنية</a><span aria-hidden="true" class="sep">‹</span><span class="here">دراسة حالة خطوة بخطوة</span></div><button class="nav-more-btn" popovertarget="wq-more" type="button">أماكن أخرى ▾</button></div><div aria-label="اختر ما تريد فعله" class="wq-nav-pop" id="wq-more" popover="auto"><h2>ماذا تريد أن تفعل؟</h2><div class="pop-group">١ · أفهم الفكرة بسرعة</div><a href="national-readiness/">الجاهزية الوطنية (المدخل الرئيسي)<small>صورة شاملة في دقائق + عرض القرار التنفيذي</small></a><a href="reading-12-13.html">رحلة قراءة مبسطة للقسمين 12 و13<small>14 محطة قصيرة تشرح ماذا نغيّر ومن يحرّك التغيير</small></a><a href="index.html">الوثيقة الرسمية الكاملة<small>العودة إلى المتن الرسمي كما هو</small></a><div class="pop-group">٢ · أجرّب قرارًا بيدي</div><a href="national-readiness/lab.html">تجربة تركيب فرصة واختبار القيود<small>مختبر عملي: اسحب عرضًا أو عدّل موعدًا وشاهد الأثر</small></a><a href="national-readiness/institutional.html">تمارين قرارات المؤسسات الستة<small>شراء أم موجود؟ تدريب أم إصلاح إجراء؟ كيف نحفظ الدرس؟</small></a><a aria-current="page" href="case-route-12-13.html">دراسة حالة واحدة من البداية للقرار<small>امشِ خطوة بخطوة من حاجة الناس إلى ورقة مراجعة</small></a><div class="pop-group">٣ · أبحث وأراجع الأدلة</div><a href="explore.html">البحث حسب دوري أو موقفي في الحياة<small>اختر دورًا (مواطن، معلم، مسؤول…) لتصل لما يخصك</small></a><a href="references/">البحث في دليل المراجع والأدلة<small>ابحث بكلمة أو موضوع جاهز مثل: النافذة الواحدة</small></a><a href="observatory/">متابعة ما كشفته المراجعات (المرصد)<small>أمثلة عملية لما أضافه الفحص دون تغيير الأحكام</small></a><div class="pop-group">روابط إضافية من هذه الصفحة</div><a href="index.html#sec-12">القسم 12 في الوثيقة</a><a href="index.html#sec-13">القسم 13 في الوثيقة</a><a href="annex/">الملحق التنفيذي</a></div></header>
 
@@ -555,7 +555,7 @@ header.site-header .nav-more-btn:hover { background: rgba(239,209,145,0.18) !imp
 <div class="row"><a id="move-source" class="button secondary" href="annex/">افتح فهرس الحركات للبحث عن الحركة</a><a class="button secondary" href="development/">افتح سجل البناء</a></div>
 <p class="note"><a href="national-readiness/institutional.html#inquiry">قارن كلفة السؤال بكلفة الامتناع</a> · <a href="national-readiness/institutional.html#transfer">اختبر انتقال المعرفة</a> · <a href="national-readiness/institutional.html#field">افحص الوقت والعبء</a></p><div id="relations" class="note"></div>
 <p id="workTools" class="row"></p>
-<details class="review-extra" id="procedure" hidden>
+<details class="review-extra" id="procedure">
 <summary>كيف أشرح هذه الحركة لفريق العمل؟</summary>
 <p id="processText"></p>
 <p class="note">مثال افتراضي من خدمة إدارية. يتسلّم موظف الطلب، ويفحص اكتماله، ويحيل ما استوفى الشروط إلى المختص. يبيّن المختص سبب قراره ويبلّغه لصاحب الطلب مع طريق الاعتراض. أين يقع التسليم الذي تفحصه؟</p>
@@ -587,10 +587,10 @@ header.site-header .nav-more-btn:hover { background: rgba(239,209,145,0.18) !imp
 </details>
 </section>
 <section class="card" aria-labelledby="authority-title">
-<div id="priorOffers" hidden>
-<p class="callout" role="status">حُفظت المدخلات السابقة للمراجعة فقط. تحقّق من الصلاحية والمورد وجواب المستلم قبل إدخال ما يصحّ منها للاختيار الحالي.</p>
+<div id="priorOffers">
+<p class="callout" id="priorOfferStatus" hidden role="status">حُفظت المدخلات السابقة للمراجعة فقط. تحقّق من الصلاحية والمورد وجواب المستلم قبل إدخال ما يصحّ منها للاختيار الحالي.</p>
 <details class="review-extra"><summary>راجع المدخلات السابقة في هذه الجلسة</summary>
-<div id="offerHistory" style="white-space:pre-wrap;overflow-wrap:anywhere"></div></details>
+<p id="noPriorOffers">لا توجد مدخلات سابقة للمراجعة في هذه الجلسة.</p><div id="offerHistory" style="white-space:pre-wrap;overflow-wrap:anywhere"></div></details>
 </div>
 <h2 id="authority-title">3. افحص كفاية الحل وحدوده</h2>
 <p>هل يكفي تعديل داخل اختصاص جهة واحدة؟ إذا لم يكفِ، اكتب ما تحتاجه كل جهة وما تقبله، ومن يقرر ويموّل وينفذ ويراجع. هذه الخانات لا تتحقق من الصلاحيات تلقائيًا.</p>
@@ -858,9 +858,9 @@ function describePair(a,b){
 }
 function processGuide(){
  const visible=current&&current!=="د7";
- $("procedure").hidden=!visible;
+
  $("processText").textContent=visible?
-  "في "+current+" · "+data.moves[current].title+"، حدّد المدخل ومن يقدّمه. اربط خطوة العمل بما ورد في العدسة، ثم عيّن مَن يفحص الشرط ومَن يتسلّم الناتج. ما الذي سيقبله المستلم من هذا الشاهد؟ "+(notes[current]?.evidence||"لم يسجّل شاهد."):"";
+  "في "+current+" · "+data.moves[current].title+"، حدّد المدخل ومن يقدّمه. اربط خطوة العمل بما ورد في العدسة، ثم عيّن مَن يفحص الشرط ومَن يتسلّم الناتج. ما الذي سيقبله المستلم من هذا الشاهد؟ "+(notes[current]?.evidence||"لم يسجّل شاهد."):"اختر حركة من الحقل أعلاه لعرض شرحها.";
 }
 function hundredthsOfHour(raw){
  const s=raw.trim().replace(/[٠-٩]/g,d=>String(d.charCodeAt(0)-1632)).replace(/[٫,]/g,".");
@@ -941,7 +941,8 @@ function retireOffer(previousPair){
  const source=JSON.parse(previousPair).filter(Boolean).join(" مع ")||"قبل اختيار حركة";
  entry.textContent=source+" · للمراجعة فقط\n"+lines.join("\n");
  $("offerHistory").prepend(entry);
- $("priorOffers").hidden=false;
+ $("noPriorOffers").hidden=true;
+ $("priorOfferStatus").hidden=false;
 }
 function reviewInputs(){
  const extra=[], other=$("other"), rel=$("relation");
@@ -1023,7 +1024,8 @@ select.addEventListener("change",render);
 document.querySelectorAll("input,textarea,select").forEach(function(el){el.addEventListener("input",update);el.addEventListener("change",update);});
 $("clear").addEventListener("click",function(){
 $("offerHistory").replaceChildren();
-$("priorOffers").hidden=true;
+$("noPriorOffers").hidden=false;
+$("priorOfferStatus").hidden=true;
 delete $("relation").dataset.pair;
 document.querySelectorAll("main details").forEach(function(n){n.open=false;});
 if(location.hash){try{history.replaceState(null,"",location.pathname+location.search);}catch(e){}}
