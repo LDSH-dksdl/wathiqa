@@ -2728,6 +2728,23 @@ function ezDynamicEndpoint(manifest){
   }catch{}
   return '';
 }
+function ezDynamicProtocol(endpoint,manifest){
+  const meta=document.querySelector('meta[name="eliaa-protocol"]')?.content?.trim().toLowerCase();
+  if(meta==='gradio'||meta==='ndjson')return meta;
+  const mp=String(manifest?.dynamicProtocol||'').trim().toLowerCase();
+  if(mp==='gradio'||mp==='ndjson')return mp;
+  try{
+    const h=new URL(endpoint).hostname.toLowerCase();
+    if(h.endsWith('.hf.space'))return 'gradio';
+  }catch{}
+  return 'ndjson';
+}
+function ezIsExternalEndpoint(endpoint){
+  try{
+    const h=new URL(endpoint).hostname.toLowerCase();
+    return h!=='127.0.0.1'&&h!=='localhost';
+  }catch{return true;}
+}
 function ezB64ToBytes(b64){
   const bin=atob(b64),out=new Uint8Array(bin.length);
   for(let i=0;i<bin.length;i++)out[i]=bin.charCodeAt(i);
@@ -2750,38 +2767,37 @@ function ezScheduleBuffer(ctx,buffer,nextStart,rate,onEnd){
   src.start(startAt);
   return startAt+dur+0.18;
 }
-async function ezStreamDynamic(endpoint,text,rate,ctx,abort,tag,control,place){
-  notice('يولّد صوت Eliaa للرد الجديد…');
-  const resp=await fetch(endpoint+'/speech',{
-    method:'POST',
-    headers:{'Content-Type':'application/json'},
-    body:JSON.stringify({text,rate}),
-    signal:abort.signal,
-    cache:'no-store',
-  });
-  if(!resp.ok||!resp.body)throw Error('dynamic-http');
-  const reader=resp.body.getReader();
-  const decoder=new TextDecoder();
-  let buf='',nextStart=ctx.currentTime+0.02,started=0,expected=0,doneSeen=false;
-  const liveBuffers=[];
-  const waitFinish=lastNode=>{
-    if(!lastNode){stopVoice();return;}
-    lastNode.onended=()=>{
+async function ezStreamDynamic(endpoint,text,rate,ctx,abort,tag,control,place,manifest){
+  const proto=ezDynamicProtocol(endpoint,manifest);
+  const external=ezIsExternalEndpoint(endpoint);
+  notice(external?'يولّد صوت Eliaa للرد الجديد عبر خدمة خارجية…':'يولّد صوت Eliaa للرد الجديد…');
+  let nextStart=ctx.currentTime+0.02,started=0,expected=0,doneSeen=false,lastNode=null;
+  const liveBuffers=[],seenIndices=new Set();
+  const waitFinish=node=>{
+    if(!node){stopVoice();return;}
+    node.onended=()=>{
       if(tag!==voiceRequest)return;
       if(expected&&started<expected)notice('انتهى البث قبل اكتمال جميع المقاطع. يمكنك المتابعة نصيًا.');
       stopVoice();
       ezPrefetchNextCard();
     };
   };
-  let lastNode=null;
-  const handleLine=async line=>{
-    if(!line.trim())return;
-    const msg=JSON.parse(line);
-    if(tag!==voiceRequest)return;
+  const handleMsg=async msg=>{
+    if(!msg||typeof msg!=='object'||tag!==voiceRequest)return;
     if(msg.type==='meta'){expected=Number(msg.total)||0;return;}
     if(msg.type==='error')throw Error(msg.error||'dynamic-err');
-    if(msg.type==='done'){doneSeen=true;if(expected&&started!==expected)throw Error('incomplete-stream');return;}
+    if(msg.type==='done'){
+      doneSeen=true;
+      const doneTotal=Number(msg.total)||0;
+      if(doneTotal&&!expected)expected=doneTotal;
+      if(expected&&started!==expected)throw Error('incomplete-stream');
+      return;
+    }
     if(msg.type==='chunk'&&msg.audio_b64){
+      const cIdx=Number.isFinite(Number(msg.index))?Number(msg.index):started;
+      if(seenIndices.has(cIdx))return;
+      seenIndices.add(cIdx);
+      if(Number(msg.total)&&!expected)expected=Number(msg.total);
       const raw=ezB64ToBytes(msg.audio_b64);
       const audio=await ctx.decodeAudioData(raw);
       if(tag!==voiceRequest)return;
@@ -2793,23 +2809,95 @@ async function ezStreamDynamic(endpoint,text,rate,ctx,abort,tag,control,place){
         eliaaBusy=false;
         ezSetMediaSession();
         lastHeard=text;
-        notice('يقرأ بصوت Eliaa (توليد مباشر)…');
+        notice(external?'يقرأ بصوت Eliaa (توليد مباشر — خدمة خارجية)…':'يقرأ بصوت Eliaa (توليد مباشر)…');
       }
     }
   };
-  while(true){
-    const {value,done}=await reader.read();
-    if(tag!==voiceRequest){try{reader.cancel()}catch{}return;}
-    if(done)break;
-    buf+=decoder.decode(value,{stream:true});
-    let nl;
-    while((nl=buf.indexOf('\n'))>=0){
-      const line=buf.slice(0,nl);buf=buf.slice(nl+1);
-      await handleLine(line);
+  if(proto==='gradio'){
+    const startResp=await fetch(endpoint+'/gradio_api/call/synthesize',{
+      method:'POST',
+      credentials:'omit',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({data:[text,rate]}),
+      signal:abort.signal,
+      cache:'no-store',
+    });
+    if(!startResp.ok)throw Error('gradio-start-http');
+    const startedJson=await startResp.json();
+    const eventId=String(startedJson?.event_id||'').trim();
+    if(!eventId)throw Error('gradio-no-event-id');
+    const sseResp=await fetch(endpoint+'/gradio_api/call/synthesize/'+encodeURIComponent(eventId),{
+      method:'GET',
+      credentials:'omit',
+      headers:{Accept:'text/event-stream'},
+      signal:abort.signal,
+      cache:'no-store',
+    });
+    if(!sseResp.ok||!sseResp.body)throw Error('gradio-sse-http');
+    const reader=sseResp.body.getReader();
+    const decoder=new TextDecoder();
+    let sseBuf='',curEvent='';
+    const processEvent=async(evName,rawData)=>{
+      if(!rawData||evName==='heartbeat')return;
+      if(evName==='error'){
+        const errMsg=typeof rawData==='string'?rawData:JSON.stringify(rawData);
+        if(/quota|limit/i.test(errMsg))throw Error('zerogpu-quota');
+        throw Error('gradio-err');
+      }
+      let parsed=null;
+      try{parsed=JSON.parse(rawData);}catch{return;}
+      const item=Array.isArray(parsed)?parsed[0]:parsed;
+      const obj=typeof item==='string'?JSON.parse(item):item;
+      if(obj&&typeof obj==='object')await handleMsg(obj);
+    };
+    const flushLines=async chunk=>{
+      sseBuf+=chunk;
+      let nl;
+      while((nl=sseBuf.indexOf('\n'))>=0){
+        const line=sseBuf.slice(0,nl).replace(/\r$/,'');sseBuf=sseBuf.slice(nl+1);
+        if(line.startsWith('event:')){curEvent=line.slice(6).trim();}
+        else if(line.startsWith('data:')){
+          const dataStr=line.slice(5).trim();
+          await processEvent(curEvent,dataStr);
+        }else if(line===''){curEvent='';}
+      }
+    };
+    while(true){
+      const {value,done}=await reader.read();
+      if(tag!==voiceRequest){try{reader.cancel()}catch{}return;}
+      if(done)break;
+      await flushLines(decoder.decode(value,{stream:true}));
     }
+    const tail=decoder.decode();
+    if(tail)await flushLines(tail+'\n');
+  }else{
+    const resp=await fetch(endpoint+'/speech',{
+      method:'POST',
+      credentials:'omit',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({text,rate}),
+      signal:abort.signal,
+      cache:'no-store',
+    });
+    if(!resp.ok||!resp.body)throw Error('dynamic-http');
+    const reader=resp.body.getReader();
+    const decoder=new TextDecoder();
+    let buf='';
+    const handleLine=async line=>{if(line.trim())await handleMsg(JSON.parse(line));};
+    while(true){
+      const {value,done}=await reader.read();
+      if(tag!==voiceRequest){try{reader.cancel()}catch{}return;}
+      if(done)break;
+      buf+=decoder.decode(value,{stream:true});
+      let nl;
+      while((nl=buf.indexOf('\n'))>=0){
+        const line=buf.slice(0,nl);buf=buf.slice(nl+1);
+        await handleLine(line);
+      }
+    }
+    buf+=decoder.decode();
+    if(buf.trim())await handleLine(buf);
   }
-  buf+=decoder.decode();
-  if(buf.trim())await handleLine(buf);
   if(!started||(!doneSeen&&expected&&started<expected))throw Error('dynamic-incomplete');
   // Retain decoded dynamic audio in memory only for instant replay while panel stays open.
   if(liveBuffers.length){
@@ -2863,15 +2951,16 @@ function speakEliaa(text,control=null,place='',core=''){
     clearTimeout(resumeTimer);
     if(tag!==voiceRequest)return;
     try{
-      await ezStreamDynamic(endpoint,text,rate,ctx,abort,tag,control,place);
+      await ezStreamDynamic(endpoint,text,rate,ctx,abort,tag,control,place,manifest);
       return;
-    }catch{
+    }catch(err){
       if(tag!==voiceRequest)return;
       if(!resolved.keys.length){
         if(ezSpeakLocalFallback(text,rate,tag,control,place))return;
         if(localOptIn){speakLocalWasmEliaa(text,control,place,tag,rate);return;}
         stopVoice();lastHeard=text;lastCoreText=core||'';
-        notice('تعذّر الاتصال بخدمة Eliaa المباشرة الآن. يمكنك المتابعة نصيًا.');
+        const q=err&&String(err.message||'')==='zerogpu-quota';
+        notice(q?'انتهت الحصة اليومية المجانية للتوليد المباشر على هذا الاتصال. يمكنك المتابعة نصيًا أو الاستماع للبطاقات الجاهزة.':'تعذّر الاتصال بخدمة Eliaa المباشرة الآن. يمكنك المتابعة نصيًا.');
         return;
       }
       // Fall through cleanly to matched static real-Eliaa clips below.

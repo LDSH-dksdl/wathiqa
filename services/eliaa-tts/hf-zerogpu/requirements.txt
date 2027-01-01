@@ -1,0 +1,11 @@
+# PyTorch >= 2.8.0 is required by Hugging Face ZeroGPU (verified Jan 2027)
+torch>=2.8.0,<2.14
+kokoro>=0.9.4
+misaki>=0.9.4
+espeakng-loader
+phonemizer-fork
+huggingface_hub>=0.26
+soundfile
+numpy<2
+spaces
+gradio>=5.0,<6
