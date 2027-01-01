@@ -560,21 +560,32 @@ const fullPath=Array.from({length:21},(_,i)=>'#sec-'+(i+1));
    const main=(componentOrder[route]||all).filter(id=>all.includes(id));
    return [main,all.filter(id=>!main.includes(id))];
  }
+ function stationNode(id,meta){
+   const target=meta.target||'';
+   if(target.startsWith('click:'))return document.querySelector(target.slice(6));
+   if(id.startsWith('world.'))return document.querySelector('#stepper [data-i="'+id.slice(6)+'"]');
+   if(target.startsWith('binding:ref.'))return document.querySelector('button[data-t="'+id.slice(4)+'"]');
+   if(id.startsWith('obs.')&&target.startsWith('manual:'))return byId('view-title');
+   if(id.startsWith('exp.'))return byId('mtitle');
+   if(route==='creative-gallery.html'&&target.startsWith('manual:'))return document.querySelector('[aria-label="'+CSS.escape('افتح '+target.slice(7))+'"]');
+   const numbered=target.match(/^(.*?) @(\d+)$/);
+   if(numbered)return document.querySelectorAll(numbered[1])[Number(numbered[2])-1];
+   if(target.startsWith('#'))return byId(target.slice(1));
+   try{return document.querySelector(target)}catch{return null}
+ }
  async function followLocalStation(id){
-   if(guidanceManifest?.cardIndex[id]?.page!==guidePage())return;
-   // The explorer's hash encodes its filters, so replacing it with a heading
-   // would clear the reader's selections. Move to the actual heading instead.
-   const meta=guidanceManifest.cardIndex[id];
-   // Resolve the approved local recipe without replacing structured filters.
+   const meta=guidanceManifest?.cardIndex[id];
+   if(meta?.page!==guidePage())return;
    const activated=await activateGuidance(id);
-   const target=meta.target||'', numbered=target.match(/^(.*?) @(\d+)$/);
-   let node=target.startsWith('#')?byId(target.slice(1)):numbered?document.querySelectorAll(numbered[1])[Number(numbered[2])-1]:null;
-   if(!node&&!target.startsWith('manual:')&&!numbered&&!target.startsWith('#'))try{node=document.querySelector(target)}catch{}
-   if(node?.getClientRects().length)node.scrollIntoView({block:'start',behavior:'instant'});
+   const node=stationNode(id,meta);
+   for(let detail=node?.closest('details');detail;detail=detail.parentElement?.closest('details'))detail.open=true;
+   if(!activated||!node?.getClientRects().length){
+     notice('تعذّر فتح موضع '+meta.title);return;
+   }
+   node.scrollIntoView({block:'center',behavior:'instant'});
    await visit(true);
    manualCard=id;manualFor=current?.key||route;trainingOpen=false;showCriterion=false;
    saveRouteProgress();render();
-   if(!activated)notice('هذه البطاقة تشرح الموضع؛ افتح الجزء المعني يدويًا إن لم يظهر تلقائيًا: '+meta.title);
  }
  function componentPicker(id){
    const details=document.createElement('details');details.className='jr-itinerary jr-component-itinerary';
@@ -1317,6 +1328,25 @@ async function activateGuidance(id, seen=new Set()){
   seen.add(id);
   const card=await guideCard(id);
   if(!card||card.entry.page!==guidePage())return false;
+  if(route==='map.html'){
+    if(!byId('modal').hidden)document.querySelector('.mclose')?.click();
+    if(!byId('welcome').hidden&&!/^help\.[1-4]$/.test(id))byId('wclose').click();
+    if(!byId('dm').hidden&&!/^help\.[56]$/.test(id))byId('dm-go').click();
+    const step=new URL(card.entry.href,base).hash.match(/^#s(\d+)$/);
+    if(step)document.querySelector('#stepper [data-i="'+step[1]+'"]')?.click();
+  }
+  if(route==='references/'){
+    if(id.startsWith('ref.')&&card.entry.target.startsWith('binding:')){
+      byId('t-browse').click();
+      stationNode(id,card.entry)?.click();
+    }else if(/^#t-/.test(card.entry.target))stationNode(id,card.entry)?.click();
+  }
+  if(route==='national-readiness/institutional.html'&&id.startsWith('cell.')){
+    const hash=new URL(card.entry.href,base).hash;
+    if(hash!==location.hash)await new Promise(resolve=>{
+      window.addEventListener('hashchange',resolve,{once:true});location.hash=hash;
+    });
+  }
   for(const step of card.entry.activate){
     if(step===id)continue;
     if(step==='library'){if(!openSourceLibrary())return false;continue}
@@ -1329,9 +1359,21 @@ async function activateGuidance(id, seen=new Set()){
       let trigger;
       if(route==='map.html'&&id.startsWith('help.')){
         trigger=document.querySelector(card.entry.target);
-        if(!trigger?.getClientRects().length){byId('helpbtn')?.click();trigger=document.querySelector(card.entry.target);}
+        if(!trigger?.getClientRects().length){(id==='help.5'||id==='help.6'?byId('dm-open'):byId('helpbtn'))?.click();trigger=document.querySelector(card.entry.target);}
       }else if(route==='map.html'&&id.startsWith('exp.')){
         trigger=document.querySelector('[data-e="'+CSS.escape(id.slice(4))+'"]');
+      }else if(route==='observatory/'){
+        const kind=id.slice(4);
+        byId(kind==='path'?'nav-home':'nav-search').click();
+        if(kind==='path')trigger=document.querySelector('.pathcard');
+        else{
+          const scope=byId('scope');scope.value=kind+'s';scope.dispatchEvent(new Event('change'));
+          trigger=document.querySelector('#results button');
+        }
+      }else if(route==='national-readiness/institutional.html'&&id.startsWith('lens.')){
+        const select=byId('f-left');select.value=id.slice(5);
+        if(!select.value)return false;
+        select.dispatchEvent(new Event('change',{bubbles:true}));continue;
       }else if(route==='creative-gallery.html'){
         const title=card.entry.target?.replace(/^manual:/,'');
         trigger=[...document.querySelectorAll('button')].find(el=>el.getAttribute('aria-label')==='افتح '+title);
@@ -2321,6 +2363,7 @@ window.addEventListener('resize',schedule);
 // Reject a stale action during the scroll debounce, including keyboard activation.
 shadow.addEventListener('click',event=>{
   if(!event.target.closest('#jr-hint a,#jr-dialogue>article a,#jr-training button,#jr-dialogue>article>button'))return;
+  if(event.target.closest('[data-local-station],[data-next-local]'))return;
   if(restoring||contextOf(position())!==contextOf(current)){
     event.preventDefault();event.stopImmediatePropagation();visit(true);
   }
