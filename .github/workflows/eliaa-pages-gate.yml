@@ -1,0 +1,41 @@
+name: Verify Eliaa Pages
+on:
+  push:
+    branches: [review/eliaa-pages-verify-0579258]
+permissions:
+  contents: read
+  pages: read
+jobs:
+  package:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/jekyll-build-pages@v1
+        with:
+          source: ./
+          destination: ./_site
+      - run: |
+          python tests/pin-reading-companion.py --check
+          python - <<'PY'
+          import hashlib,pathlib,json
+          site=pathlib.Path('_site')
+          size=sum(p.stat().st_size for p in site.rglob('*') if p.is_file())
+          print('PAGES_BYTES',size)
+          assert 379000000<size<1000000000
+          voice=pathlib.Path('assets/site/eliaa')
+          for p in voice.rglob('*'):
+              if p.is_file() and not p.name.startswith('.') and p.suffix!='.md':
+                  assert p.read_bytes()==(site/p).read_bytes(),p
+          model=site/voice/'model'
+          data=json.loads((model/'manifest.json').read_text())
+          sha=hashlib.sha256()
+          for entry in data['parts']:
+              part=(model/entry['file']).read_bytes()
+              assert len(part)==entry['bytes'] and hashlib.sha256(part).hexdigest()==entry['sha256']
+              sha.update(part)
+          print('ASSEMBLED',sha.hexdigest())
+          assert sha.hexdigest()==data['sha256']
+          PY
