@@ -177,7 +177,6 @@ function change(edit, action='edit'){
 function reset(){
   try{sessionStorage.removeItem(historyKey())}catch{}
   explained.clear();recentIdeas.length=0;lastHeard='';eliaaReplay=null;
-  eliaaReplay=null;
   routeActive=false;routeOpenAt='';routePlaces={};documentPlace=null;try{sessionStorage.removeItem(routeSessionKey)}catch{}
   state=fresh(); saved=false; tab=false;paused=true; storageWarning='';trainingOpen=false;showCriterion=false;skippedGuidance=false;
   stopVoice();
@@ -188,7 +187,7 @@ function reset(){
   try{
     for(const k of [pendingKey,draftKey,openSourcesKey])sessionStorage.removeItem(k);
   }catch{}
-  lastSpoken='';
+
   ui('review').hidden=true;
   ui('summary').value='';
   render();
@@ -212,7 +211,8 @@ function sync(){
       const retained=new Set(data.messages.map(item=>item.id));
       if(data.dialogue!==state.dialogue || state.messages.some(m=>!retained.has(m.id))){
         stopVoice();
-        lastSpoken='';
+
+        lastHeard='';eliaaReplay=null;
         if(data.dialogue!==state.dialogue)discardSummary();
       }
       state=data;render();
@@ -284,7 +284,7 @@ function visit(force=false,leaving=false){
     if(slot||manualFor!==point.key)manualCard='';
     manualEntity='';
     trainingOpen=showCriterion=false;notice('');
-    lastSpoken='';
+
     if(speech)stopVoice();
   }
   current=point;
@@ -1108,7 +1108,7 @@ shadow.innerHTML=`
    <div id="jr-hint"></div><div id="jr-paths" class="row" hidden></div><p id="jr-insight" aria-live="polite" hidden></p>
    <div id="jr-training" hidden></div>
    <div id="jr-sounds" hidden>
-    <small>توجيهات الرحلة مسجّلة. «استمع إلى الرد» يولّد صوت Eliaa تجريبيًا على جهازك. <a href="${rootPath('assets/site/eliaa/NOTICE.txt')}" target="_blank" rel="noopener">تراخيص الصوت ومصدره</a></small>
+    <small>يقرأ Eliaa الشرح والردود على جهازك. العينة والتوجيهات القصيرة مسجّلة. <a href="${rootPath('assets/site/eliaa/NOTICE.txt')}" target="_blank" rel="noopener">تراخيص الصوت ومصدره</a></small>
     <button id="jr-sample">استمع إلى العينة</button>
     <div class="row"><select id="jr-rate" aria-label="سرعة النطق"><option value="0.82">بطيء</option><option value="1" selected>معتدل</option><option value="1.12">سريع</option></select>
      </div>
@@ -1152,7 +1152,7 @@ function toggle(open){
 ui('toggle').onclick=()=>{
   const opening=ui('panel').hidden;
   toggle(opening);
-  if(opening&&voiceMode)authorize();
+  if(opening&&voiceMode){authorize();scheduleStationVoice()}
 };
 shadow.addEventListener('keydown',e=>{
   if(e.key==='Escape'&&!ui('panel').hidden){
@@ -1194,7 +1194,6 @@ function openSourceLibrary(dismissAutoTour=false){
   const fab=byId('wq-kb-fab'),panel=byId('wq-kb-panel');
   if(!fab||!panel)return false;
   if(panel.hidden){
-    if(!ui('panel').hidden)toggle(false);
     fab.click();
   }
   return !panel.hidden;
@@ -1268,7 +1267,7 @@ function message(m,historical=false,showPlace=historical){
   if(!m.summary){const handoffButton=button('انقل السؤال للمساعد',()=>handoff(m.q));handoffButton.className='assistant-handoff';(m.referral?row:options).append(handoffButton);}
   options.append(button('حذف',()=>{
     stopVoice();
-    lastSpoken='';
+
     change(s=>{s.messages=s.messages.filter(x=>x.id!==m.id);if(s.pending===m.id)s.pending=null});
     ui('question').focus();
   }));
@@ -1773,7 +1772,7 @@ ui('remove').onclick=()=>{
 ui('clearChat').onclick=()=>{
   if(!confirm('مسح حوار الرفيق فقط؟'))return;
   stopVoice();
-  lastSpoken=lastHeard='';eliaaReplay=null;discardSummary();
+  lastHeard='';eliaaReplay=null;discardSummary();
   change(s=>{s.messages=[];s.pending=null;s.guidancePending=null;s.guidanceResult=null;s.guidanceFrames=[];trainingOpen=false;s.dialogue=uid()});
   notice('مُسح حوار الرفيق.');
 };
@@ -2078,7 +2077,7 @@ shadow.querySelector('form').onsubmit=async e=>{
   const question=ui('question').value.trim();
   if(!question)return;
   ++goalRequest;
-  stopVoice();lastSpoken='';
+  stopVoice();
   notice('');
   if(voiceMode)authorize();
   const request=voiceRequest;
@@ -2211,7 +2210,7 @@ if(slot){
 // Keep the mute preference separate from reading data, including page-only journeys.
 let eliaaWorker=null,eliaaContext=null,eliaaSource=null,eliaaQueue=[],eliaaReplay=null,eliaaBusy=false;
 const muteKey=storeKey+'.muted';
-let voiceMode=true, lastSpoken='', awaitInteraction=false;
+let voiceMode=true;
 
 let mic, speech, playing, stationVoiceTimer, micTimer, voiceRequest=0;
 function preference(key){
@@ -2231,7 +2230,6 @@ function stopVoice(){
   stopEliaa();
   clearTimeout(micTimer);
   clearTimeout(stationVoiceTimer);
-  awaitInteraction=false;
   const old=mic;
   mic=null;
   try{old?.abort()}catch{}
@@ -2250,7 +2248,7 @@ function activePage(){
 }
 window.addEventListener('blur',()=>{
   // Native consent dialogs can deliver a delayed blur after focus has returned.
-  if(!mic){stopVoice();return}
+  if(!mic){if(!document.hasFocus())stopVoice();return}
   const recording=mic;
   setTimeout(()=>{
     if(mic===recording && !document.hasFocus()){stopVoice();notice('')}
@@ -2335,39 +2333,47 @@ function narrate(text){
 function focusCard(){
   if(!guidanceManifest)return null;
   if(route==='map.html'&&byId('modal')?.hidden===false){
-    const title=byId('mtitle')?.textContent.split(' · ')[0].trim();
-    const id=Object.keys(guidanceManifest.cardIndex).find(k=>k.startsWith('exp.')&&guidanceManifest.cardIndex[k].title===title);
+    const titles=byId('mtitle')?.textContent.split(' · ').map(t=>t.trim());
+    const id=Object.keys(guidanceManifest.cardIndex).find(k=>k.startsWith('exp.')&&titles?.includes(guidanceManifest.cardIndex[k].title));
     if(id)return id;
   }
-  if(route==='national-readiness/institutional.html'&&byId('f-index')?.closest('details[open]')){
+  if(route==='national-readiness/institutional.html'&&byId('f-index')?.getClientRects().length&&(!current?.detail||byId('select')?.contains(lastDetail))){
     const cell='cell.'+byId('f-index').value;
     if(guidanceManifest.cardIndex[cell])return cell;
   }
   return guideCardId();
 }
+let sourceCard;
 function readingFocus(){
   const id=focusCard(),entity=guideEntityId();
   const block=slot&&!current?.viewTab&&current?.block;
-  return {id,entity,block,key:JSON.stringify([id,entity,block,state.goal])};
+  const source=current?.key==='#wq-kb-fab'&&sourceCard?.isConnected?sourceCard:null;
+  const record=source&&[source.dataset.section,source.dataset.kind,source.dataset.recordIndex];
+  return {id,entity,block,source,key:JSON.stringify([id,entity,block,state.goal,record])};
 }
 // Persist only public guide identifiers for this journey. Prose stays in memory.
 const explained=new Set(),recentIdeas=[];
 function historyKey(){return storeKey+'.ideas.'+state.id}
 function rememberPlace(key){
   explained.add(key);
-  if(!temporary)try{sessionStorage.setItem(historyKey(),JSON.stringify([...explained].slice(-100)))}catch{}
+  if((tab||saved)&&!temporary)try{sessionStorage.setItem(historyKey(),JSON.stringify([...explained].slice(-100)))}catch{}
 }
 function overlaps(text,other){
   const words=new Set(questionWords(text)),prior=new Set(questionWords(other));
   return [...words].filter(w=>prior.has(w)).length>=.66*Math.max(1,Math.min(words.size,prior.size));
 }
-async function insightFor({id,entity,block}){
+async function insightFor({id,entity,block,source}){
   const [card,item]=await Promise.all([guideCard(id),guideEntity(entity)]);
   if(!card)return;
   const node=block&&document.querySelector('[data-reading-key="'+CSS.escape(block)+'"]');
-  const passage=node?.innerText?.trim().replace(/\s+/g,' ')||'';
+  const passage=node&&!node.matches('.sec-open,.h2')&&!node.querySelector('button,a,nav,input')?
+    node.innerText.trim().split('\n').filter(line=>!line.includes('داخل هذا القسم')).join('\n'):'';
   const subject=item||card;
   const choices=[subject.condition,subject.evidence,subject.action,repair(subject),subject.brief,subject.criterion];
+  if(source){
+    const section=await guideCard('sec-'+source.dataset.section);
+    if(section)choices.unshift(section.criterion||section.brief);
+  }
   const favored={decide:subject.condition,apply:subject.action,research:subject.evidence,learn:subject.brief}[state.goal];
   const seen=recentIdeas.concat(state.messages.slice(-4).map(m=>m.answer));
   const terms=new Set(questionWords(passage));
@@ -2377,23 +2383,25 @@ async function insightFor({id,entity,block}){
   const idea=ideas[0];
   if(!idea)return;
   const anchor=passage.split(/[.؟!\n]/).find(s=>s.length>=14&&s.length<110&&!overlaps(s,idea));
-  const title=subject.title||card.title;
-  const text=(anchor?'عند عبارة «'+anchor.trim()+'»، ':'في «'+title+'»، ')+idea;
+  const title=source?.querySelector('.wq-kb-cardtitle')?.textContent||subject.title||card.title;
+  const text=(source?'عند مراجعة «'+title+'»، من المفيد فحص الفكرة في سياق القسم. ':anchor?'عند عبارة «'+anchor.trim()+'»، ':'في «'+title+'»، ')+idea;
   return {text,idea};
 }
 function scheduleStationVoice(){
   clearTimeout(stationVoiceTimer);
-  const epoch=++stationEpoch;
+  ++stationEpoch;
   if(!current||ui('panel').hidden)return;
   const focus=readingFocus();
   if(autoPlace&&autoPlace!==focus.key)stopVoice();
   if(insightPlace!==focus.key)ui('insight').hidden=true;
+  const epoch=stationEpoch;
   const ready=()=>epoch===stationEpoch&&activePage()&&!restoring&&!mic&&!speech&&!eliaaSource&&!eliaaBusy&&
     !ui('question').value.trim()&&readingFocus().key===focus.key;
   stationVoiceTimer=setTimeout(async()=>{
     await guidanceReady;
+    if(!focus.id&&focusCard()){scheduleStationVoice();return}
     if(!ready()||!focus.id)return;
-    if(!temporary&&!explained.size)try{for(const key of JSON.parse(sessionStorage.getItem(historyKey())||'[]'))explained.add(key)}catch{}
+    if((tab||saved)&&!temporary&&!explained.size)try{for(const key of JSON.parse(sessionStorage.getItem(historyKey())||'[]'))explained.add(key)}catch{}
     if(explained.has(focus.key))return;
     const insight=await insightFor(focus).catch(()=>null);
     if(!insight||!ready())return;
@@ -2403,6 +2411,9 @@ function scheduleStationVoice(){
     insightPlace=focus.key;
     ui('insight').textContent=insight.text;
     ui('insight').hidden=false;
+    const scroll=ui('scroll');
+    if(scroll.scrollTop&&ui('insight').getBoundingClientRect().bottom<scroll.getBoundingClientRect().top)
+      scroll.scrollTop+=ui('insight').getBoundingClientRect().top-scroll.getBoundingClientRect().top;
     if(voiceMode&&consent==='yes')speakEliaa(insight.text,null,focus.key);
   },1400);
 }
@@ -2424,8 +2435,7 @@ function* voiceParts(text){
   }
   if(text.trim())yield text;
 }
-function speak(cue,control,automatic=false){
-  if(automatic&&(eliaaBusy||eliaaSource||eliaaQueue.length))return;
+function speak(cue,control){
   if(!['choice','idea','full','short','bundles','roles','explore','annex','monitor','decision','references','sources','lab','assistant','summary','clarify','back','review','continue'].includes(cue))return;
   if(speech&&control&&playing===control){stopVoice();return}
   stopVoice();
@@ -2437,13 +2447,11 @@ function speak(cue,control,automatic=false){
   playing=control;
   if(control)control.textContent='إيقاف';
   ui('stop').hidden=false;
-  lastSpoken=cue;
   clip.onended=()=>{if(speech===clip)stopVoice()};
   clip.play().catch(error=>{
     if(speech!==clip)return;
     stopVoice();
-    awaitInteraction=automatic&&error.name==='NotAllowedError';
-    notice(awaitInteraction?'اضغط «استمع مجددًا» لسماع التوجيه.':'تعذّر تشغيل التسجيل. يمكنك متابعة القراءة نصيًا.');
+    notice(error.name==='NotAllowedError'?'اضغط على التوجيه مجددًا لتشغيل التسجيل.':'تعذّر تشغيل التسجيل. يمكنك متابعة القراءة نصيًا.');
   });
 }
 // Local experimental dynamic speech. No inference request leaves the browser.
@@ -2592,6 +2600,8 @@ if(byId('ai'))new MutationObserver(syncCoexist).observe(byId('ai'),{attributes:t
 // A native interaction supersedes the explicitly selected guidance card.
 for(const type of ['click','change']){
   document.addEventListener(type,event=>{
+    const source=event.target.closest('.wq-kb-card');
+    if(source&&source.closest('#wq-kb-panel')){sourceCard=source;schedule()}
     if(!slot&&manualCard&&event.isTrusted&&event.target!==container&&
        event.target.closest('button,summary,select,input,a,[role=tab]')){
       manualCard='';schedule();
@@ -2607,7 +2617,7 @@ document.addEventListener('change',event=>{
   if(event.target.id==='f-index')schedule();
   if(event.target.id==='case'){
     notice('');
-    trainingOpen=false;lastSpoken='';
+    trainingOpen=false;
     stopVoice();
     change(s=>{s.guidanceResult=null;s.guidancePending=null;s.pending=null});
   }
@@ -2646,6 +2656,7 @@ function placeTools(){
   document.documentElement.style.setProperty('--reader-fab-shift',shift+'px');
 }
 if(slot)window.addEventListener('scroll',placeTools,{passive:true});
+if(route==='map.html'&&byId('modal'))new MutationObserver(schedule).observe(byId('modal'),{attributes:true,attributeFilter:['hidden']});
 if(slot&&byId('wq-kb-panel')){
   new MutationObserver(()=>visit(true)).observe(byId('wq-kb-panel'),{subtree:true,attributes:true,attributeFilter:['hidden','aria-selected']});
 }
@@ -2701,8 +2712,7 @@ try{
         const rate=request.rate||request.voice?.rate;
         if([...ui('rate').options].some(o=>o.value===rate))ui('rate').value=rate;
         toggle(true);
-        // Wait for a real interaction on this page before speaking.
-        awaitInteraction=voiceMode;
+
       },{once:true});
     }
     sessionStorage.removeItem(pendingKey);
