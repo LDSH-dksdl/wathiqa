@@ -1,5 +1,6 @@
 """Focused post-PR232 dialogue/voice checks. Synthetic questions, no external traffic."""
 import json, os, shutil
+from urllib.parse import urlsplit
 from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
 
@@ -47,6 +48,7 @@ with sync_playwright() as p:
         second=ask('ما فهمت')
         assert first!=second
         ask('من فاز بكأس العالم سنة ٢٠٢٢؟','لم أجد')
+        ask('شو الدليل؟','لم أستند')
         ask('ايش يعني القسم ١٣','الجهة')
         for q in ['شنو يعني القسم ۱۳','اشرح القسم 13']:
             answer=ask(q)
@@ -57,6 +59,16 @@ with sync_playwright() as p:
         page.evaluate("location.hash='sec-3'")
         expect(page.locator('#jr-training h3')).to_contain_text('الغاية')
         ask('اعطيني مثال','تدريب المعلم')
+        # Handoff carries the discussed topic, remains editable/cancelable, sends nothing.
+        drafts=[]
+        def cancel_draft(dialog):drafts.append(dialog.default_value);dialog.dismiss()
+        page.on('dialog',cancel_draft)
+        article=page.locator('#jr-dialogue>article').last
+        article.locator('summary').click()
+        article.locator('.assistant-handoff').click()
+        assert 'تدريب المعلم' in drafts[-1]
+        page.remove_listener('dialog',cancel_draft)
+        record(width=width,handoff='topic retained in reviewable draft; cancel tested')
         ask('احكيلي عن نتيجة مباراة البرازيل','لم أجد')
         # A local installed recognizer is preferred; transcript is a draft only.
         page.evaluate("""() => {
@@ -118,5 +130,16 @@ with sync_playwright() as p:
             page.goto('http://127.0.0.1:8766/'+path,wait_until='domcontentloaded')
             expect(page.locator('#jr-toggle')).to_be_attached()
         record(width=width,strict_pages='five CSP/SRI readers loaded')
+        for path in ['explore.html','references/','national-readiness/lab.html']:
+            page.goto('http://127.0.0.1:8766/'+path,wait_until='domcontentloaded')
+            if path=='references/':
+                page.locator('#tour-close').click()
+            page.locator('#jr-toggle').evaluate('e=>{if(e.ariaExpanded!=="true")e.click()}')
+            expect(page.locator('#jr-training h3')).to_be_visible()
+            page.wait_for_timeout(600) # Let the component's initial tab/hash activation settle.
+            ask('ما شروط تدريب المعلم؟','تدريب المعلم')
+            assert urlsplit(page.url).path=='/'+path
+        record(width=width,cross_component_retrieval=True,external_requests=external)
+        assert not external
         context.close()
     browser.close()

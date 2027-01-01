@@ -1771,6 +1771,7 @@ let documentRecords;
 async function discuss(question,card,entity,previous){
   if(!card||!guidanceManifest)return null;
   const follow=refersBack(question)||/^(?:طيب\s*)?(?:الدليل|الشاهد|الشروط|المصدر|المراجع|مصدرها|دليلها|توسع|طبقه)[؟?\s]*$/.test(question);
+  if(follow&&previous?.referral&&!previous.subject)return {guided:true,answer:'لم أستند إلى مصدر يجيب عن السؤال السابق. حدّد الفكرة التي تريد شاهدها، أو راجع السؤال مع المساعد.'};
   const fields=/شاهد|دليل|اثبات|مصدر/.test(question)?['evidence','source','criterion']:
     /شرط|شروط|متى|حدود/.test(question)?['condition','criterion','repair']:
     /علامه|علامة|اثر|نتيجه/.test(question)?['mark','criterion']:
@@ -1913,7 +1914,7 @@ shadow.querySelector('form').onsubmit=async e=>{
   const [card,entity,checks]=await Promise.all([guideCard(id),guideEntity(guideEntityId()),guideFile('checks.json')].map(p=>p.catch(()=>null)));
   const check=checks?.[id];
   const normalized=normalize(question);
-  const previous=(refersBack(normalized)?state.messages:state.messages.filter(m=>m.context===context)).filter(m=>m.subject&&!m.navigation).at(-1);
+  const previous=(refersBack(normalized)?state.messages:state.messages.filter(m=>m.context===context)).at(-1);
   const intent=goalIntent(normalized),destination=navigationIntent(normalized);
   const askNext=/^(?:وين (?:اروح|روح|اتجه|اكمل|كمل|نروح)|اين (?:اذهب|اتجه|اتابع)|شو (?:الخطوة|الخطوه|بعد|اعمل)|ما (?:الخطوة|الخطوه) التالية|ما هي الخطوة القادمة|ما الخطوة القادمة|الخطوة القادمة|خطوتي القادمة|انصحني وين|وين بتنصحني|وين تنصحني|كيف (?:اكمل|اتابع))(?:\s|$|[؟?!])/.test(normalized);
   const routeReply=askNext?recommendNext(state):null;
