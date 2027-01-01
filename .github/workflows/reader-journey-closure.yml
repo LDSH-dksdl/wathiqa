@@ -1,0 +1,44 @@
+name: PR234 integrated reader journey
+on:
+  push:
+    branches: [feat/reader-journey-closure]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    strategy:
+      fail-fast: false
+      matrix:
+        check: [desktop, mobile, cognition]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: node --check assets/site/companion.js
+      - run: python tests/pin-reading-companion.py --check
+      - run: python -m pip install playwright==1.56.0
+      - name: Verify the integrated candidate in Chromium
+        env:
+          CHECK: ${{ matrix.check }}
+        run: |
+          if ! command -v chromium && ! command -v google-chrome; then python -m playwright install --with-deps chromium; fi
+          if [ "$CHECK" = cognition ]; then
+            python -m http.server 8766 --bind 127.0.0.1 >/tmp/companion-http.log 2>&1 &
+            for i in $(seq 1 30); do curl -fsS http://127.0.0.1:8766/ >/dev/null && break; sleep 1; done
+            python -u tests/cognition-voice.py
+          else
+            python -m http.server 8765 --bind 127.0.0.1 >/tmp/companion-http.log 2>&1 &
+            for i in $(seq 1 30); do curl -fsS http://127.0.0.1:8765/ >/dev/null && break; sleep 1; done
+            if [ "$CHECK" = desktop ]; then export WIDTH=1366; else export WIDTH=390; fi
+            python -u tests/reader-journey-closure.py
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pr234-${{ matrix.check }}-evidence
+          path: |
+            journey-closure-evidence/
+            cognition-evidence/
+          retention-days: 7
