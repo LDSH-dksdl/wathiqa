@@ -259,7 +259,7 @@ function position(){
   if(!page)return null;
   const sec=page.dataset.sec;
   const m=host.dataset.mode;
-  const key=m==='full'?(page.id==='cover'?'cover':sec):m==='home'?'cover':m;
+  const key=(m==='full'||m==='decision')?(page.id==='cover'?'cover':sec):m==='home'?'cover':m;
   if(!key)return null;
   const rect=page.getBoundingClientRect();
   const block=[...page.querySelectorAll('[data-reading-key]')].find(n=>n.getBoundingClientRect().bottom>edge);
@@ -430,6 +430,7 @@ const fullPath=Array.from({length:21},(_,i)=>'#sec-'+(i+1));
    if(href){
      const url=guideDestination({entry:{href}});
      if(url){
+       if(key==='#decision')url.hash='p-dec';
        const place=routePlaces[key];
        if(place&&typeof place.hash==='string')url.hash=place.hash;
        return url;
