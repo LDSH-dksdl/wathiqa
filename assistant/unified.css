@@ -98,7 +98,7 @@ body.ai-open{overflow:hidden}
 
 /* These are physical screen edges, independent of the language direction. */
 body #ai-fab,body #ai-tools{left:max(12px,env(safe-area-inset-left,0px))!important;right:auto!important}
-body.ai-open #wq-journey.floating{visibility:hidden}
+/* The companion and assistant remain independently operable. */
 body header .wq-tour-reopen,body .wq-top .wq-tour-reopen{
  position:static!important;display:inline-flex;align-items:center;justify-content:center;flex:none;
  border-radius:24px;padding:5px 13px;border:1px solid #d6b36e;background:#0b4f56;color:#fff;
@@ -167,3 +167,6 @@ header.bar .bar-row:has(.wq-tour-reopen){flex-wrap:wrap}
 #ai .wq-review-step{background:#1b5058;color:#ffe0a2;border-color:#c7a86c}
 #ai button:focus-visible,#ai a:focus-visible,#ai input:focus-visible,#ai textarea:focus-visible,#ai select:focus-visible,#ai #wq-local button:focus-visible,#ai #wq-local a:focus-visible{outline:2px solid #ffdf99;outline-offset:2px}
 @media (forced-colors:active){#ai,#ai .ai-body{background:Canvas;color:CanvasText;box-shadow:none}}
+
+/* Responsive coexistence; the companion's shadow stylesheet constrains its own panel. */
+@media(max-width:840px){body:has(#ai.on):has(#wq-journey.open) #ai{top:auto;bottom:0;left:0;right:0;width:100%;height:54dvh;max-height:54dvh;inset-block-start:auto;inset-block-end:0;}}
