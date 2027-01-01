@@ -1105,7 +1105,7 @@ shadow.innerHTML=`
    <div id="jr-hint"></div><div id="jr-paths" class="row" hidden></div>
    <div id="jr-training" hidden></div>
    <div id="jr-sounds" hidden>
-    <small>توجيهات الرحلة تسجيلات ثابتة. زر الاستماع إلى الرد يولّد صوت Eliaa محليًا في معاينة المشروع، ويبقى النص داخلها.</small>
+    <small>توجيهات الرحلة مسجّلة. «استمع إلى الرد» يولّد صوت Eliaa تجريبيًا على جهازك. <a href="${rootPath('assets/site/eliaa/NOTICE.txt')}" target="_blank" rel="noopener">تراخيص الصوت ومصدره</a></small>
     <button id="jr-sample">استمع إلى العينة</button>
     <div class="row"><select id="jr-rate" aria-label="سرعة النطق"><option value="0.82">بطيء</option><option value="1" selected>معتدل</option><option value="1.12">سريع</option></select>
      </div>
@@ -1259,7 +1259,7 @@ function message(m,historical=false,showPlace=historical){
     if(m.move)article.append(button('افتح تدريب المعلم',()=>openTrainingMove()));
     const cue=voiceReply(m);
     if(cue)row.append(button('استمع إلى توجيه قصير',e=>speak(cue,e.currentTarget)));
-    if(m.answer&&m.answer.length<=1600){const dynamic=button('استمع إلى الرد بصوت Eliaa',e=>speakDynamic(m.answer,e.currentTarget));dynamic.dataset.dynamicVoice='true';row.append(dynamic)}
+    if(m.answer&&m.answer.length<=1600){const d=button('استمع إلى الرد',e=>speakEliaa(m.answer,e.currentTarget));d.dataset.eliaa='true';row.append(d)}
   }
   const options=document.createElement('details'),caption=document.createElement('summary');caption.textContent='خيارات الرد';options.append(caption);
   if(!m.summary){const handoffButton=button('انقل السؤال للمساعد',()=>handoff(m.q));handoffButton.className='assistant-handoff';(m.referral?row:options).append(handoffButton);}
@@ -2203,10 +2203,11 @@ if(slot){
 }
 
 // Keep the mute preference separate from reading data, including page-only journeys.
+let eliaaWorker=null,eliaaContext=null,eliaaSource=null,eliaaQueue=[],eliaaDone=false,eliaaBusy=false,eliaaApproved=false;
 const muteKey=storeKey+'.muted';
 let voiceMode=true, lastSpoken='', awaitInteraction=false;
 let lastAutoCue='',lastAutoContext='',lastAutoAt=0;
-let mic, speech, playing, stationVoiceTimer, micTimer, dynamicController, dynamicRequestId, dynamicAudioUrl, voiceRequest=0, stationCue='', stationCueAt=0;
+let mic, speech, playing, stationVoiceTimer, micTimer, voiceRequest=0, stationCue='', stationCueAt=0;
 function preference(key){
   try{return localStorage.getItem(key)}catch{return null}
 }
@@ -2220,11 +2221,7 @@ function setMode(on){
 }
 function stopVoice(){
   ++voiceRequest;
-  if(dynamicController&&dynamicRequestId){
-    fetch('/__eliaa/cancel',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({requestId:dynamicRequestId}),keepalive:true,cache:'no-store'}).catch(()=>{});
-  }
-  dynamicController?.abort();dynamicController=null;
-  dynamicRequestId=null;
+  stopEliaa();
   clearTimeout(micTimer);
   clearTimeout(stationVoiceTimer);
   awaitInteraction=false;
@@ -2237,9 +2234,8 @@ function stopVoice(){
     speech.pause();
     speech=null;
   }
-  if(dynamicAudioUrl){URL.revokeObjectURL(dynamicAudioUrl);dynamicAudioUrl=null}
   ui('stop').hidden=true;
-  if(playing)playing.textContent=playing===ui('sample')?'استمع إلى العينة':playing.dataset.dynamicVoice?'استمع إلى الرد بصوت Eliaa':'استمع إلى توجيه قصير';
+  if(playing)playing.textContent=playing===ui('sample')?'استمع إلى العينة':playing.dataset.eliaa?'استمع إلى الرد':'استمع إلى توجيه قصير';
   playing=null;
 }
 function activePage(){
@@ -2346,6 +2342,7 @@ function announceGuide(){
   if(text!==lastSpoken)announce(text);
 }
 function speak(cue,control,automatic=false){
+  if(automatic&&(eliaaBusy||eliaaSource||eliaaQueue.length))return;
   if(!['choice','idea','full','short','bundles','roles','explore','annex','monitor','decision','references','sources','lab','assistant','summary','clarify','back','review','continue'].includes(cue))return;
   if(speech&&control&&playing===control){stopVoice();return}
   stopVoice();
@@ -2366,28 +2363,57 @@ function speak(cue,control,automatic=false){
     notice(awaitInteraction?'اضغط «استمع مجددًا» لسماع التوجيه.':'تعذّر تشغيل التسجيل. يمكنك متابعة القراءة نصيًا.');
   });
 }
-async function speakDynamic(text,control){
-  if(typeof text!=='string'||!text.trim()||text.length>1600)return;
-  stopVoice();
-  const request=voiceRequest,controller=dynamicController=new AbortController(),requestId=dynamicRequestId=crypto.randomUUID();
-  playing=control;control.textContent='يُحضّر الصوت…';ui('stop').hidden=false;
-  notice('يُولّد صوت Eliaa على خادم المعاينة المحلي. اضغط إيقاف للمقاطعة.');
-  try{
-    const response=await fetch('/__eliaa/speech',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({requestId,text,rate:Number(ui('rate').value)}),signal:controller.signal,cache:'no-store'});
-    if(!response.ok)throw Error('speech-generation');
-    const audio=await response.blob();
-    if(request!==voiceRequest||controller.signal.aborted)return;
-    dynamicController=null;dynamicRequestId=null;
-    dynamicAudioUrl=URL.createObjectURL(audio);
-    const clip=new Audio(dynamicAudioUrl);clip.playbackRate=1;speech=clip;
-    control.textContent='إيقاف الصوت الجاري';
-    clip.onended=()=>{if(speech===clip)stopVoice()};
-    await clip.play();
-  }catch(error){
-    if(error.name==='AbortError')return;
-    if(request===voiceRequest){stopVoice();notice('تعذّر توليد الرد صوتيًا. يمكنك متابعة قراءته نصيًا.')}
-  }
+// Local experimental dynamic speech. No inference request leaves the browser.
+function stopEliaa(){
+ if(playing?.dataset.eliaa)notice('');
+ if(eliaaBusy){eliaaWorker?.terminate();eliaaWorker=null}
+ eliaaBusy=false;eliaaDone=false;eliaaQueue=[];
+ if(eliaaSource){eliaaSource.onended=null;try{eliaaSource.stop()}catch{}eliaaSource=null}
+ if(eliaaContext){const ctx=eliaaContext;eliaaContext=null;ctx.close().catch(()=>{})}
 }
+function speakEliaa(text,control){
+ if(playing===control){stopVoice();return}
+ if(!text.trim()||text.length>1600)return;
+ if(!window.Worker||!window.AudioContext||!crypto.subtle){notice('الصوت التجريبي غير متاح على هذا الجهاز. يمكنك متابعة القراءة نصيًا.');return}
+ if(!eliaaApproved){if(!confirm('صوت Eliaa التجريبي يعمل على جهازك دون إرسال الرد. يحتاج إلى تنزيل 311 MiB للنموذج ونحو 33 MiB للمكتبات. يحفظ المتصفح النموذج إن أمكن. قد يستغرق التوليد بعض الوقت. هل تتابع؟'))return;eliaaApproved=true}
+ stopVoice();
+ const tag=voiceRequest,rate=Number(ui('rate').value);
+ playing=control;control.textContent='إيقاف الصوت';ui('stop').hidden=false;
+ eliaaBusy=true;eliaaDone=false;eliaaQueue=[];
+ notice('يجهّز صوت Eliaa على جهازك…');
+ const fail=()=>{if(tag!==voiceRequest)return;stopVoice();notice('تعذّر الصوت التجريبي على هذا الجهاز. يمكنك متابعة القراءة نصيًا.')};
+ function next(){
+  if(tag!==voiceRequest||eliaaSource)return;
+  const samples=eliaaQueue.shift();
+  if(!samples){if(eliaaDone){stopVoice();notice('')}return}
+  const audio=eliaaContext.createBuffer(1,samples.length,24000);audio.copyToChannel(samples,0);
+  const src=eliaaContext.createBufferSource();eliaaSource=src;src.buffer=audio;
+  src.playbackRate.value=Number(ui('rate').value)/rate;
+  src.connect(eliaaContext.destination);src.onended=()=>{if(eliaaSource===src){eliaaSource=null;next()}};
+  src.start();notice('تقرأ الرفيقة الرد…');
+ }
+ try{
+  eliaaContext=new AudioContext();
+  eliaaContext.resume().then(()=>{
+   if(tag!==voiceRequest)return;
+   eliaaWorker=eliaaWorker||new Worker(new URL('assets/site/eliaa/eliaa-worker.mjs',base),{type:'module'});
+   eliaaWorker.onerror=fail;
+   eliaaWorker.onmessage=({data})=>{
+    if(tag!==voiceRequest)return;
+    try{
+     if(data.type==='status')notice(data.message);
+     else if(data.type==='storage'&&!data.cached)notice('لم يسمح جهازك بحفظ النموذج محليًا.');
+     else if(data.type==='generating'&&!eliaaSource)notice('تُحضّر الرفيقة المقطع '+(data.index+1)+' من '+data.total+'…');
+     else if(data.type==='segment'){eliaaQueue.push(new Float32Array(data.samples));next()}
+     else if(data.type==='done'){eliaaBusy=false;eliaaDone=true;next()}
+     else if(data.type==='error')fail();
+    }catch{fail()}
+   };
+   eliaaWorker.postMessage({type:'speak',text,rate});
+  }).catch(fail);
+ }catch{fail()}
+}
+
 ui('sample').onclick=()=>speak('idea',ui('sample'));
 ui('rate').onchange=()=>{
   if(speech)speech.playbackRate=Number(ui('rate').value);

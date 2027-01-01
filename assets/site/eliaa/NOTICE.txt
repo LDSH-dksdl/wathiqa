@@ -1,0 +1,40 @@
+Eliaa optional speech package
+2027-01-01
+
+Sofelia-TTS-82M by hamdallah, based on hexgrad/Kokoro-82M.
+https://huggingface.co/hamdallah/Sofelia-TTS-82M
+See SOFELIA-MODEL-CARD.md and APACHE-2.0.txt. Apache License 2.0 applies
+to the original model and its frontend. The model was exported to dynamic
+FP32 ONNX and split into seven files. Eliaa was converted to float32.
+The lexicon and configuration accompany the model. The frontend was
+adapted to JavaScript. See model/export-onnx.py and model/sofelia_frontend.py.
+
+ONNX Runtime Web 1.31.1, Copyright Microsoft Corporation, MIT.
+See ORT-LICENSE and https://github.com/microsoft/onnxruntime/tree/v1.31.1
+
+Arabic text to phonemes
+The standalone Arabic text filter including its linked eSpeak code is
+distributed under GNU GPL version 3, without warranty. See espeak/LICENSE.
+Upstream grants, including any later-version options, remain intact.
+Copyright Jonathan Duddington and eSpeak NG contributors. The archive
+includes ucd-tools, all language sources and their original notices.
+Commit 724808c5a83f9ef95fdd0db886ba7ba537ff224a of espeak-ng/espeak-ng.
+On 2027-01-01 this distribution disabled Sonic, adjusted the wide-character
+header order and added a WebAssembly wrapper and Arabic text interface.
+
+Corresponding source and instructions, available alongside the program
+at https://ldsh-dksdl.github.io/wathiqa/assets/site/eliaa/
+  espeak/source/espeak-ng-724808c.tar.gz
+  espeak/source/build.sh
+  espeak/source/wrapper.mjs
+  espeak/source/README.md
+  arabic-frontend.mjs
+  ar_lexicon.json
+  APACHE-2.0.txt
+  espeak/LICENSE
+
+The filter runs independently as a module worker. Send one Arabic string
+per message and receive a phonetic string or null. It can run without the
+site and without ONNX. The synthesizer uses this plain text interface,
+without importing the filter, calling its functions or sharing its memory.
+The document, its images and existing site code retain their own rights.
