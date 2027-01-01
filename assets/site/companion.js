@@ -621,7 +621,7 @@ const fullPath=Array.from({length:21},(_,i)=>'#sec-'+(i+1));
    if(!activated||!node?.getClientRects().length){
      notice('تعذّر فتح موضع '+meta.title);return;
    }
-   node.scrollIntoView({block:'center',behavior:'instant'});
+   node.scrollIntoView({block:'start',behavior:'instant'});
    await visit(true);
    manualCard=id;manualFor=current?.key||route;trainingOpen=false;showCriterion=false;
    saveRouteProgress();render();
