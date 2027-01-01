@@ -242,18 +242,26 @@ with sync_playwright() as p:
         keys=local.locator('button[data-local-station]').evaluate_all('els=>els.map(e=>e.dataset.localStation)')
         assert keys[:8]==['explore','explore.roles','explore.filter','explore.results','explore.detail','explore.mutual','explore.compare','explore.save'],keys
         expect(local.locator('button[data-local-station="explore"]')).to_have_attribute('aria-current','location')
+        before=journey.evaluate('location.hash')
         local.locator('button[data-local-station="explore.filter"]').evaluate('e=>e.click()')
         expect(journey.locator('#jr-training h3')).to_have_text('تصفية الحركات')
-        assert journey.evaluate('location.hash')=='#filter-title'
+        assert journey.evaluate('location.hash')==before
+        assert abs(journey.locator('#filter-title').evaluate('e=>e.getBoundingClientRect().top'))<250
         local.evaluate('e=>e.open=true')
         expect(local.locator('button[data-local-station="explore.filter"]')).to_have_attribute('aria-current','location')
         local.locator('.jr-local-next').evaluate('e=>e.click()')
         expect(journey.locator('#jr-training h3')).to_have_text('النتائج')
-        assert journey.evaluate('location.hash')=='#results-title'
+        assert journey.evaluate('location.hash')==before
+        assert abs(journey.locator('#results-title').evaluate('e=>e.getBoundingClientRect().top'))<250
         journey.goto('http://127.0.0.1:8765/explore.html#compare-kind=moves',wait_until='domcontentloaded')
         journey.locator('#jr-toggle').evaluate('e=>{if(e.ariaExpanded!=="true")e.click()}')
+        expect(journey.locator('#jr-training h3')).to_have_text('مستكشف الحركات')
+        local=journey.locator('#jr-training .jr-component-itinerary')
+        local.evaluate('e=>e.open=true')
+        local.locator('button[data-local-station="explore.compare"]').evaluate('e=>e.click()')
         expect(journey.locator('#jr-training h3')).to_have_text('مقارنة عنصرين')
-        record(width=width,component='separate local station lists; map 33, explorer 18; gold external links; actual filter and results navigation; comparison recognized')
+        assert journey.evaluate('location.hash')=='#compare-kind=moves'
+        record(width=width,component='separate local station lists; map 33, explorer 18; gold external links; actual filter and results navigation; comparison selected explicitly without resetting URL')
         ordered.close()
         ctx.close()
     browser.close()
