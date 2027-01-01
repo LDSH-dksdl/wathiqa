@@ -447,7 +447,7 @@ const fullPath=Array.from({length:21},(_,i)=>'#sec-'+(i+1));
      routeOpenAt=itinerary.includes(data.openAt)?data.openAt:'';
      if(!saved&&!tab){
        if(['learn','apply','decide','research'].includes(data.goal))state.goal=data.goal;
-       state.visits=[...new Set(data.visited.filter(k=>itinerary.includes(k)))].map(key=>({key,hash:key.startsWith('#')?key.slice(1):'',status:statuses[0],edition,autoRoute:true}));
+       state.visits=[...new Set(data.visited.filter(k=>itinerary.includes(k)))].map((key,i)=>({key,hash:key.startsWith('#')?key.slice(1):'',at:i,status:statuses[0],edition,autoRoute:true}));
      }
    }catch{}
  }
@@ -1620,20 +1620,17 @@ function localAnswer(s,q,card,entity,check,rawQuestion=q){
   const section=fullPath.includes(current?.key)?current.key:null;
   if(/^(?:تخط|اتخط|بلا سؤال|بدون (?:اختبار|اسئلة|اسئله)|لا اريد (?:اختبار|اسئلة|اسئله)|ما بدي (?:اسئلة|اسئله|اختبار)|مش عايز (?:اسئلة|اختبار))/.test(q)){
     trainingOpen=false;skippedGuidance=true;s.guidancePending=null;
-    return reply('نتابع دون سؤال.',section?fullPath[fullPath.indexOf(section)+1]:null);
+    return reply('نتابع دون سؤال.',recommendNext(s).next);
   }
   if(/(?:اقرا|قراءة|بدي|اريد|اختار|ابدا|افتح).*(?:الوثيقة كاملة|الكامل)/.test(q)&&!/(?:لا |ما |لم |[؟?«»"])/.test(q)){
     s.readingPath='full';
-    return reply('نبدأ بمن أين بدأ المشروع. انتبه لما أنجزته الجهة وما تغيّر للإنسان.','#sec-1');
+    return reply('نبدأ بالفكرة في صفحة واحدة، ثم عرض المشروع، وبعدها نتابع الأقسام والمكونات المرتبطة بها.','#idea');
   }
   if(/(?:وين|اين).*(?:وقفت|وصلت|انا)|(?:كمل|تابع|اكمل).*(?:هون|هنا)/.test(q)){
     return reply('أنت في «'+(card?.title||label(current.key))+'». نكمل من هنا؟');
   }
   if(/(?:التالي|تابع|اكمل).*الكامل/.test(q)){
-    const reports=evidence(s);
-    const prior=fullPath.filter(key=>['read','understood'].includes(reports.get(key)?.value)).at(-1);
-    const next=fullPath[fullPath.indexOf(prior)+1];
-    return reply(next?'في القراءة المتصلة، نتابع من «'+label(next)+'»؟':'بلغت نهاية الأقسام.',next);
+    return recommendNext(s);
   }
   if(!card)return null;
   const pending=s.guidancePending;
