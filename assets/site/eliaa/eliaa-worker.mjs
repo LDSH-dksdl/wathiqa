@@ -53,14 +53,26 @@ async function initializeEngine(){
   session=await ort.InferenceSession.create(bytes,{executionProviders:['wasm']});
   report('ready');
 }
+// Prefer complete sentences. Keep the last phrase with its sentence when it
+// fits, and use clause boundaries only if the sentence needs a second breath.
 function parts(text){
   const words=text.trim().split(/\s+/u),out=[];
   for(let i=0;i<words.length;){
-    let end=Math.min(i+(i===0?5:9),words.length);
-    for(let j=i+1;j<end;j++){
-      if(/[.!؟،؛:!?]$/u.test(words[j])){end=j+1;break}
+    let end=i,clause=0,chars=0;
+    while(end<words.length && end-i<13){
+      const word=words[end];
+      if(end>i && chars+word.length>80)break;
+      chars+=word.length+1;
+      end++;
+      if(/[.!؟!?][»"”)]*$/u.test(word))break;
+      if(end-i>=4 && /[،؛,:;]$/u.test(word))clause=end;
     }
-    out.push(words.slice(i,end).join(' '));i=end;
+    if(end<words.length && !/[.!؟!?][»"”)]*$/u.test(words[end-1])){
+      if(clause)end=clause;
+      else if(words.length-end<3 && end-i>=6)end-=3-(words.length-end);
+    }
+    out.push(words.slice(i,end).join(' '));
+    i=end;
   }
   return out;
 }
@@ -71,22 +83,37 @@ async function speak(text,rate){
   async function transcribe(){
     const lines=[];
     try{
-      for(const segment of segments)lines.push(await phonemizeArabic(segment));
+      async function add(segment){
+        const phones=await phonemizeArabic(segment);
+        if(phones.length<=510){
+          if(phones)lines.push(phones);
+          else if(/[\p{L}\p{N}]/u.test(segment))throw Error('تعذّر نطق المقطع');
+          return;
+        }
+        // Long numbers and abbreviations can expand far beyond the word count.
+        const chars=Array.from(segment);
+        if(chars.length<2)throw Error('المقطع الصوتي طويل جدًا');
+        const mid=Math.floor(chars.length/2);
+        const space=chars.lastIndexOf(' ',mid);
+        const cut=space>0?space:mid;
+        await add(chars.slice(0,cut).join('').trim());
+        await add(chars.slice(cut).join('').trim());
+      }
+      for(const segment of segments)await add(segment);
       return lines;
     }finally{filter?.terminate();filter=null}
   }
   const [,lines]=await Promise.all([initializeEngine(),transcribe()]);
-  for(let index=0;index<segments.length;index++){
+  if(!lines.length)throw Error('لا يوجد نص للنطق');
+  for(let index=0;index<lines.length;index++){
     const phones=lines[index];
-    if(!phones)continue;
-    if(phones.length>510)throw Error('المقطع الصوتي طويل جدًا');
     const ids=tokenIds(phones,vocab);
     const style=new Float32Array(voice.slice((phones.length-1)*256,phones.length*256));
     if(style.length!==256)throw Error('مرجع Eliaa غير متاح لهذا المقطع');
-    report('generating',{index,total:segments.length});
+    report('generating',{index,total:lines.length});
     const result=await session.run({input_ids:new ort.Tensor('int64',BigInt64Array.from(ids,BigInt),[1,ids.length]),ref_s:new ort.Tensor('float32',style,[1,256]),speed:new ort.Tensor('float32',new Float32Array([rate]),[])});
     const samples=result.audio.data;
-    postMessage({type:'segment',index,total:segments.length,samples:samples.buffer},[samples.buffer]);
+    postMessage({type:'segment',index,total:lines.length,samples:samples.buffer},[samples.buffer]);
   }
   report('done');
 }

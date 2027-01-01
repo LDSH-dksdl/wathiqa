@@ -175,6 +175,7 @@ function change(edit, action='edit'){
   run();
 }
 function reset(){
+  eliaaReplay=null;
   routeActive=false;routeOpenAt='';routePlaces={};documentPlace=null;try{sessionStorage.removeItem(routeSessionKey)}catch{}
   state=fresh(); saved=false; tab=false;paused=true; storageWarning='';trainingOpen=false;showCriterion=false;skippedGuidance=false;
   stopVoice();
@@ -1138,7 +1139,7 @@ function toggle(open){
   ui('toggle').setAttribute('aria-expanded',String(open));
   ui('name').textContent='رفيق القراءة';
   ui('trail').hidden=!slot&&!open;
-  if(!open){stopVoice();notice('')}
+  if(!open){stopVoice();eliaaReplay=null;notice('')}
   if(slot)history.replaceState({...history.state,journeyOpen:open},'');
   if(open){
     render();
@@ -1723,6 +1724,7 @@ ui('tab').onclick=async()=>{
   if(tab){visit(true);notice('ستجد هدفك وحوارك عند التنقل في هذا التبويب.')}
 };
 ui('temporary').onclick=()=>{
+  eliaaReplay=null;
   try{
     // This tab declines restoration. The flag contains no journey data.
     sessionStorage.setItem(tempKey,'1');
@@ -2203,7 +2205,7 @@ if(slot){
 }
 
 // Keep the mute preference separate from reading data, including page-only journeys.
-let eliaaWorker=null,eliaaContext=null,eliaaSource=null,eliaaQueue=[],eliaaDone=false,eliaaBusy=false,eliaaApproved=false;
+let eliaaWorker=null,eliaaContext=null,eliaaSource=null,eliaaQueue=[],eliaaReplay=null,eliaaBusy=false,eliaaApproved=false;
 const muteKey=storeKey+'.muted';
 let voiceMode=true, lastSpoken='', awaitInteraction=false;
 let lastAutoCue='',lastAutoContext='',lastAutoAt=0;
@@ -2367,7 +2369,7 @@ function speak(cue,control,automatic=false){
 function stopEliaa(){
  if(playing?.dataset.eliaa)notice('');
  if(eliaaBusy){eliaaWorker?.terminate();eliaaWorker=null}
- eliaaBusy=false;eliaaDone=false;eliaaQueue=[];
+ eliaaBusy=false;eliaaQueue=[];
  if(eliaaSource){eliaaSource.onended=null;try{eliaaSource.stop()}catch{}eliaaSource=null}
  if(eliaaContext){const ctx=eliaaContext;eliaaContext=null;ctx.close().catch(()=>{})}
 }
@@ -2379,33 +2381,65 @@ function speakEliaa(text,control){
  stopVoice();
  const tag=voiceRequest,rate=Number(ui('rate').value);
  playing=control;control.textContent='إيقاف الصوت';ui('stop').hidden=false;
- eliaaBusy=true;eliaaDone=false;eliaaQueue=[];
+ eliaaBusy=true;eliaaQueue=[];
  notice('يجهّز صوت Eliaa على جهازك…');
  const fail=()=>{if(tag!==voiceRequest)return;stopVoice();notice('تعذّر الصوت التجريبي على هذا الجهاز. يمكنك متابعة القراءة نصيًا.')};
- function next(){
-  if(tag!==voiceRequest||eliaaSource)return;
-  const samples=eliaaQueue.shift();
-  if(!samples){if(eliaaDone){stopVoice();notice('')}return}
-  const audio=eliaaContext.createBuffer(1,samples.length,24000);audio.copyToChannel(samples,0);
-  const src=eliaaContext.createBufferSource();eliaaSource=src;src.buffer=audio;
+ // Measured synthesis is slower than playback on single-threaded WASM.
+ // Assemble one lossless buffer. No timers or ended callbacks between phrases.
+ function play(audio){
+  const src=eliaaContext.createBufferSource();
+  eliaaSource=src;
+  src.buffer=audio;
   src.playbackRate.value=Number(ui('rate').value)/rate;
-  src.connect(eliaaContext.destination);src.onended=()=>{if(eliaaSource===src){eliaaSource=null;next()}};
-  src.start();notice('تقرأ الرفيقة الرد…');
+  src.connect(eliaaContext.destination);
+  src.onended=()=>{if(tag===voiceRequest&&eliaaSource===src)stopVoice()};
+  src.start();
+  notice('يقرأ رفيق القراءة الرد…');
+ }
+ let expected=0;
+ function receive(data){
+  if(!Number.isInteger(data.total)||data.total<1||data.index!==eliaaQueue.length||
+     (expected&&expected!==data.total)||data.index>=data.total)throw Error('segment order');
+  expected=data.total;
+  const samples=new Float32Array(data.samples);
+  if(!samples.length||!samples.every(Number.isFinite))throw Error('empty audio');
+  eliaaQueue.push(samples);
+ }
+ function complete(){
+  if(!expected||expected!==eliaaQueue.length)throw Error('incomplete audio');
+  const length=eliaaQueue.reduce((sum,samples)=>sum+samples.length,0);
+  const audio=eliaaContext.createBuffer(1,length,24000);
+  let offset=0;
+  for(const samples of eliaaQueue){
+   audio.copyToChannel(samples,0,offset);
+   offset+=samples.length;
+  }
+  eliaaQueue=[];
+  eliaaBusy=false;
+  eliaaReplay={control,rate,audio};
+  play(audio);
  }
  try{
   eliaaContext=new AudioContext();
   eliaaContext.resume().then(()=>{
    if(tag!==voiceRequest)return;
-   eliaaWorker=eliaaWorker||new Worker(new URL('assets/site/eliaa/eliaa-worker.mjs',base),{type:'module'});
+   // Retain only the last completed recording in this open panel.
+   if(eliaaReplay?.control===control&&eliaaReplay.rate===rate){
+    eliaaBusy=false;
+    play(eliaaReplay.audio);
+    return;
+   }
+   eliaaReplay=null;
+   eliaaWorker=eliaaWorker||new Worker(new URL('assets/site/eliaa/eliaa-worker.mjs?v=phrases1',base),{type:'module'});
    eliaaWorker.onerror=fail;
    eliaaWorker.onmessage=({data})=>{
     if(tag!==voiceRequest)return;
     try{
      if(data.type==='status')notice(data.message);
      else if(data.type==='storage'&&!data.cached)notice('لم يسمح جهازك بحفظ النموذج محليًا.');
-     else if(data.type==='generating'&&!eliaaSource)notice('تُحضّر الرفيقة المقطع '+(data.index+1)+' من '+data.total+'…');
-     else if(data.type==='segment'){eliaaQueue.push(new Float32Array(data.samples));next()}
-     else if(data.type==='done'){eliaaBusy=false;eliaaDone=true;next()}
+     else if(data.type==='generating'&&!eliaaSource)notice('يحضّر رفيق القراءة الرد كاملًا · المقطع '+(data.index+1)+' من '+data.total+'…');
+     else if(data.type==='segment')receive(data);
+     else if(data.type==='done')complete();
      else if(data.type==='error')fail();
     }catch{fail()}
    };
@@ -2417,6 +2451,7 @@ function speakEliaa(text,control){
 ui('sample').onclick=()=>speak('idea',ui('sample'));
 ui('rate').onchange=()=>{
   if(speech)speech.playbackRate=Number(ui('rate').value);
+  if(eliaaSource&&eliaaReplay)eliaaSource.playbackRate.value=Number(ui('rate').value)/eliaaReplay.rate;
 };
 shadow.addEventListener('click',event=>{
   if(awaitInteraction && !event.target.closest('button,a,select') && activePage())announce(guideText());
@@ -2524,6 +2559,7 @@ document.addEventListener('visibilitychange',()=>{
   }
 });
 window.addEventListener('pagehide',()=>{
+  eliaaReplay=null;
   stopVoice();clearTimeout(timer);
   if(!saved&&!tab){
     if(routeActive&&!temporary&&!paused){current=position()||current;saveRouteProgress();}
