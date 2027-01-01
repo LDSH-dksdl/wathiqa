@@ -1298,9 +1298,27 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 .vw-meta b { color: var(--vw-ink); font-weight: 700; }
 .vw-opts { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .vw-opts > span { font-size: 12.5px; font-weight: 700; color: var(--vw-ink); }
-.vw-reading-order { display: flex; align-items: center; justify-content: center; gap: 6px; flex-wrap: wrap; margin: 0 auto 12px; }
-.vw-reading-order > span { font-size: 12.5px; font-weight: 700; color: var(--vw-ink); }
-@media print {.vw-reading-order{display:none!important;}}
+.vw-reading-order{display:flex;align-items:center;justify-content:center;margin:0 auto 12px}
+.vw-reading-order[hidden],.vw-meta[hidden]{display:none!important}
+.vw-order-trigger{display:inline-flex;align-items:center;justify-content:center;gap:10px;padding:8px 20px;min-height:40px;border:1px solid #e8c67a;border-radius:999px;background:linear-gradient(120deg,#083c45,#075760);color:#ffe8b6;font-family:inherit;font-weight:700;font-size:14px;cursor:pointer;box-shadow:0 0 0 3px #d8b46724,0 0 14px #d8b46775;animation:vw-order-glow 2.4s ease-in-out 2}
+.vw-order-trigger svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8}
+@keyframes vw-order-glow{0%,100%{box-shadow:0 0 0 3px #d8b46724,0 0 14px #d8b46775}50%{box-shadow:0 0 0 5px #d8b46735,0 0 23px #d8b467a0}}
+.vw-order-dialog{box-sizing:border-box;position:fixed;inset:0;margin:auto;width:min(760px,calc(100% - 24px));max-width:none;max-height:calc(100dvh - 24px);overflow:auto;padding:22px;border:1px solid #dab773;border-radius:20px;background:linear-gradient(135deg,#0c525b,#07323b);color:#fff;font-family:inherit;text-align:center;box-shadow:0 18px 60px #082c3955;direction:rtl}
+.vw-order-dialog:not([open]){display:none}
+.vw-order-dialog::backdrop{background:rgba(4,32,38,.44)}
+.vw-order-dialog h2{margin:0 28px 16px;font-size:clamp(17px,2.4vw,23px);line-height:1.6;color:#ffebc5;font-weight:700}
+.vw-order-close{position:absolute;top:10px;left:10px;width:32px;height:32px;display:grid;place-items:center;background:transparent;color:#fff;border:1px solid #ffffff50;border-radius:50%;font:24px/1 sans-serif;cursor:pointer}
+.vw-order-choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.vw-order-choice{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-width:0;min-height:144px;padding:18px 12px;border:2px solid #cfdddb;border-radius:14px;background:#fffdf6;color:#104b54;font:inherit;line-height:1.75;cursor:pointer;text-align:center}
+.vw-order-choice strong{font-size:clamp(14px,2vw,19px);font-weight:700}
+.vw-order-choice span{font-size:clamp(12px,1.8vw,15px);color:#34565c}
+.vw-order-choice[aria-pressed=true]{border-color:#e4b85b;background:#fff6df;box-shadow:0 0 0 2px #e4b85b35}
+.vw-order-choice[aria-pressed=true]::after{content:'✓ اختيارك الحالي';color:#12565c;font-size:12px;font-weight:700}
+.vw-order-note{margin:14px 0 0;color:#e5efee;font-size:13px;line-height:1.7}
+.vw-order-trigger:focus-visible,.vw-order-dialog button:focus-visible{outline:3px solid #e9bd67;outline-offset:3px}
+@media(max-width:480px){.vw-order-dialog{padding:18px 10px 12px}.vw-order-choices{gap:7px}.vw-order-choice{padding:12px 6px;min-height:160px}.vw-order-trigger{min-height:36px;font-size:13px;padding:6px 15px}}
+@media(prefers-reduced-motion:reduce){.vw-order-trigger{animation:none}}
+@media print{.vw-reading-order,.vw-order-dialog{display:none!important}}
 .vw-seg { display: flex; gap: 0; border: 1px solid var(--vw-line); border-radius: 999px; overflow: hidden; background: var(--vw-chip); }
 .vw-seg .vw-btn { border: 0; border-radius: 0; background: transparent; padding: 4px 12px; font-size: 12.5px; }
 .vw-seg .vw-btn[aria-pressed="true"] { background: var(--vw-act); color: var(--vw-act-fg); }
@@ -1410,11 +1428,16 @@ button.vw-brand{background:none;border:0;padding:0;cursor:pointer;text-align:rig
   </header>
   <main class="vw-stage">
     <div class="vw-reading-order" hidden>
-        <span>الملاحق:</span>
-        <div class="vw-seg" role="group" aria-label="مكان الملاحق">
-          <button type="button" class="vw-btn" data-o="end">في آخر الوثيقة</button>
-          <button type="button" class="vw-btn" data-o="ip">في أماكنها</button>
+      <button type="button" class="vw-order-trigger" aria-haspopup="dialog" aria-controls="vw-order-dialog" aria-expanded="false">طريقة قراءة الوثيقة <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+      <dialog class="vw-order-dialog" id="vw-order-dialog" aria-labelledby="vw-order-title" aria-describedby="vw-order-note">
+        <button type="button" class="vw-order-close" aria-label="إغلاق" autofocus>×</button>
+        <h2 id="vw-order-title">كيف تحب أن تقرأ الوثيقة؟</h2>
+        <div class="vw-order-choices" role="group" aria-label="طريقة القراءة">
+          <button type="button" class="vw-order-choice" data-o="ip"><strong>القراءة مع التفاصيل</strong><span>تقرأ كل فكرة مع شروحاتها وأمثلتها في مكانها.</span></button>
+          <button type="button" class="vw-order-choice" data-o="end"><strong>القراءة دون مقاطعة</strong><span>تقرأ الأفكار الأساسية أولًا، ثم الشروحات والأمثلة في النهاية.</span></button>
         </div>
+        <p class="vw-order-note" id="vw-order-note">المحتوى نفسه، والاختلاف فقط في ترتيب القراءة.</p>
+      </dialog>
     </div>
     <div id="pages" class="vw-sheets"></div><div class="vw-next" hidden></div>
     <noscript>
@@ -1530,6 +1553,15 @@ button.vw-brand{background:none;border:0;padding:0;cursor:pointer;text-align:rig
   var host = $('#pages'), stage = $('.vw-stage'), bar = $('.vw-bar'), nextBox = $('.vw-next');
   var tpl = { end: $('#tpl-end'), ip: $('#tpl-ip') };
   var meta = $('.vw-meta'), readingOrder = $('.vw-reading-order'), pctBtn = $('.vw-pct');
+  var orderDialog = $('#vw-order-dialog'), orderTrigger = $('.vw-order-trigger');
+  orderTrigger.addEventListener('click', function () {
+    if (!orderDialog.open) { orderDialog.showModal(); orderTrigger.setAttribute('aria-expanded','true'); }
+  });
+  $('.vw-order-close', orderDialog).addEventListener('click', function () { orderDialog.close(); });
+  orderDialog.addEventListener('close', function () {
+    orderTrigger.setAttribute('aria-expanded','false');
+    if (!readingOrder.hidden) orderTrigger.focus({preventScroll:true});
+  });
   var order = 'end', mode = 'home', loaded = null, factor = 1, lastHash = null;
   var NAMES = { home: 'الصفحة الأولى', idea: 'الفكرة في صفحة واحدة', short: 'المسار القصير', decision: 'القرار', full: 'الوثيقة كاملة' };
   var NEXT = { idea: ['short', 'full', 'decision'], short: ['full', 'decision'], decision: ['full'] };
@@ -1759,11 +1791,13 @@ button.vw-brand{background:none;border:0;padding:0;cursor:pointer;text-align:rig
     else if (mode === 'idea') txt = '<b>الفكرة في صفحة واحدة:</b> الفكرة كلها في سبع بطاقات، من السؤال إلى أين تقف.';
     else if (mode === 'short') txt = '<b>المسار القصير للمسؤول:</b> سبع محطات مترابطة · ' + n + ' صفحة.';
     else if (mode === 'decision') txt = '<b>الختام:</b> ما مرّ بك، ثم القرار · صفحتان.';
-    else txt = '<b>الوثيقة كاملة:</b> ' + n + ' صفحة · ' + (order === 'ip' ? 'كل ملحق في مكانه بين أقسام الجزء.' : 'المتن أولًا، والملاحق في آخر الوثيقة.');
+    else txt = '';
     meta.innerHTML = txt;
+    meta.hidden = mode === 'full';
     host.dataset.mode = mode;
     host.dataset.order = order;
     readingOrder.hidden = mode !== 'full';
+    if (readingOrder.hidden && orderDialog.open) orderDialog.close();
     var nx = NEXT[mode];
     nextBox.hidden = !nx;
     if (nx) {
@@ -1843,7 +1877,10 @@ button.vw-brand{background:none;border:0;padding:0;cursor:pointer;text-align:rig
     var b = t.closest && t.closest('button');
     if (!b) return;
     if (b.dataset.m) { if (b.dataset.m === 'full') load(order); goMode(b.dataset.m); }
-    else if (b.dataset.o) setOrder(b.dataset.o);
+    else if (b.dataset.o) {
+      if (orderDialog.open) orderDialog.close();
+      setOrder(b.dataset.o);
+    }
     else if (b.dataset.orientation) setOrientation(b.dataset.orientation);
     else if (b.dataset.toc) route('sec-toc');
     else if (b.dataset.z) {
