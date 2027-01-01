@@ -1,11 +1,12 @@
 name: PR234 integrated reader journey
 on:
   push:
-    branches: [feat/reader-journey-closure]
+    branches: [feat/reader-journey-closure, fix/reader-station-navigation]
 permissions:
   contents: read
 jobs:
   verify:
+    if: github.ref_name == 'feat/reader-journey-closure'
     runs-on: ubuntu-24.04
     timeout-minutes: 18
     strategy:
@@ -41,4 +42,38 @@ jobs:
           path: |
             journey-closure-evidence/
             cognition-evidence/
+          retention-days: 7
+  remaining-pr235:
+    if: github.ref_name == 'fix/reader-station-navigation'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    strategy:
+      fail-fast: false
+      matrix:
+        check: [mobile-route, reload-320, reload-390, reload-1366]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: node --check assets/site/companion.js
+      - run: python tests/pin-reading-companion.py --check
+      - run: python -m pip install playwright==1.56.0
+      - name: Exercise only the outstanding reader journey gates
+        env:
+          CHECK: ${{ matrix.check }}
+        run: |
+          set -euo pipefail
+          if ! command -v chromium && ! command -v google-chrome; then python -m playwright install --with-deps chromium; fi
+          python -m http.server 8765 --bind 127.0.0.1 >/tmp/companion-http.log 2>&1 &
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:8765/ >/dev/null && break; sleep 1; done
+          if [ "$CHECK" = mobile-route ]; then
+            WIDTH=390 python -u tests/reader-journey-closure.py
+          else
+            WIDTH="${CHECK#reload-}" python -u tests/reader-journey-reload.py
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pr235-${{ matrix.check }}-evidence
+          path: journey-closure-evidence/
           retention-days: 7
