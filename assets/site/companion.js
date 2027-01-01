@@ -1268,7 +1268,7 @@ function message(m,historical=false,showPlace=historical){
   if(!m.summary){const handoffButton=button('انقل السؤال للمساعد',()=>handoff(m.q));handoffButton.className='assistant-handoff';(m.referral?row:options).append(handoffButton);}
   options.append(button('حذف',()=>{
     stopVoice();
-
+    lastHeard='';eliaaReplay=null;
     change(s=>{s.messages=s.messages.filter(x=>x.id!==m.id);if(s.pending===m.id)s.pending=null});
     ui('question').focus();
   }));
@@ -2439,6 +2439,7 @@ function* voiceParts(text){
   if(text.trim())yield text;
 }
 function speak(cue,control){
+  if(!voiceMode){notice('الصوت مكتوم. شغّله للاستماع.');return}
   if(!['choice','idea','full','short','bundles','roles','explore','annex','monitor','decision','references','sources','lab','assistant','summary','clarify','back','review','continue'].includes(cue))return;
   if(speech&&control&&playing===control){stopVoice();return}
   stopVoice();
@@ -2466,6 +2467,7 @@ function stopEliaa(){
  if(eliaaContext){const ctx=eliaaContext;eliaaContext=null;ctx.close().catch(()=>{})}
 }
 function speakEliaa(text,control=null,place=''){
+ if(!voiceMode){notice('الصوت مكتوم. شغّله للاستماع.');return}
  if(control&&playing===control){stopVoice();return}
  if(!text?.trim()||!authorize(true))return;
  if(!window.Worker||!window.AudioContext||!crypto.subtle){notice('الصوت غير متاح على هذا الجهاز. يمكنك متابعة القراءة نصيًا.');return}
