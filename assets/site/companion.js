@@ -1616,7 +1616,8 @@ function repair(card){
   if(card.id==='sec-12')return 'الحزم تجمع مجالات عمل مرتبطة بقدرة الإنسان، لا أنشطة تُجمع لمجرد الجمع. لكل حزمة غاية وتغيير وطرف وعلامة على تحقق الانتفاع. ابدأ باختيار ما تعذر على الإنسان فعله، ثم انظر إلى الحزمة التي قد تساعده على ذلك.';
   if(card.id==='sec-13')return 'نصيب الجهة هو ما تستطيع المساهمة به ضمن صلاحيتها. تبدأ بالموارد القائمة، فإن احتاجت كلفة إضافية لا تملك اعتمادها، تثبت الحاجة وترفعها إلى المخوّل بدل أن تعد بما لا تملك.';
   if(card.id==='sec-14')return 'القدرة هنا ليست جهازًا جديدًا أو سلطة بديلة. هي عمل مهني ومنهجي قد يبدأ بشخص ثم فريق صغير يساعد صاحب القضية على فهمها وصوغ البدائل، ويبقى القرار عند صاحب الصلاحية.';
-  return [card.repair||card.brief||card.aim,card.criterion&&card.criterion!==card.brief?'ولفحص الفكرة: '+card.criterion:null,null].filter(Boolean).join(' ');
+  const explanation=card.repair||card.brief||card.aim;
+  return [explanation,card.criterion&&!normalize(explanation||'').includes(normalize(card.criterion))?'ولفحص الفكرة: '+card.criterion:null].filter(Boolean).join(' ');
 }
 function practiceFeedback(q,card,check,rawQuestion=q){
   const exact=check?.choices?.find(c=>normalize(c.text)===q);
@@ -1672,7 +1673,7 @@ function checkAnswer(q,card,check){
   return 'للمقارنة الذاتية، '+repair(card);
 }
 function readerQuestion(q){
-  return /[؟?]|^(?:هل|كيف|لماذا|ليش|شو (?:يعني|هو|هي|ال)|ما (?:معنى|هو|هي|الشرط|الشروط|الدليل|الشاهد|المصدر|المراجع|الفرق|المقصود)|ماذا|اين|وين|من (?:اين|وين)|اشرح|فسر|بسط|وضح|مصدر|مرجع|اعطيني|اعطني|حدثيني|احكي|اريد معرفة|بدي اعرف|ابحث|استكشف)(?:\s|$|ها|لي)/.test(q);
+  return /[؟?]|^(?:هل|كيف|لماذا|ليش|ليه|ايش|شنو|شو (?:يعني|هو|هي|ال)|ما (?:معنى|هو|هي|الشرط|الشروط|الدليل|الشاهد|المصدر|المراجع|الفرق|المقصود)|ماذا|اين|وين|من (?:اين|وين)|اشرح|فسر|بسط|وضح|مصدر|مرجع|اعطيني|اعطني|حدثيني|احكي|احكيلي|اريد معرفة|بدي اعرف|عايز اعرف|ابغى اعرف|ابحث|استكشف)(?:\s|$|ها|لي)/.test(q);
 }
 function namedConditions(text){
   return (text||'').replace(/(^|[^\p{L}\p{N}]|و)([أابتجدخسشعغفمن]\d+)(?![\p{L}\p{N}])/gu,(all,prefix,id)=>{
@@ -1761,13 +1762,15 @@ function localAnswer(s,q,card,entity,check,rawQuestion=q){
 
   return null;
 }
-const questionWords=text=>normalize(text||'').replace(/ة/g,'ه').split(/[^\p{L}\p{N}]+/u)
-  .map(word=>word.replace(/^ال/,'')).filter(word=>word.length>2&&!conversationalStopWords.has(word));
-const conversationalStopWords=new Set(['كيف','لماذا','يعني','ماذا','يمكن','اريد','الذي','التي','هذا','هذه','هناك','اشرح','وضح','مثال','عندي','بدي','اكثر']);
+// Retrieval only: never rewrite the reader's question or the approved source text.
+const conversationalStopWords=new Set(['كيف','لماذا','ليش','ليه','يعني','ماذا','يمكن','اريد','عايز','عاوز','ابي','ابغى','الذي','التي','هذا','هذه','هناك','اشرح','وضح','فسر','بسط','مثال','عندي','بدي','اكثر','شو','ايش','شنو','عن','علي','ذلك','فهمت','فاهم','فهمان','قصدك','تقصد','مصدر','دليل','شاهد','شرط','شروط']);
+const questionWords=text=>normalize(text||'').toLowerCase().replace(/ة/g,'ه').split(/[^\p{L}\p{N}]+/u)
+  .map(word=>word.replace(/^(?:وال|بال|لل|ال)/,'')).filter(word=>word.length>2&&!conversationalStopWords.has(word));
+const refersBack=q=>/^(?:طيب\s*)?(?:ما فهمت|لم افهم|مو فاهم|مش فاهم|مو فهمان|و?(?:شو|ايش|شنو) (?:دليلها|شرطها|يعني هاد)|و?(?:ما|شو|ايش) (?:الدليل|الشاهد|الشروط)|ومن وين|وماذا|ومتى|وكيف|ولماذا|واذا|وضح اكثر|فصل|اعطني مثال|اعطيني مثال|هات مثال|وما |وماهي|وماهو|اشرحها|وضحها|ما معنى (?:ذلك|هذا|هذه))|قصدك|تقصد|لها|عليها|لهذا/.test(q);
 let documentRecords;
 async function discuss(question,card,entity,previous){
   if(!card||!guidanceManifest)return null;
-  const follow=/^(طيب|وماذا|ومتى|وكيف|ولماذا|واذا|اذا|وضح اكثر|فصل|اعطني مثال|اعطيني مثال|هات مثال|وما |وماهي|وماهو|اشرحها|وضحها|شو يعني|ما معنى (?:ذلك|هذا|هذه))|شاهد|الدليل|الشرط|شروط|علامة|مصدر|مرجع|مراجع|توسع|طبقه|طبّق/.test(question);
+  const follow=refersBack(question)||/^(?:طيب\s*)?(?:الدليل|الشاهد|الشروط|المصدر|المراجع|مصدرها|دليلها|توسع|طبقه)[؟?\s]*$/.test(question);
   const fields=/شاهد|دليل|اثبات|مصدر/.test(question)?['evidence','source','criterion']:
     /شرط|شروط|متى|حدود/.test(question)?['condition','criterion','repair']:
     /علامه|علامة|اثر|نتيجه/.test(question)?['mark','criterion']:
@@ -1775,19 +1778,28 @@ async function discuss(question,card,entity,previous){
   if(!documentRecords){
     const files=[...new Set([...Object.values(guidanceManifest.cardIndex),...Object.values(guidanceManifest.entityIndex)].map(item=>item.shard).filter(Boolean))];
     documentRecords=Promise.all(files.map(guideFile)).then(groups=>groups.flat().map(record=>({
-      record,title:new Set(questionWords(record.title)),body:new Set(questionWords([record.brief,record.action,record.condition,record.mark,record.criterion,record.evidence,...(record.source||[]).map(item=>item.excerpt)].filter(Boolean).join(' ')))
+      record,title:new Set(questionWords(record.title)),body:new Set(questionWords([record.brief,record.repair,record.action,record.condition,record.mark,record.criterion,record.evidence,...(record.source||[]).map(item=>item.excerpt)].filter(Boolean).join(' ')))
     }))).catch(error=>{documentRecords=null;throw error});
   }
   const records=await documentRecords,words=[...new Set(questionWords(question))];
   const prior=records.find(item=>item.record.id===previous?.subject)?.record;
   const tokens=question.split(/[\s،؛؟?!«»]+/);
-  const ranked=records.map(({record,title,body})=>({record,score:words.reduce((sum,w)=>sum+(title.has(w)?4:body.has(w)?1:0),0)+(words.length&&question.includes(normalize(record.title))?12:0)+(tokens.includes(normalize(record.id))?100:0)}))
+  const section=question.match(/(?:القسم|قسم)\s*(\d{1,2})(?!\d)/);
+  const frequency=new Map();
+  for(const {title,body} of records)for(const w of words)if(title.has(w)||body.has(w))frequency.set(w,(frequency.get(w)||0)+1);
+  const ranked=records.map(({record,title,body})=>({record,matched:words.filter(w=>title.has(w)||body.has(w)).length,score:words.reduce((sum,w)=>sum+(title.has(w)?4:body.has(w)?1:0)*Math.log(1+records.length/(1+(frequency.get(w)||0))),0)+(words.length&&question.includes(normalize(record.title))?12:0)+(tokens.includes(normalize(record.id))||section&&record.id==='sec-'+section[1]?100:0)}))
     .sort((a,b)=>b.score-a.score||Number(!!b.record.action)-Number(!!a.record.action));
   const best=ranked[0];
-  const explicit=!!best&&(question.includes(normalize(best.record.title))||tokens.includes(normalize(best.record.id)));
-  const here=prior||entity||card;
-  const asksAboutHere=/هذه|هذا|هنا|اشرح|فسر|بسط|اعطيني مثال|اعطني مثال|هات مثال|قصدك|تقصد|وضح|بكلام ابسط|ما معنى|شو يعني/.test(question);
-  const subject=explicit?best.record:follow?here:best?.score>=4?best.record:asksAboutHere?here:null;
+  const named=!!best&&(question.includes(normalize(best.record.title))||tokens.includes(normalize(best.record.id))||section&&best.record.id==='sec-'+section[1]);
+  const here=follow&&prior?prior:entity||card;
+  const asksAboutHere=/هذه|هذا|هنا|هاد|اشرح|فسر|بسط|اعطيني مثال|اعطني مثال|هات مثال|قصدك|تقصد|وضح|بكلام ابسط|ما معنى|شو يعني|ايش يعني|شنو يعني|مو فاهم|مش فاهم/.test(question);
+  // A new named topic wins over conversational words such as “what is its evidence”.
+  // Require coverage, not one frequent word, before leaving the active topic.
+  const confident=best?.score>=8&&best.matched>=Math.min(2,words.length)&&best.matched/Math.max(words.length,1)>=0.6;
+  const explicit=!!(named||confident);
+  const hereRecord=records.find(item=>item.record.id===here.id);
+  const hereMatches=words.length>=2&&words.every(w=>hereRecord?.title.has(w)||hereRecord?.body.has(w));
+  const subject=named?best.record:asksAboutHere&&hereMatches?here:confident?best.record:follow?here:asksAboutHere&&words.length<=1?here:null;
   if(!subject)return null;
   if(subject===best?.record&&ranked[1]?.score===best.score&&ranked[1].record.title!==subject.title&&!follow)
     return {guided:true,answer:'هل تقصد «'+subject.title+'» أم «'+ranked[1].record.title+'»؟'};
@@ -1799,23 +1811,25 @@ async function discuss(question,card,entity,previous){
     const library=(await guideFile('library.json')).find(item=>item.id===subject.id);
     if(library?.synthesis?.length){
       const references=library.sources.map(item=>item.label).slice(0,2);
-      return {guided:true,explicit,subject:subject.id,sources:true,answer:'في «'+subject.title+'»، '+library.synthesis.join(' ')+(references.length?' من المراجع المرتبطة بهذا القسم: '+references.join('، ')+'.':'')};
+      const all=library.synthesis.join(' '),sentences=all.match(/[^.]+(?:\.|$)/g)||[all];
+      const synthesis=previous?.subject===subject.id&&/توسع|اكثر/.test(question)?sentences.slice(3).join(' ')||all:sentences.slice(0,3).join(' ');
+      return {guided:true,explicit,subject:subject.id,sources:true,answer:'في «'+subject.title+'»، '+synthesis+(references.length?' من المراجع المرتبطة بهذا القسم: '+references.join('، ')+'.':'')};
     }
     if(guidanceManifest.entityIndex[subject.id]&&subject.evidence)return {guided:true,explicit,subject:subject.id,openSubject:true,answer:'يمكنك فتح سجل «'+subject.title+'» وقراءة موضعه وشروطه. الشاهد المقترح للتنفيذ: '+subject.evidence+'؛ وجود السجل لا يثبت وقوع الأثر.'};
     if(/الاصل|اصلها|اصل المفهوم|من وين جاي/.test(question)&&subject.source?.length){const excerpt=subject.source.find(v=>v.excerpt?.length>45)?.excerpt;return {guided:true,explicit,subject:subject.id,openSubject:true,answer:'ارجع إلى موضع «'+subject.title+'» في الوثيقة.'+(excerpt?' ومن سياقه: «'+excerpt+'»':'')};}
   }
   if(/مثال|اجرب|تمرين/.test(question)&&subject.action){return {guided:true,explicit,subject:subject.id,answer:explainEntity(subject),cue:'review'};}
-  if(/مثال|اجرب|تمرين/.test(question)&&subject.prompt){
-    return {guided:true,explicit,subject:subject.id,answer:'لنجرب «'+subject.title+'». '+(subject.question||subject.prompt)+' '+(subject.criterion?'للمقارنة: '+subject.criterion:'')};
+  if(/مثال/.test(question)&&!/(?:اجرب|تمرين)/.test(question)){
+    return {guided:true,explicit,subject:subject.id,openSubject:true,answer:alternateReadingExamples[subject.id]||repair(subject),cue:'review'};
   }
-  if(/اشرح|فسر|بسط|شو يعني|ما معنى|ماذا يعني|وضح|كيف افهم/.test(question)){
+  if(/اشرح|فسر|بسط|شو يعني|ايش يعني|شنو يعني|ما معنى|ماذا يعني|وضح|كيف افهم|ما فهمت|لم افهم|مو فاهم|مش فاهم|مو فهمان/.test(question)){
     const explanation=subject.action?explainEntity(subject):repair(subject);
     if(explanation)return {guided:true,explicit,subject:subject.id,answer:'المقصود بـ«'+subject.title+'»: '+explanation,cue:'review'};
   }
   const values=fields.map(field=>field==='source'?subject.source?.find(s=>s.excerpt?.length>45)?.excerpt:field==='condition'?namedConditions(subject[field]):subject[field]).filter(Boolean);
   const value=values.find(v=>!previous?.answer?.includes(v))||values[0]||subject.brief||subject.action;
   if(!value)return null;
-  return {guided:true,subject:subject.id,explicit,answer:'في «'+subject.title+'»، '+value};
+  return {guided:true,subject:subject.id,explicit:explicit||confident,openSubject:true,answer:'في «'+subject.title+'»، '+value};
 }
 // Distinct goal guidance, grounded in existing cards and library records.
 function goalIntent(q){
@@ -1862,7 +1876,7 @@ function avoidRepeatedExplanation(m,card,entity,history,q,related){
     if(exact&&m.goal==='apply')return {...m,answer:'يمكننا نقل الفكرة من المثال إلى واقعك. صف لي العائق أو المجال الذي تريد تطويره، وسأحاول ربطه بحركة أو حزمة مناسبة من الوثيقة.'};
     return m;
   }
-  if(!(/اشرح|وضح|بسط|اكثر|ما معنى|شو يعني|فسر|لم افهم|ما فهمت|مش فاهم|مو فاهم|لا افهم|لم استوعب|صعب/.test(q)))return m;
+  if(!(/اشرح|وضح|بسط|اكثر|ما معنى|شو يعني|ايش يعني|شنو يعني|فسر|لم افهم|ما فهمت|مش فاهم|مو فاهم|لا افهم|لم استوعب|صعب/.test(q)))return m;
   const previousWords=new Set(seen.flatMap(questionWords));
   const novel=value=>{
     if(typeof value!=='string'||value.length<20||seen.some(a=>a.includes(normalize(value))))return false;
@@ -1899,7 +1913,7 @@ shadow.querySelector('form').onsubmit=async e=>{
   const [card,entity,checks]=await Promise.all([guideCard(id),guideEntity(guideEntityId()),guideFile('checks.json')].map(p=>p.catch(()=>null)));
   const check=checks?.[id];
   const normalized=normalize(question);
-  const previous=state.messages.filter(m=>m.context===context).at(-1);
+  const previous=(refersBack(normalized)?state.messages:state.messages.filter(m=>m.context===context)).filter(m=>m.subject&&!m.navigation).at(-1);
   const intent=goalIntent(normalized),destination=navigationIntent(normalized);
   const askNext=/^(?:وين (?:اروح|روح|اتجه|اكمل|كمل|نروح)|اين (?:اذهب|اتجه|اتابع)|شو (?:الخطوة|الخطوه|بعد|اعمل)|ما (?:الخطوة|الخطوه) التالية|ما هي الخطوة القادمة|ما الخطوة القادمة|الخطوة القادمة|خطوتي القادمة|انصحني وين|وين بتنصحني|وين تنصحني|كيف (?:اكمل|اتابع))(?:\s|$|[؟?!])/.test(normalized);
   const routeReply=askNext?recommendNext(state):null;
@@ -1907,6 +1921,8 @@ shadow.querySelector('form').onsubmit=async e=>{
   const goalReply=intent?await goalResponse(intent,card):null;
   const navigationReply=destination?{guided:true,subject:destination,navigation:destination,answer:'سأفتح لك «'+(guidanceManifest.cardIndex[destination]?.title||'مكتبة المصادر')+'».',cue:destination==='library'?'sources':'continue'}:null;
   const discussion=goalReply||navigationReply||routeReply?null:await discuss(normalized,card,entity,previous).catch(()=>null);
+  const discussedCard=discussion?.subject&&guidanceManifest?.cardIndex[discussion.subject]?await guideCard(discussion.subject).catch(()=>null):card;
+  const discussedEntity=discussion?.subject&&guidanceManifest?.entityIndex[discussion.subject]?await guideEntity(discussion.subject).catch(()=>null):entity;
   await change(s=>{
     if(!current||submitted!==context||ui('question').value.trim()!==question||conversation!==s.dialogue||contextOf(position())!==context||id!==guideCardId()||caseId!==byId('case')?.value||token!==s.guidancePending?.token){
       notice('تغيّر الموضع أو السؤال. راجع سؤالك هنا قبل الإرسال.');return;
@@ -1916,7 +1932,9 @@ shadow.querySelector('form').onsubmit=async e=>{
     const priorSubject=previous?.subject&&previous.subject!==id&&discussion?.subject===previous.subject;
     const crossTopic=(discussion?.explicit||priorSubject)&&discussion.subject!==id&&!anchored?.next&&!anchored?.transient&&!anchored?.claims&&!anchored?.practice&&(!trainingOpen||readerQuestion(normalized));
     const sourced=discussion?.sources&&!anchored?.next&&!anchored?.transient&&!anchored?.claims&&!anchored?.practice;
-    const m=avoidRepeatedExplanation((crossTopic||sourced?discussion:anchored)||discussion||advise(s,question),card,entity,s.messages,normalized,related);
+    const unresolved=readerQuestion(normalized)?{guided:true,referral:true,answer:'لم أجد في المعرفة المتاحة ما يسند جوابًا محددًا عن سؤالك. أي مفهوم أو حالة تقصد؟ ويمكنك نقل السؤال إلى المساعد بعد مراجعة مسودته.'}:null;
+    const selected=(crossTopic||sourced?discussion:anchored)||discussion||unresolved||advise(s,question);
+    const m=avoidRepeatedExplanation(selected,selected.subject===discussedCard?.id?discussedCard:card,selected.subject===discussedEntity?.id?discussedEntity:entity,s.messages,normalized,selected.subject===card?.id?related:[]);
     if(m.transient){
       s.pending=null;
       notice(m.answer);
@@ -1959,8 +1977,10 @@ function offerDraft(text){
 }
 async function handoff(q){
   const context=[goals[state.goal],current&&label(current.key)].filter(Boolean).join('، ');
+  const related=state.messages.filter(m=>m.subject&&m.q===q).at(-1);
+  const subject=related?.subject&&(guidanceManifest?.cardIndex[related.subject]||guidanceManifest?.entityIndex[related.subject]);
   const draft=prompt('راجع ما سينتقل إلى مسودة المساعد. يمكنك حذف السياق أو إلغاء النقل. الإرسال قرار منفصل.',
-    q+(context?' — سياق القراءة: '+context+'.':'')+' أرجو توضيح الإجابة بشاهد واقتراح خطوة أراجعها مع رفيق القراءة.');
+    q+(context?' — سياق القراءة: '+context+'.':'')+(subject?' الموضوع الذي نناقشه: '+subject.title+'.':'')+' أرجو توضيح الإجابة بشاهد واقتراح خطوة أراجعها مع رفيق القراءة.');
   if(!draft?.trim())return;
   if(byId('ai')){offerDraft(draft.trim());return}
   if(!tab&&!saved){notice('للانتقال بالسؤال إلى الوثيقة، اختر حفظ الرحلة في التبويب من «رحلتي».');return}
@@ -2017,7 +2037,7 @@ if(slot){
 const muteKey=storeKey+'.muted';
 let voiceMode=true, lastSpoken='', awaitInteraction=false;
 let lastAutoCue='',lastAutoContext='',lastAutoAt=0;
-let mic, speech, playing, stationVoiceTimer, stationCue='', stationCueAt=0;
+let mic, speech, playing, stationVoiceTimer, micTimer, voiceRequest=0, stationCue='', stationCueAt=0;
 function preference(key){
   try{return localStorage.getItem(key)}catch{return null}
 }
@@ -2030,6 +2050,8 @@ function setMode(on){
   }
 }
 function stopVoice(){
+  ++voiceRequest;
+  clearTimeout(micTimer);
   clearTimeout(stationVoiceTimer);
   awaitInteraction=false;
   const old=mic;
@@ -2059,20 +2081,31 @@ window.addEventListener('blur',()=>{
 window.addEventListener('storage',e=>{
   if(e.key===muteKey || e.key===null)setMode(preference(muteKey)!=='1');
 });
-ui('voice').onclick=()=>{
+ui('voice').onclick=async()=>{
   if(mic){stopVoice();notice('');return}
   stopVoice();
   const Recognition=window.SpeechRecognition||window.webkitSpeechRecognition;
   if(!Recognition){notice('الإملاء غير متاح. اكتب سؤالك هنا.');return}
-  if(!confirm('قد يرسل المتصفح صوتك لخدمة خارجية لتحويله إلى نص. لا يحتفظ الرفيق بتسجيل. هل تبدأ الإملاء؟') || !activePage())return;
+  const request=voiceRequest;
+  let local=false;
+  // Use only an already installed language pack; never download or switch to
+  // network recognition silently. This capability is not universal on mobile.
+  if(typeof Recognition.available==='function'){
+    try{local=await Recognition.available({langs:['ar-SY'],processLocally:true})==='available'}catch{}
+  }
+  if(request!==voiceRequest||!activePage())return;
+  if(!confirm(local?'سيحوّل المتصفح صوتك إلى نص على هذا الجهاز. راجع النص قبل إرساله. هل تبدأ؟':'الإملاء المحلي غير متاح هنا. قد يرسل المتصفح صوتك لخدمة خارجية لتحويله إلى نص. لا يحتفظ الرفيق بتسجيل. راجع النص قبل إرساله. هل تبدأ الإملاء الخارجي؟') || !activePage())return;
   try{
     const recording=mic=new Recognition();
+    if(local)recording.processLocally=true;
     recording.lang='ar-SY';
     recording.interimResults=false;
     recording.continuous=false;
     recording.onresult=e=>{
       if(mic!==recording||!activePage())return;
-      ui('question').value=e.results[0][0].transcript.slice(0,800);
+      const transcript=e.results?.[0]?.[0]?.transcript;
+      if(typeof transcript!=='string')return;
+      ui('question').value=transcript.slice(0,800);
       ui('question').focus();stopVoice();notice('');
     };
     recording.onend=()=>{if(mic===recording){stopVoice();notice('')}};
@@ -2081,8 +2114,9 @@ ui('voice').onclick=()=>{
       stopVoice();notice('تعذّر الإملاء. يمكنك كتابة السؤال.');
     };
     recording.start();
+    micTimer=setTimeout(()=>{if(mic===recording){stopVoice();notice('توقف الإملاء. يمكنك مراجعة النص أو المحاولة مجددًا.')}},30000);
     ui('voice').setAttribute('aria-pressed','true');
-    notice('أستمع… اضغط الميكروفون للإيقاف.');
+    notice(local?'أستمع على جهازك… اضغط الميكروفون للإيقاف.':'أستمع عبر خدمة المتصفح… اضغط الميكروفون للإيقاف.');
   }catch{stopVoice();notice('تعذّر الإملاء. يمكنك كتابة السؤال.')}
 };
 // Only fixed, reviewed cue IDs can reach the same-origin audio directory.
@@ -2137,7 +2171,7 @@ function announceGuide(){
   if(text!==lastSpoken)announce(text);
 }
 function speak(cue,control,automatic=false){
-  if(!cue)return;
+  if(!['choice','idea','full','short','bundles','roles','explore','annex','monitor','decision','references','sources','lab','assistant','summary','clarify','back','review','continue'].includes(cue))return;
   if(speech&&control&&playing===control){stopVoice();return}
   stopVoice();
   const clip=new Audio();

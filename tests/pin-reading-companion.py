@@ -12,7 +12,7 @@ for name in ['creative-gallery.html','reading-12-13.html','national-readiness/in
              'national-readiness/institutional.html','national-readiness/lab.html']:
     path=root/name
     source=path.read_bytes()
-    old=re.search(rb'assets/site/companion.js" integrity="(sha256-[^"]+)"',source)[1]
+    old=re.search(rb'assets/site/companion.js(?:\?[^"\s]*)?" integrity="(sha256-[^"]+)"',source)[1]
     if source.count(old)!=2 or b"'"+old+b"'" not in source:
         raise ValueError(f'Check script and policy in {name}')
     if old!=digest:
