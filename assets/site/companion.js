@@ -2549,7 +2549,7 @@ guidanceReady.then(async()=>{
     if(candidate&&guidanceManifest?.cardIndex[candidate]?.page===guidePage())await followLocalStation(candidate);
   }finally{routeRestoring=false;saveRouteProgress();render();}
 });
-if(!returning&&incomingDocumentPlace)returning=incomingDocumentPlace;
+if(!returning&&incomingDocumentPlace)returning={...incomingDocumentPlace,hash:incomingDocumentPlace.key.slice(1)};
 if(returning){current=returning;resume(returning)}
 else visit();
 render();
