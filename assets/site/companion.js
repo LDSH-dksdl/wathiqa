@@ -2430,14 +2430,14 @@ function speakEliaa(text,control){
     return;
    }
    eliaaReplay=null;
-   eliaaWorker=eliaaWorker||new Worker(new URL('assets/site/eliaa/eliaa-worker.mjs?v=phrases1',base),{type:'module'});
+   eliaaWorker=eliaaWorker||new Worker(new URL('assets/site/eliaa/eliaa-worker.mjs?v=phrases2',base),{type:'module'});
    eliaaWorker.onerror=fail;
    eliaaWorker.onmessage=({data})=>{
     if(tag!==voiceRequest)return;
     try{
      if(data.type==='status')notice(data.message);
      else if(data.type==='storage'&&!data.cached)notice('لم يسمح جهازك بحفظ النموذج محليًا.');
-     else if(data.type==='generating'&&!eliaaSource)notice('يحضّر رفيق القراءة الرد كاملًا · المقطع '+(data.index+1)+' من '+data.total+'…');
+     else if(data.type==='generating'&&!eliaaSource)notice('يحضّر رفيق القراءة الرد كاملًا · '+(data.paired?'المقطعان '+(data.index+1)+' و'+(data.index+2):'المقطع '+(data.index+1))+' من '+data.total+'…');
      else if(data.type==='segment')receive(data);
      else if(data.type==='done')complete();
      else if(data.type==='error')fail();

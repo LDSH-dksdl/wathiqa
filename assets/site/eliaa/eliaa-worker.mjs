@@ -51,6 +51,8 @@ async function initializeEngine(){
   vocab=(await configRes.json()).vocab;
   voice=new Float32Array(await voiceRes.arrayBuffer());
   session=await ort.InferenceSession.create(bytes,{executionProviders:['wasm']});
+  if(navigator.deviceMemory>=16 && navigator.hardwareConcurrency>=4 &&
+     !navigator.userAgentData?.mobile && bytes.byteLength)spareBytes=bytes;
   report('ready');
 }
 // Prefer complete sentences. Keep the last phrase with its sentence when it
@@ -76,10 +78,41 @@ function parts(text){
   }
   return out;
 }
+async function synthesize(phones,rate){
+  const ids=tokenIds(phones,vocab);
+  const style=voice.slice((phones.length-1)*256,phones.length*256);
+  if(style.length!==256)throw Error('مرجع Eliaa غير متاح لهذا المقطع');
+  const start=performance.now();
+  const result=await session.run({
+    input_ids:new ort.Tensor('int64',BigInt64Array.from(ids,BigInt),[1,ids.length]),
+    ref_s:new ort.Tensor('float32',style,[1,256]),
+    speed:new ort.Tensor('float32',new Float32Array([rate]),[])
+  });
+  return {samples:result.audio.data.buffer,generationMs:performance.now()-start};
+}
+
+// A second WASM session costs substantial RAM. Restrict it to large desktops,
+// transfer the already verified bytes once, and fall back to serial inference.
+let spareBytes,helper;
+function alongside(phones,rate){
+  return new Promise((resolve,reject)=>{
+    if(!helper){
+      helper=new Worker(import.meta.url,{type:'module',name:'eliaa-phrase'});
+    }
+    helper.onerror=event=>{event.preventDefault();reject(Error('worker'))};
+    helper.onmessage=({data})=>data.samples?resolve(data):reject(Error('worker'));
+    if(spareBytes){
+      helper.postMessage({bytes:spareBytes,voice,vocab,phones,rate},[spareBytes]);
+      spareBytes=null;
+    }else helper.postMessage({phones,rate});
+  }).catch(()=>{
+    helper?.terminate();helper=null;spareBytes=null;
+    return null;
+  });
+}
 async function speak(text,rate){
   const segments=parts(text);
-  // Release the language data before inference. No nested worker remains
-  // during synthesis, including when a reader cancels a long reply.
+  // Release the language worker before inference.
   async function transcribe(){
     const lines=[];
     try{
@@ -105,19 +138,32 @@ async function speak(text,rate){
   }
   const [,lines]=await Promise.all([initializeEngine(),transcribe()]);
   if(!lines.length)throw Error('لا يوجد نص للنطق');
-  for(let index=0;index<lines.length;index++){
-    const phones=lines[index];
-    const ids=tokenIds(phones,vocab);
-    const style=new Float32Array(voice.slice((phones.length-1)*256,phones.length*256));
-    if(style.length!==256)throw Error('مرجع Eliaa غير متاح لهذا المقطع');
-    report('generating',{index,total:lines.length});
-    const result=await session.run({input_ids:new ort.Tensor('int64',BigInt64Array.from(ids,BigInt),[1,ids.length]),ref_s:new ort.Tensor('float32',style,[1,256]),speed:new ort.Tensor('float32',new Float32Array([rate]),[])});
-    const samples=result.audio.data;
-    postMessage({type:'segment',index,total:lines.length,samples:samples.buffer},[samples.buffer]);
+  for(let index=0;index<lines.length;){
+    const paired=index+1<lines.length && !!(spareBytes||helper);
+    report('generating',{index,total:lines.length,paired});
+    const pending=paired?alongside(lines[index+1],rate):null;
+    const first=await synthesize(lines[index],rate);
+    const second=await pending;
+    // A failed helper leaves the next index for the primary session.
+    for(const result of second?[first,second]:[first]){
+      postMessage({type:'segment',index,total:lines.length,...result},[result.samples]);
+      index++;
+    }
   }
   report('done');
 }
-onmessage=async({data})=>{
+if(self.name==='eliaa-phrase'){
+  onmessage=async({data})=>{
+    try{
+      if(!session){
+        voice=data.voice;vocab=data.vocab;
+        session=await ort.InferenceSession.create(data.bytes,{executionProviders:['wasm']});
+      }
+      const result=await synthesize(data.phones,data.rate);
+      postMessage(result,[result.samples]);
+    }catch{report('error')}
+  };
+}else onmessage=async({data})=>{
   if(data?.type!=='speak'||typeof data.text!=='string'||data.text.length>1600)return;
   try{await speak(data.text,Number(data.rate)||1)}catch(error){report('error',{message:String(error?.message||error)})}
 };
