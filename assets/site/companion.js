@@ -413,7 +413,7 @@ const fullPath=Array.from({length:21},(_,i)=>'#sec-'+(i+1));
    ['الطريقة',[...fullPath.slice(6,10),'innovation/example.html','#sec-11','#sec-12','annex/','#sec-13','explore.html','reading-12-13.html','case-route-12-13.html']],
    ['الحامل والقياس والتعلّم',['#sec-14','#sec-15','innovation/timing/','#sec-16','map.html','creative-gallery.html','#sec-hk','references/','#sec-17','observatory/']],
    ['أين نقف وإلى أين',['#sec-18','#sec-19','national-readiness/','national-readiness/lab.html','national-readiness/institutional.html','#sec-20','development/build-record.html','#sec-21']],
-   ['الختام والملاحق',['#sec-i1006','#sec-i1011','#sec-i1015','#sec-ij','books/','#p-end','#decision']]
+   ['الختام والملاحق',['#sec-i1006','#sec-i1011','#sec-i1015','#sec-ij','#p-end','#decision']]
  ];
  const itinerary=itineraryGroups.flatMap(group=>group[1]);
  const itineraryTitles={'#idea':'الفكرة في صفحة واحدة','#sec-ob':'عرض المشروع','map.html':'التجارب العالمية','annex/':'الملحق التنفيذي','creative-gallery.html':'معرض التجارب','#p-end':'ما مرّ بك','#decision':'القرار','#sec-i1006':'خاتمة','#sec-ij':'أين تجد المشروع ووثائقه'};
@@ -901,7 +901,7 @@ svg{display:block;flex:none;width:19px;height:19px;fill:none;stroke:currentColor
 #jr-preferences{justify-content:space-between;font-size:14px}
 #jr-preferences select{max-width:100%}
 #jr-preferences button{margin-inline-start:auto}
-#jr-hint{margin:7px 0 4px;padding:8px 11px;text-align:center;background:linear-gradient(110deg,#fffcf2,#f4ead2);border-inline-start:4px solid #dfb360;border-radius:12px;color:#143f43;font-size:15px;line-height:1.65;box-shadow:0 4px 12px #00212829}
+#jr-hint{margin:7px 0 4px;padding:8px 11px;text-align:center;background:#fffcf2;border-radius:6px;color:#143f43;font-size:15px;line-height:1.65}
 #jr-hint strong{display:block;color:#805117;font-size:15px;font-weight:700}
 #jr-card #jr-hint a{color:#07545b;width:fit-content;margin-inline:auto;font-size:16px;min-height:30px}
 #jr-name,#jr-hint strong{font-family:"Noto Kufi Arabic","Journey Arabic","IBM Plex Sans Arabic",Tahoma,sans-serif}
@@ -953,7 +953,6 @@ small,#jr-notice,#jr-warning{color:var(--muted);font-size:15px;display:block}
 #jr-save{justify-content:center;gap:6px;min-height:38px;font-size:15px}
 #jr-preferences #jr-save{margin:0}
 #jr-hint{position:relative;isolation:isolate;overflow:hidden}
-:host(:not(.floating)) #jr-hint:before{content:"";position:absolute;inset:0;z-index:-1;background:center 54% / auto 132% no-repeat url("${rootPath('assets/site/reading-cards/book.svg')}");opacity:.085;pointer-events:none}
 #jr-paths{margin:4px auto;gap:6px}
 #jr-paths a{color:#143f43;background:#ffdf99;justify-content:center;flex:auto;font-weight:700}
 #jr-consent .row{justify-content:center}
