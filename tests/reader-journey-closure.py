@@ -149,10 +149,14 @@ with sync_playwright() as p:
     page.screenshot(path=str(OUT/f'coexist-{WIDTH}.png'))
     page.locator('#ai-close').evaluate('e=>e.click()')
     expect(page.locator('#jr-panel')).to_be_visible()
-    expect(latest).to_have_text(answer)
+    assert latest.inner_text()==answer
     page.locator('#ai-fab').evaluate('e=>e.click()')
     expect(page.locator('#jr-panel')).to_be_visible()
-    expect(latest).to_have_text(answer)
+    assert latest.inner_text()==answer
+    page.locator('#jr-toggle').evaluate('e=>e.click()')
+    expect(page.locator('#ai')).to_have_class(__import__('re').compile(r'\bon\b'))
+    page.locator('#jr-toggle').evaluate('e=>e.click()')
+    assert latest.inner_text()==answer
     record(width=WIDTH,coexistence=geometry,dialogue_retained=True)
     assert not errors,errors
     context.close();browser.close()
