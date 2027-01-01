@@ -176,6 +176,7 @@ function change(edit, action='edit'){
 }
 function reset(){
   try{sessionStorage.removeItem(historyKey())}catch{}
+  ui('insight').hidden=true;ui('insight').textContent='';sourceCard=null;
   explained.clear();recentIdeas.length=0;lastHeard='';eliaaReplay=null;
   routeActive=false;routeOpenAt='';routePlaces={};documentPlace=null;try{sessionStorage.removeItem(routeSessionKey)}catch{}
   state=fresh(); saved=false; tab=false;paused=true; storageWarning='';trainingOpen=false;showCriterion=false;skippedGuidance=false;
@@ -1977,11 +1978,11 @@ async function discuss(question,card,entity,previous){
   if(!subject)return null;
   if(subject===best?.record&&ranked[1]?.score===best.score&&ranked[1].record.title!==subject.title&&!follow)
     return {guided:true,answer:'هل تقصد «'+subject.title+'» أم «'+ranked[1].record.title+'»؟'};
-  if(previous?.practice&&subject.id===previous.subject&&/شاهد|دليل|قياس|نجاح|نتيج/.test(question)&&!(/مصدر|مرجع|مراجع/.test(question))){
+  if((previous?.practice||follow&&['sec-1','sec-2'].includes(subject.id))&&subject.id===previous?.subject&&/شاهد|دليل|قياس|نجاح|نتيج/.test(question)&&!(/مصدر|مرجع|مراجع/.test(question))){
     const example=subject.id==='sec-2'?'في مثال القاعة، إعلان الموعد الجديد ليس شاهدًا كافيًا. افحص هل تمكّن العاملون الذين فاتتهم الخدمة من الانتفاع بها بعد التعديل.':subject.id==='sec-1'?'قارن قدرة الطالب على تطبيق ما تعلمه في مهمة جديدة بإنجاز التدريب نفسه. لا يكفي عدد المتدربين.':subject.criterion;
-    if(example)return {guided:true,explicit,subject:subject.id,answer:example+' ما الملاحظة التي ستجعلك تعيد النظر في اقتراحك؟',cue:'review'};
+    if(example)return {guided:true,explicit,subject:subject.id,answer:previous.practice?example+' ما الملاحظة التي ستجعلك تعيد النظر في اقتراحك؟':'هذا مثال على ما يمكن التحقق منه، وليس إثباتًا لنتيجة وقعت. '+example,cue:'review'};
   }
-  if(/مصدر|مرجع|مراجع|استند|وسع|توسع|الاصل|اصلها|اصل المفهوم|من وين جاي/.test(question)){
+  if(/مصدر|مرجع|مراجع|استند|وسع|توسع|الاصل|اصلها|اصل المفهوم|من وين جاي/.test(question)||follow&&/دليل|شاهد/.test(question)&&!subject.evidence){
     const library=(await guideFile('library.json')).find(item=>item.id===subject.id);
     if(library?.synthesis?.length){
       const references=library.sources.map(item=>item.label).slice(0,2);
@@ -2369,7 +2370,8 @@ async function insightFor({id,entity,block,source}){
   const passage=node&&!node.matches('.sec-open,.h2')&&!node.querySelector('button,a,nav,input')?
     node.innerText.trim().split('\n').filter(line=>!line.includes('داخل هذا القسم')).join('\n'):'';
   const subject=item||card;
-  const choices=[subject.condition,subject.evidence,subject.action,repair(subject),subject.brief,subject.criterion];
+  const explanation=/^sec-\d+$/.test(id)?repair(subject):subject.repair||subject.brief;
+  const choices=[subject.condition,subject.evidence,subject.action,explanation,subject.brief,subject.criterion];
   if(source){
     const section=await guideCard('sec-'+source.dataset.section);
     if(section)choices.unshift(section.criterion||section.brief);
@@ -2382,7 +2384,7 @@ async function insightFor({id,entity,block,source}){
     .filter(v=>!seen.some(old=>overlaps(v,old))).sort((a,b)=>rank(b)-rank(a));
   const idea=ideas[0];
   if(!idea)return;
-  const anchor=passage.split(/[.؟!\n]/).find(s=>s.length>=14&&s.length<110&&!overlaps(s,idea));
+  const anchor=passage.split(/[.؟!\n]/).find(s=>s.length>=24&&s.length<110&&!overlaps(s,idea));
   const title=source?.querySelector('.wq-kb-cardtitle')?.textContent||subject.title||card.title;
   const text=(source?'عند مراجعة «'+title+'»، من المفيد فحص الفكرة في سياق القسم. ':anchor?'عند عبارة «'+anchor.trim()+'»، ':'في «'+title+'»، ')+idea;
   return {text,idea};
@@ -2570,7 +2572,7 @@ ui('enable').onclick=()=>{
   catch{notice('تعذّر حفظ اختيار الكتم على الجهاز.')}
   if(voiceMode&&authorize(true)){
     const answer=state.messages.at(-1);
-    if(!ui('insight').hidden)narrate(ui('insight').textContent);
+    if(!ui('insight').hidden)speakEliaa(ui('insight').textContent,null,insightPlace);
     else if(answer?.id===state.pending&&answer?.context===contextOf(current))narrate(answer.answer);
     else scheduleStationVoice();
   }
@@ -2583,7 +2585,7 @@ ui('settings').onclick=()=>{
 };
 ui('replay').onclick=()=>{
   const text=pendingAudio||lastHeard||(!ui('insight').hidden&&ui('insight').textContent);
-  if(text)speakEliaa(text);else notice('لا يوجد شرح سابق لإعادته.');
+  if(text)speakEliaa(text,null,pendingAudio?autoPlace:'');else notice('لا يوجد شرح سابق لإعادته.');
 };
 setMode(preference(muteKey)!=='1');
 
