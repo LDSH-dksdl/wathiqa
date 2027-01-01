@@ -1105,7 +1105,7 @@ shadow.innerHTML=`
    <div id="jr-hint"></div><div id="jr-paths" class="row" hidden></div>
    <div id="jr-training" hidden></div>
    <div id="jr-sounds" hidden>
-    <small>صوت Eliaa: توجيهات مسجّلة مرتبطة بالرحلة، وليست نطقًا حرًا لنص الرد. يبقى نص الحوار على جهازك.</small>
+    <small>توجيهات الرحلة تسجيلات ثابتة. زر الاستماع إلى الرد يولّد صوت Eliaa محليًا في معاينة المشروع، ويبقى النص داخلها.</small>
     <button id="jr-sample">استمع إلى العينة</button>
     <div class="row"><select id="jr-rate" aria-label="سرعة النطق"><option value="0.82">بطيء</option><option value="1" selected>معتدل</option><option value="1.12">سريع</option></select>
      </div>
@@ -1259,6 +1259,7 @@ function message(m,historical=false,showPlace=historical){
     if(m.move)article.append(button('افتح تدريب المعلم',()=>openTrainingMove()));
     const cue=voiceReply(m);
     if(cue)row.append(button('استمع إلى توجيه قصير',e=>speak(cue,e.currentTarget)));
+    if(m.answer&&m.answer.length<=1600){const dynamic=button('استمع إلى الرد بصوت Eliaa',e=>speakDynamic(m.answer,e.currentTarget));dynamic.dataset.dynamicVoice='true';row.append(dynamic)}
   }
   const options=document.createElement('details'),caption=document.createElement('summary');caption.textContent='خيارات الرد';options.append(caption);
   if(!m.summary){const handoffButton=button('انقل السؤال للمساعد',()=>handoff(m.q));handoffButton.className='assistant-handoff';(m.referral?row:options).append(handoffButton);}
@@ -2205,7 +2206,7 @@ if(slot){
 const muteKey=storeKey+'.muted';
 let voiceMode=true, lastSpoken='', awaitInteraction=false;
 let lastAutoCue='',lastAutoContext='',lastAutoAt=0;
-let mic, speech, playing, stationVoiceTimer, micTimer, voiceRequest=0, stationCue='', stationCueAt=0;
+let mic, speech, playing, stationVoiceTimer, micTimer, dynamicController, dynamicAudioUrl, voiceRequest=0, stationCue='', stationCueAt=0;
 function preference(key){
   try{return localStorage.getItem(key)}catch{return null}
 }
@@ -2219,6 +2220,7 @@ function setMode(on){
 }
 function stopVoice(){
   ++voiceRequest;
+  dynamicController?.abort();dynamicController=null;
   clearTimeout(micTimer);
   clearTimeout(stationVoiceTimer);
   awaitInteraction=false;
@@ -2231,8 +2233,9 @@ function stopVoice(){
     speech.pause();
     speech=null;
   }
+  if(dynamicAudioUrl){URL.revokeObjectURL(dynamicAudioUrl);dynamicAudioUrl=null}
   ui('stop').hidden=true;
-  if(playing)playing.textContent=playing===ui('sample')?'استمع إلى العينة':'استمع إلى توجيه قصير';
+  if(playing)playing.textContent=playing===ui('sample')?'استمع إلى العينة':playing.dataset.dynamicVoice?'استمع إلى الرد بصوت Eliaa':'استمع إلى توجيه قصير';
   playing=null;
 }
 function activePage(){
@@ -2358,6 +2361,27 @@ function speak(cue,control,automatic=false){
     awaitInteraction=automatic&&error.name==='NotAllowedError';
     notice(awaitInteraction?'اضغط «استمع مجددًا» لسماع التوجيه.':'تعذّر تشغيل التسجيل. يمكنك متابعة القراءة نصيًا.');
   });
+}
+async function speakDynamic(text,control){
+  if(typeof text!=='string'||!text.trim()||text.length>1600)return;
+  stopVoice();
+  const request=voiceRequest,controller=dynamicController=new AbortController();
+  playing=control;control.textContent='يُحضّر الصوت…';ui('stop').hidden=false;
+  notice('يُولّد صوت Eliaa على خادم المعاينة المحلي. اضغط إيقاف للمقاطعة.');
+  try{
+    const response=await fetch('/__eliaa/speech',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text,rate:Number(ui('rate').value)}),signal:controller.signal,cache:'no-store'});
+    if(!response.ok)throw Error('speech-generation');
+    const audio=await response.blob();
+    if(request!==voiceRequest||controller.signal.aborted)return;
+    dynamicAudioUrl=URL.createObjectURL(audio);
+    const clip=new Audio(dynamicAudioUrl);clip.playbackRate=1;speech=clip;
+    control.textContent='إيقاف الصوت الجاري';
+    clip.onended=()=>{if(speech===clip)stopVoice()};
+    await clip.play();
+  }catch(error){
+    if(error.name==='AbortError')return;
+    if(request===voiceRequest){stopVoice();notice('تعذّر توليد الرد صوتيًا. يمكنك متابعة قراءته نصيًا.')}
+  }
 }
 ui('sample').onclick=()=>speak('idea',ui('sample'));
 ui('rate').onchange=()=>{
