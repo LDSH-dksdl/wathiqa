@@ -1,0 +1,41 @@
+{
+  "bytes": 325736702,
+  "sha256": "2a254af1cee85c3b7b3753ff1e6cd7263e1a95c5d19b6b434bad38d4f6f370fd",
+  "parts": [
+    {
+      "file": "eliaa.onnx.part.00",
+      "bytes": 50331648,
+      "sha256": "8df160f29db12ac67eac69f83d8aa5ca2a3f7895bdb023d4328d271d156ebec9"
+    },
+    {
+      "file": "eliaa.onnx.part.01",
+      "bytes": 50331648,
+      "sha256": "41501e5ec1dbb2c6161019fe01211c7483fbc11948f027ffd6744b4a4815fa99"
+    },
+    {
+      "file": "eliaa.onnx.part.02",
+      "bytes": 50331648,
+      "sha256": "76da3e28aebee29e3f286e4933f7e1b79c25a0cb3a4ac789c9e3ee228658ae9a"
+    },
+    {
+      "file": "eliaa.onnx.part.03",
+      "bytes": 50331648,
+      "sha256": "2a973086c94a3cbb1a9769923e3048deb9d47dac05e574ce92996b2f837690ca"
+    },
+    {
+      "file": "eliaa.onnx.part.04",
+      "bytes": 50331648,
+      "sha256": "c592179553092f98a2801c4ae8ccd1c77a0d14466643835c43d322d2c797e013"
+    },
+    {
+      "file": "eliaa.onnx.part.05",
+      "bytes": 50331648,
+      "sha256": "d5bcef3dfe3cd0b6d7d41a71aa66daa1a88673832d78677aeb3fbce872d2d653"
+    },
+    {
+      "file": "eliaa.onnx.part.06",
+      "bytes": 23746814,
+      "sha256": "c1936efd4fc78acf2ce9e864c6a6568f0a37e2601280e4c67ca8a5280d40a319"
+    }
+  ]
+}
