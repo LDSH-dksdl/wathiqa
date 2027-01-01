@@ -60,7 +60,7 @@ with sync_playwright() as p:
     page.goto(BASE,wait_until='domcontentloaded');open_reader(page)
     menu=general(page);menu.evaluate('e=>e.open=true')
     keys=menu.locator('a[data-station]').evaluate_all('es=>es.map(e=>e.dataset.station)')
-    assert len(keys)==len(set(keys))==45 and keys[0]=='#idea' and keys[-1]=='#decision',keys
+    assert len(keys)==len(set(keys))==44 and keys[0]=='#idea' and keys[-1]=='#decision' and 'books/' not in keys,keys
     assert [k for k in keys if k.startswith('#sec-') and k[5:].isdigit()]==[f'#sec-{i}' for i in range(1,22)]
     for key in [k for k in keys if not k.startswith('#')]:
         branch=menu.locator('details[data-external="'+key+'"]')

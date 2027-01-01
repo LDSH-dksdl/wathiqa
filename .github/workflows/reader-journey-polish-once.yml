@@ -1,0 +1,56 @@
+name: Reader journey polish - isolated verification
+on:
+  push:
+    branches: [fix/reader-journey-polish-20270101]
+permissions:
+  contents: read
+jobs:
+  focused:
+    if: github.event.head_commit.message == 'Prepare isolated reader journey polish'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Refresh only exact cache keys and CSP/SRI pins
+        run: |
+          python - <<'PY'
+          import hashlib
+          from pathlib import Path
+          old=b'journey-a1b7cc57bb'
+          digest=hashlib.sha256(Path('assets/site/companion.js').read_bytes()).hexdigest()
+          assert digest=='d9a66569390d5a3e4887da21300292fc809ddfaaa53c8ba8159d6008dc9a5063'
+          new=('journey-'+digest[:10]).encode()
+          files=['annex/index.html','books/executive-annex-intro.html','books/index.html','books/project-build-record-intro.html','case-route-12-13.html','creative-gallery.html','development/build-record.html','development/index.html','explore.html','guide.html','index.html','innovation/example.html','innovation/timing/index.html','map.html','mas02-reader.html','national-readiness/index.html','national-readiness/institutional.html','national-readiness/lab.html','observatory/index.html','original-reader.html','reading-12-13.html','references/index.html']
+          for name in files:
+              p=Path(name);s=p.read_bytes()
+              assert s.count(old)==1,name
+              p.write_bytes(s.replace(old,new))
+          print('Updated 22 exact version references')
+          PY
+          python tests/pin-reading-companion.py
+          python tests/pin-reading-companion.py --check
+          node --check assets/site/companion.js
+          git diff --stat
+      - run: python -m pip install playwright==1.56.0
+      - name: Verify the two changes only
+        run: |
+          set -euo pipefail
+          if ! command -v chromium && ! command -v google-chrome; then python -m playwright install --with-deps chromium; fi
+          python -m http.server 8765 --bind 127.0.0.1 >/tmp/journey-polish.log 2>&1 &
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:8765/ >/dev/null && break; sleep 1; done
+          python -u tests/reader-journey-polish.py
+      - name: Save tested reference refresh only to the same branch
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF_NAME" = 'fix/reader-journey-polish-20270101'
+          git add -- '*.html'
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Save tested reader journey reference refresh'
+          git push origin HEAD:refs/heads/fix/reader-journey-polish-20270101
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: reader-journey-polish-evidence
+          path: journey-polish-evidence/
+          retention-days: 7
