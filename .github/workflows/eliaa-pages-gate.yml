@@ -23,7 +23,7 @@ jobs:
           import hashlib,pathlib,json
           site=pathlib.Path('_site')
           size=sum(p.stat().st_size for p in site.rglob('*') if p.is_file())
-          print('PAGES_BYTES',size)
+          print('::notice::PAGES_BYTES',size)
           assert 379000000<size<1000000000
           voice=pathlib.Path('assets/site/eliaa')
           for p in voice.rglob('*'):
@@ -39,3 +39,5 @@ jobs:
           print('ASSEMBLED',sha.hexdigest())
           assert sha.hexdigest()==data['sha256']
           PY
+      - run: python -m pip install playwright==1.56.0
+      - run: python -u .github/scripts/eliaa-live.py
