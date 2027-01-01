@@ -253,7 +253,7 @@ with sync_playwright() as p:
         expect(journey.locator('#jr-training h3')).to_have_text('النتائج')
         assert journey.evaluate('location.hash')==before
         assert abs(journey.locator('#results-title').evaluate('e=>e.getBoundingClientRect().top'))<250
-        journey.goto('http://127.0.0.1:8765/explore.html#compare-kind=moves',wait_until='domcontentloaded')
+        journey.reload(wait_until='domcontentloaded')
         journey.locator('#jr-toggle').evaluate('e=>{if(e.ariaExpanded!=="true")e.click()}')
         expect(journey.locator('#jr-training h3')).to_have_text('مستكشف الحركات')
         local=journey.locator('#jr-training .jr-component-itinerary')
