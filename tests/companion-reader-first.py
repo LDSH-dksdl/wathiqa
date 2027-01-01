@@ -218,6 +218,50 @@ with sync_playwright() as p:
         expect(journey.locator('#jr-hint a')).to_contain_text('معرض التجارب')
         assert not unexpected,unexpected
         record(width=width,route='sec-12 -> annex -> sec-13; sec-16 -> world experiences; navigation only automatically saved; no dialogs',stations=len(keys))
+        # Local component navigation is distinct from the main itinerary.
+        general=journey.locator('#jr-training .jr-general-itinerary')
+        local=journey.locator('#jr-training .jr-component-itinerary')
+        expect(local).to_be_visible()
+        expect(general).to_be_visible()
+        assert not local.evaluate('e=>e.open') and not general.evaluate('e=>e.open')
+        local.locator('summary').click()
+        assert local.locator('button[data-local-station]').count()==33
+        assert local.locator('button[data-local-station]').first.get_attribute('data-local-station')=='world.0'
+        general.evaluate('e=>e.open=true')
+        ext=general.locator('a[data-station="explore.html"]')
+        core=general.locator('a[data-station="#sec-1"]')
+        assert ext.evaluate('e=>getComputedStyle(e).color')=='rgb(255, 220, 145)'
+        assert core.evaluate('e=>getComputedStyle(e).color')=='rgb(255, 255, 255)'
+        ext.evaluate('e=>e.click()')
+        journey.wait_for_url('**/explore.html*',timeout=20000)
+        expect(journey.locator('#jr-panel')).to_be_visible()
+        local=journey.locator('#jr-training .jr-component-itinerary')
+        expect(local).to_be_visible()
+        local.locator('summary').click()
+        assert local.locator('button[data-local-station]').count()==18
+        keys=local.locator('button[data-local-station]').evaluate_all('els=>els.map(e=>e.dataset.localStation)')
+        assert keys[:8]==['explore','explore.roles','explore.filter','explore.results','explore.detail','explore.mutual','explore.compare','explore.save'],keys
+        expect(local.locator('button[data-local-station="explore"]')).to_have_attribute('aria-current','location')
+        before=journey.evaluate('location.hash')
+        local.locator('button[data-local-station="explore.filter"]').evaluate('e=>e.click()')
+        expect(journey.locator('#jr-training h3')).to_have_text('تصفية الحركات')
+        assert journey.evaluate('location.hash')==before
+        assert abs(journey.locator('#filter-title').evaluate('e=>e.getBoundingClientRect().top'))<250
+        local.evaluate('e=>e.open=true')
+        expect(local.locator('button[data-local-station="explore.filter"]')).to_have_attribute('aria-current','location')
+        local.locator('.jr-local-next').evaluate('e=>e.click()')
+        expect(journey.locator('#jr-training h3')).to_have_text('النتائج')
+        assert journey.evaluate('location.hash')==before
+        assert abs(journey.locator('#results-title').evaluate('e=>e.getBoundingClientRect().top'))<250
+        journey.reload(wait_until='domcontentloaded')
+        journey.locator('#jr-toggle').evaluate('e=>{if(e.ariaExpanded!=="true")e.click()}')
+        expect(journey.locator('#jr-training h3')).to_have_text('مستكشف الحركات')
+        local=journey.locator('#jr-training .jr-component-itinerary')
+        local.evaluate('e=>e.open=true')
+        local.locator('button[data-local-station="explore.compare"]').evaluate('e=>e.click()')
+        expect(journey.locator('#jr-training h3')).to_have_text('مقارنة عنصرين')
+        assert journey.evaluate('location.hash')=='#compare-kind=moves'
+        record(width=width,component='separate local station lists; map 33, explorer 18; gold external links; actual filter and results navigation; comparison selected explicitly without resetting URL')
         ordered.close()
         ctx.close()
     browser.close()

@@ -476,7 +476,7 @@ const fullPath=Array.from({length:21},(_,i)=>'#sec-'+(i+1));
  }
  function itineraryPicker(){
    const details=document.createElement('details');details.className='jr-itinerary';
-   const summary=document.createElement('summary');summary.textContent='رحلة القراءة · '+(itinerary.includes(itineraryKey(current))?itineraryTitle(itineraryKey(current)):'الفكرة في صفحة واحدة');
+   const summary=document.createElement('summary');summary.textContent=slot?'رحلة القراءة · '+(itinerary.includes(itineraryKey(current))?itineraryTitle(itineraryKey(current)):'الفكرة في صفحة واحدة'):'الرحلة العامة للوثيقة';
    details.append(summary);
    const list=document.createElement('div');list.className='jr-itinerary-list';
    for(const [name,keys] of itineraryGroups){
@@ -484,7 +484,68 @@ const fullPath=Array.from({length:21},(_,i)=>'#sec-'+(i+1));
      const heading=document.createElement('strong');heading.textContent=name;group.append(heading);
      for(const key of keys){
        const a=itineraryLink(key);a.textContent=itineraryTitle(key);a.dataset.station=key;
+       if(!key.startsWith('#')){a.classList.add('jr-external-station');a.setAttribute('aria-label',itineraryTitle(key)+'، صفحة مستقلة');}
        if(key===itineraryKey(current))a.setAttribute('aria-current','location');
+       group.append(a);
+     }
+     list.append(group);
+   }
+   details.append(list);return details;
+ }
+ // Local stations are drawn from the existing approved guidance cards, never
+ // from the generic site tools menu. Main steps precede optional detail cards.
+ const componentOrder={
+   'explore.html':['explore','explore.roles','explore.filter','explore.results','explore.detail','explore.mutual','explore.compare','explore.save'],
+   'annex/':['annex','annex.roles','annex.topics','annex.worker','annex.method','annex.catalog','annex.mutual'],
+   'map.html':Array.from({length:9},(_,i)=>'world.'+i),
+   'national-readiness/':['national','national.use','national.start','national.value','national.engines','national.connections'],
+   'national-readiness/lab.html':['lab.1','lab.2','lab.3','lab.4','lab.5','lab.studio','lab.compose','lab.orders','lab.ledger','lab.note','lab.record'],
+   'national-readiness/institutional.html':Array.from({length:30},(_,i)=>'inst.d'+(i+1)),
+   'references/':['ref.browse','ref.grid','ref.print','ref.audit','ref.move','ref.work','ref.tool','ref.actor','ref.path','ref.doc','ref.trace','ref.file'],
+   'observatory/':['obs.home','obs.map','obs.search','obs.about','obs.reach','obs.mutual','obs.compare','obs.mentions'],
+   'reading-12-13.html':['journey',...Array.from({length:14},(_,i)=>'station.'+(i+1))],
+   'case-route-12-13.html':['case.1','case.2','case.3','case.4']
+ };
+ function localStationGroups(){
+   const all=Object.entries(guidanceManifest?.cardIndex||{}).filter(([,v])=>v.page===guidePage()).map(([id])=>id);
+   const main=(componentOrder[route]||all).filter(id=>all.includes(id));
+   return [main,all.filter(id=>!main.includes(id))];
+ }
+ async function followLocalStation(id){
+   if(guidanceManifest?.cardIndex[id]?.page!==guidePage())return;
+   // The explorer's hash encodes its filters, so replacing it with a heading
+   // would clear the reader's selections. Move to the actual heading instead.
+   if(route==='explore.html'){
+     const meta=guidanceManifest.cardIndex[id];
+     await activateGuidance(id);
+     const target=meta.target;
+     const node=target?.startsWith('#')?byId(target.slice(1)):/^details @\d+$/.test(target||'')?document.querySelectorAll('details')[Number(target.slice(9))-1]:null;
+     if(node?.getClientRects().length)node.scrollIntoView({block:'start'});
+   }else await guideFollow(id,false);
+   await visit(true);
+   manualCard=id;manualFor=current?.key||route;trainingOpen=false;showCriterion=false;
+   renderGuidance();
+ }
+ function componentPicker(id){
+   const details=document.createElement('details');details.className='jr-itinerary jr-component-itinerary';
+   const summary=document.createElement('summary');summary.textContent='محطات هذا التبويب · '+(guidanceManifest.cardIndex[id]?.title||itineraryTitle(route));
+   details.append(summary);
+   const [main,extra]=localStationGroups();
+   const list=document.createElement('div');list.className='jr-itinerary-list';
+   const at=main.indexOf(id);
+   const next=at>=0?main[at+1]:null;
+   if(next){
+     const n=button('التالي داخل التبويب: '+guidanceManifest.cardIndex[next].title,()=>followLocalStation(next));
+     n.className='jr-local-next';list.append(n);
+   }
+   for(const [name,ids] of [['ترتيب القراءة داخل التبويب',main],['تفاصيل وأمثلة إضافية',extra]]){
+     if(!ids.length)continue;
+     const group=document.createElement('div');group.className='jr-itinerary-group';
+     const heading=document.createElement('strong');heading.textContent=name;group.append(heading);
+     for(const key of ids){
+       const meta=guidanceManifest.cardIndex[key];
+       const a=button(meta.title,()=>followLocalStation(key));a.dataset.localStation=key;
+       if(key===id)a.setAttribute('aria-current','location');
        group.append(a);
      }
      list.append(group);
@@ -890,6 +951,14 @@ small,#jr-notice,#jr-warning{color:var(--muted);font-size:15px;display:block}
 .jr-itinerary-group>strong{display:block;background:#f5e8ce;color:#163e42;padding:5px 10px;font-weight:700}
 .jr-itinerary-group>a{display:block;padding:6px 12px;color:#fff;text-decoration:none;border-radius:0;border-bottom:1px solid #ffffff16;font-size:14px}
 .jr-itinerary-group>a[aria-current]{background:#e8c67a;color:#173b40;font-weight:700}
+.jr-itinerary-group>a.jr-external-station:not([aria-current]){color:#ffdc91;font-weight:600;border-inline-start:2px solid #d5ac55}
+#jr-training .jr-component-itinerary{border-color:#72c6c6;background:#0b454c}
+#jr-training .jr-component-itinerary>summary{color:#a7eeeb;background:#124e54;text-align:right}
+#jr-training .jr-component-itinerary .jr-itinerary-group>strong{background:#d4eeee;color:#133d42}
+#jr-training .jr-component-itinerary .jr-itinerary-group>button{display:block;width:100%;text-align:right;color:#c3f5f1;background:transparent;border:0;border-bottom:1px solid #ffffff20;border-radius:0;padding:7px 12px;font-size:14px}
+#jr-training .jr-component-itinerary .jr-itinerary-group>button[aria-current]{background:#a2dedb;color:#12383d;font-weight:700}
+#jr-training .jr-component-itinerary .jr-local-next{display:block;width:100%;text-align:right;background:#155b61;color:#e0ffff;border:0;border-radius:0;padding:8px 10px;font-weight:700}
+
 @media print{:host{display:none!important}}
 `);
 shadow.adoptedStyleSheets=[sheet];
@@ -1241,6 +1310,8 @@ function renderGuidance(){
   const area=ui('training');
   if(!area)return;
   const id=guideCardId();
+  const keepLocalOpen=area.querySelector('.jr-component-itinerary')?.open||false;
+  const keepGeneralOpen=area.querySelector('.jr-general-itinerary')?.open||false;
   if(area.dataset.card!==id){area.hidden=true;area.replaceChildren();area.dataset.card=id||''}
   if(!id){guideRender++;area.hidden=true;return}
   const hasReply=state.messages.some(m=>m.id===state.pending&&m.context===contextOf(current));
@@ -1255,13 +1326,6 @@ function renderGuidance(){
     const intro=document.createElement('p');intro.textContent=card.brief||card.aim;
     // Keep the station title; once dialogue starts, avoid showing the brief above every answer.
     intro.hidden=hasReply&&!trainingOpen;
-    const select=document.createElement('select');select.setAttribute('aria-label','اختر موضوع التوجيه في هذا المكون');
-    const page=guidePage();
-    for(const [key,item] of Object.entries(guidanceManifest.cardIndex))if(item.page===page){
-      const option=new Option(item.title,key);select.add(option);
-    }
-    if([...select.options].some(o=>o.value===id))select.value=id;
-    select.onchange=()=>{manualCard=select.value;manualFor=current?.key||route;trainingOpen=false;showCriterion=false;renderGuidance()};
     const source=document.createElement('p');source.className='excerpt';
     source.textContent=card.source?.[0]?.excerpt?.length>45?'فقرة مهمة من الوثيقة: '+card.source[0].excerpt+'…':'للفهم: '+repair(card);
     const row=document.createElement('div');row.className='row';
@@ -1292,14 +1356,18 @@ function renderGuidance(){
     row.append(guideButton('سؤال المساعد',()=>handoff(card.ask||card.question||card.title)));
     const more=document.createElement('details');
     const summary=document.createElement('summary');summary.textContent='المزيد من خيارات القراءة';
-    more.append(summary);if(!slot)more.append(select);more.append(row);
+    more.append(summary,row);
     const primary=document.createElement('div');primary.className='row';
     for(const action of [...row.children]){
       if(/^عودة إلى/.test(action.textContent))primary.append(action);
     }
     if(hasReply&&!trainingOpen&&intro.textContent){const overview=document.createElement('p');overview.textContent=intro.textContent;more.append(overview);}
     if(source.textContent)more.append(source);
-    area.replaceChildren(title,intro,itineraryPicker(),primary,more);
+    const localOpen=area.querySelector('.jr-component-itinerary')?.open??keepLocalOpen;
+    const generalOpen=area.querySelector('.jr-general-itinerary')?.open??keepGeneralOpen;
+    const general=itineraryPicker();general.classList.add('jr-general-itinerary');general.open=generalOpen;
+    const local=!slot?componentPicker(id):null;if(local)local.open=localOpen;
+    area.replaceChildren(title,intro,...(local?[local]:[]),general,primary,more);
     if(id==='kb.limits')intro.textContent='ما الذي يمنعنا هذا القيد من تعميمه؟ '+card.brief;
     if(/^sec-(?:[1-9]|1\d|2[01])$/.test(card.id))row.append(guideButton('سياق المصادر',async()=>{
       const item=(await guideFile('library.json')).find(x=>x.id===card.id);
@@ -1439,7 +1507,7 @@ function recommendNext(s){
     back.append(target);
   }
   const heading=document.createElement('strong');
-  heading.textContent='خطوتك القادمة';
+  heading.textContent=slot?'خطوتك القادمة':'المحطة التالية في الرحلة العامة';
   const here=document.createElement('span');here.className='jr-current-place';
   here.textContent='أنت الآن في: '+itineraryTitle(itineraryKey(current)||'#cover');
   ui('hint').hidden=false;
