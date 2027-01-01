@@ -579,7 +579,7 @@ const fullPath=Array.from({length:21},(_,i)=>'#sec-'+(i+1));
    if(target.startsWith('binding:ref.'))return document.querySelector('button[data-t="'+id.slice(4)+'"]');
    if(id.startsWith('obs.')&&target.startsWith('manual:'))return byId('view-title');
    if(id.startsWith('exp.'))return byId('mtitle');
-   if(route==='creative-gallery.html'&&target.startsWith('manual:'))return document.querySelector('[aria-label="'+CSS.escape('افتح '+target.slice(7))+'"]');
+   if(route==='creative-gallery.html'&&target.startsWith('manual:'))return byId('viewerTitle');
    const numbered=target.match(/^(.*?) @(\d+)$/);
    if(numbered)return document.querySelectorAll(numbered[1])[Number(numbered[2])-1];
    if(target.startsWith('#'))return byId(target.slice(1));
@@ -1340,6 +1340,13 @@ async function activateGuidance(id, seen=new Set()){
   seen.add(id);
   const card=await guideCard(id);
   if(!card||card.entry.page!==guidePage())return false;
+  if(route==='reading-12-13.html'){
+    const hash=new URL(card.entry.href,base).hash;
+    if(hash!==location.hash)await new Promise(resolve=>{
+      window.addEventListener('hashchange',resolve,{once:true});location.hash=hash;
+    });
+  }
+  if(route==='creative-gallery.html'&&!byId('viewer').hidden)byId('back').click();
   if(route==='map.html'){
     if(!byId('modal').hidden)document.querySelector('.mclose')?.click();
     if(!byId('welcome').hidden&&!/^help\.[1-4]$/.test(id))byId('wclose').click();
