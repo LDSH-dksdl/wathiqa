@@ -69,6 +69,8 @@ const pendingKey=storeKey+'.return';
 const openSourcesKey=storeKey+'.openSources';
 const tempKey=storeKey+'.temporary';
 const tabKey=storeKey+'.tab';
+const routeSessionKey=storeKey+'.route';
+let routeActive=false,routeOpenAt='';
 const draftKey=storeKey+'.assistantDraft';
 let tab=false,temporary=false,storageEpoch=null;
 try{storageEpoch=localStorage.getItem(epochKey)}catch{}
@@ -96,10 +98,10 @@ function unavailable(error){
 try {
   // A new window with an opener may inherit a copy of the opener's tab storage.
   // Never treat that copy as consent to move the private journey to a second tab.
-  if(window.opener && history.length===1 && sessionStorage.getItem(tabKey) &&
+  if(window.opener && history.length===1 && (sessionStorage.getItem(tabKey)||sessionStorage.getItem(routeSessionKey)) &&
      performance.getEntriesByType('navigation')[0]?.type==='navigate'){
     sessionStorage.setItem(tempKey,'1');
-    for(const k of [tabKey,pendingKey,draftKey,openSourcesKey])sessionStorage.removeItem(k);
+    for(const k of [tabKey,routeSessionKey,pendingKey,draftKey,openSourcesKey])sessionStorage.removeItem(k);
   }
   temporary=!!sessionStorage.getItem(tempKey);
   const journey=temporary?null:read(true);
@@ -166,12 +168,14 @@ function change(edit, action='edit'){
         storageWarning='تعذّر تحديث رحلة التبويب. راجع مساحة التخزين قبل مغادرة الصفحة.';
       }
     }else edit(state);
+    saveRouteProgress();
     render();
   };
   if((saved||action==='save') && navigator.locks) return navigator.locks.request(storeKey,run);
   run();
 }
 function reset(){
+  routeActive=false;routeOpenAt='';try{sessionStorage.removeItem(routeSessionKey)}catch{}
   state=fresh(); saved=false; tab=false;paused=true; storageWarning='';trainingOpen=false;showCriterion=false;skippedGuidance=false;
   stopVoice();
   ui('question').value='';
@@ -289,7 +293,7 @@ function visit(force=false,leaving=false){
   return change(s=>{
     const found=s.visits.find(v=>v.key===point.key);
     point.at=Date.now();
-    if(found) Object.assign(found,point);
+    if(found){Object.assign(found,point);delete found.autoRoute;}
     else s.visits.push({...point,status:statuses[0]});
   });
 }
@@ -399,6 +403,94 @@ const steps = {
   'national-readiness/lab.html':['جرّب القرار على مثال افتراضي.','سمِّ عائقًا قد يغيّر أولوية التدخل.']
 };
 const fullPath=Array.from({length:21},(_,i)=>'#sec-'+(i+1));
+ // The editorial journey follows the numbered sections, inserting substantive
+ // companion components immediately after the idea to which they belong.
+ const itineraryGroups=[
+   ['بداية الرحلة',['#idea','#sec-ob']],
+   ['الأساس',fullPath.slice(0,6)],
+   ['الطريقة',[...fullPath.slice(6,10),'innovation/example.html','#sec-11','#sec-12','annex/','#sec-13','explore.html','reading-12-13.html','case-route-12-13.html']],
+   ['الحامل والقياس والتعلّم',['#sec-14','#sec-15','innovation/timing/','#sec-16','map.html','creative-gallery.html','#sec-hk','#sec-17','observatory/']],
+   ['أين نقف وإلى أين',['#sec-18','#sec-19','national-readiness/','national-readiness/lab.html','national-readiness/institutional.html','#sec-20','#sec-21']],
+   ['الختام والملاحق',['#sec-i1006','#sec-i1011','#sec-i1015','#sec-ij','#p-end','#decision']]
+ ];
+ const itinerary=itineraryGroups.flatMap(group=>group[1]);
+ const itineraryTitles={'#idea':'الفكرة في صفحة واحدة','#sec-ob':'عرض المشروع','map.html':'التجارب العالمية','annex/':'الملحق التنفيذي','creative-gallery.html':'معرض التجارب','#p-end':'ما مرّ بك','#decision':'القرار','#sec-i1006':'خاتمة','#sec-ij':'أين تجد المشروع ووثائقه'};
+ function itineraryTitle(key){return itineraryTitles[key]||label(key);}
+ function itineraryKey(point){
+   const key=point?.key||'';
+   if(key==='#sec-i41')return '#idea';
+   if(key==='#p-dec')return '#decision';
+   return key.startsWith('#')?key:key.split('#')[0];
+ }
+ function itineraryURL(key){
+   const cardId=key==='#idea'?'sec-i41':key==='#decision'?'p-dec':key.startsWith('#')?key.slice(1):null;
+   const external={'annex/':'annex','map.html':'world.0','explore.html':'explore','reading-12-13.html':'journey','case-route-12-13.html':'case.1','innovation/example.html':'innovation','innovation/timing/':'timing','creative-gallery.html':'gallery','observatory/':'obs.home','national-readiness/':'national','national-readiness/lab.html':'lab.1','national-readiness/institutional.html':'inst.d1'};
+   const href=guidanceManifest?.cardIndex[cardId||external[key]]?.href;
+   if(href){const url=guideDestination({entry:{href}});if(url)return url;}
+   return key.startsWith('#')?rootPath('index.html'+key):rootPath(key);
+ }
+ // Automatic continuity is limited to known navigation stations in this browser
+ // tab. No messages, user text, reading claims, search values or localStorage writes.
+ function saveRouteProgress(){
+   if(!routeActive||temporary||paused)return;
+   try{
+     const visited=[...new Set(state.visits.map(itineraryKey).filter(k=>itinerary.includes(k)))];
+     sessionStorage.setItem(routeSessionKey,JSON.stringify({version:1,visited,goal:Object.hasOwn(goals,state.goal)?state.goal:'',openAt:routeOpenAt}));
+   }catch{storageWarning='تعذّر حفظ مسار التنقل تلقائيًا في هذا التبويب.';}
+ }
+ function restoreRouteProgress(){
+   if(temporary)return;
+   try{
+     const data=JSON.parse(sessionStorage.getItem(routeSessionKey));
+     if(data?.version!==1||!Array.isArray(data.visited))return;
+     routeActive=true;
+     routeOpenAt=itinerary.includes(data.openAt)?data.openAt:'';
+     if(!saved&&!tab){
+       if(['learn','apply','decide','research'].includes(data.goal))state.goal=data.goal;
+       state.visits=[...new Set(data.visited.filter(k=>itinerary.includes(k)))].map(key=>({key,hash:key.startsWith('#')?key.slice(1):'',status:statuses[0],edition,autoRoute:true}));
+     }
+   }catch{}
+ }
+ restoreRouteProgress();
+ async function followItinerary(key){
+   if(!itinerary.includes(key))return;
+   const url=itineraryURL(key);
+   const cross=url.pathname.replace(/index\.html$/,'')!==location.pathname.replace(/index\.html$/,'');
+   if(!temporary){routeActive=true;paused=false;routeOpenAt=cross?key:'';}
+   await visit(true);
+   saveRouteProgress();
+   if(cross){location.assign(url.href);return;}
+   if(url.hash!==location.hash)location.hash=url.hash;
+   else visit(true);
+ }
+ function itineraryLink(key){
+   const a=document.createElement('a');
+   const url=itineraryURL(key);
+   a.href=slot&&key.startsWith('#')?url.hash:url.href;
+   a.textContent='انتقل إلى '+itineraryTitle(key)+' ←';
+   a.onclick=e=>{
+     if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey||e.button)return;
+     e.preventDefault();followItinerary(key);
+   };
+   return a;
+ }
+ function itineraryPicker(){
+   const details=document.createElement('details');details.className='jr-itinerary';
+   const summary=document.createElement('summary');summary.textContent='رحلة القراءة · '+(itinerary.includes(itineraryKey(current))?itineraryTitle(itineraryKey(current)):'الفكرة في صفحة واحدة');
+   details.append(summary);
+   const list=document.createElement('div');list.className='jr-itinerary-list';
+   for(const [name,keys] of itineraryGroups){
+     const group=document.createElement('div');group.className='jr-itinerary-group';
+     const heading=document.createElement('strong');heading.textContent=name;group.append(heading);
+     for(const key of keys){
+       const a=itineraryLink(key);a.textContent=itineraryTitle(key);a.dataset.station=key;
+       if(key===itineraryKey(current))a.setAttribute('aria-current','location');
+       group.append(a);
+     }
+     list.append(group);
+   }
+   details.append(list);return details;
+ }
 for(let n=1;n<=21;n++)if(!steps['#sec-'+n])steps['#sec-'+n]=[
   'اقرأ القسم '+arabic(n)+' «'+sections[n]+'».',
   'اختر فقرة محورية، ثم أخبرني بما قرأته أو اطلب سؤال فهم اختياريًا.'
@@ -791,6 +883,13 @@ small,#jr-notice,#jr-warning{color:var(--muted);font-size:15px;display:block}
 :host(:not(.floating)) #jr-top::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:1;background:linear-gradient(115deg,transparent 36%,rgba(255,223,153,.085) 50%,transparent 64%);transform:translateX(-110%);animation:jr-bar-sheen 3.8s ease-in-out 1}
 @keyframes jr-bar-sheen{0%{transform:translateX(-110%)}100%{transform:translateX(110%)}}
 @media (prefers-reduced-motion:reduce){:host(.floating:not(.open)) #jr-toggle .needle,:host(:not(.floating)) #jr-toggle .needle,:host(:not(.floating)) #jr-top::after{animation:none}}
+.jr-current-place{display:block;color:#176269;font-size:13px;font-weight:700}
+#jr-training .jr-itinerary{border:1px solid #c8a86c9c;border-radius:9px;padding:0;overflow:hidden;background:#082f39}
+#jr-training .jr-itinerary>summary{cursor:pointer;padding:7px 10px;color:#ffe5af;font-weight:700}
+.jr-itinerary-list{max-height:min(42dvh,310px);overflow:auto;overscroll-behavior:contain}
+.jr-itinerary-group>strong{display:block;background:#f5e8ce;color:#163e42;padding:5px 10px;font-weight:700}
+.jr-itinerary-group>a{display:block;padding:6px 12px;color:#fff;text-decoration:none;border-radius:0;border-bottom:1px solid #ffffff16;font-size:14px}
+.jr-itinerary-group>a[aria-current]{background:#e8c67a;color:#173b40;font-weight:700}
 @media print{:host{display:none!important}}
 `);
 shadow.adoptedStyleSheets=[sheet];
@@ -898,6 +997,7 @@ function station(v,active=false){
     visit(true);
     const target=state.visits.find(p=>p.key===v.key);
     if(!target){e.preventDefault();return}
+    if(target.autoRoute&&itinerary.includes(itineraryKey(target))){e.preventDefault();followItinerary(itineraryKey(target));return;}
     if(target.key.split('#')[0]===route){
       e.preventDefault();
       announce('back');
@@ -957,7 +1057,7 @@ function message(m,historical=false,showPlace=historical){
   if(historical){
     if(showPlace&&m.place)q.prepend(m.place+' · ');
   }else{
-    if(m.next!==current?.key&&(steps[m.next]||m.next==='#p-end'||state.visits.some(v=>v.key===m.next)))article.append(link(m.next));
+    if(m.next!==current?.key&&(itinerary.includes(m.next)||steps[m.next]||state.visits.some(v=>v.key===m.next)))article.append(itinerary.includes(m.next)?itineraryLink(m.next):link(m.next));
     if(m.optional)row.append(button('أجرّب معك',()=>{
       if(!trainingOpen){ui('training').querySelector('[data-start-practice]')?.click();return}
       ui('question').focus();
@@ -1192,14 +1292,14 @@ function renderGuidance(){
     row.append(guideButton('سؤال المساعد',()=>handoff(card.ask||card.question||card.title)));
     const more=document.createElement('details');
     const summary=document.createElement('summary');summary.textContent='المزيد من خيارات القراءة';
-    more.append(summary,select,row);
+    more.append(summary);if(!slot)more.append(select);more.append(row);
     const primary=document.createElement('div');primary.className='row';
     for(const action of [...row.children]){
       if(/^عودة إلى/.test(action.textContent))primary.append(action);
     }
     if(hasReply&&!trainingOpen&&intro.textContent){const overview=document.createElement('p');overview.textContent=intro.textContent;more.append(overview);}
     if(source.textContent)more.append(source);
-    area.replaceChildren(title,intro,primary,more);
+    area.replaceChildren(title,intro,itineraryPicker(),primary,more);
     if(id==='kb.limits')intro.textContent='ما الذي يمنعنا هذا القيد من تعميمه؟ '+card.brief;
     if(/^sec-(?:[1-9]|1\d|2[01])$/.test(card.id))row.append(guideButton('سياق المصادر',async()=>{
       const item=(await guideFile('library.json')).find(x=>x.id===card.id);
@@ -1275,33 +1375,28 @@ const sectionWhy=[
 ];
 const routeWhy={'#idea':'للتعرف على الفكرة المركزية والسؤال الذي بدأ منه المشروع','#short':'لتكوين صورة مترابطة عن الوثيقة في وقت أقصر','#decision':'لربط الإمكانيات المتاحة بخيارات القرار','explore.html':'للعثور على حركة مناسبة لحاجتك بدل تصفح الحركات كلها','annex/':'لمراجعة شروط التنفيذ والعلاقات والشواهد','observatory/':'لمتابعة الأدلة والتحديثات التي يمكن أن تغيّر القرار','#wq-kb-fab':'لمراجعة المصادر المرتبطة بالوثيقة وحدود الاستدلال بها','national-readiness/lab.html':'لتجربة القرار على حالة افتراضية قبل التطبيق','#p-end':'لاستعادة الفكرة الجامعة قبل إنهاء القراءة'};
 function recommendNext(s){
-  const key=current?.key;
-  const goal=s.goal||'learn';
-  let next=null;
-  if(key==='#cover')next=s.readingPath==='full'?'#sec-1':'#idea';
-  else if(s.readingPath==='full'&&slot){
-    if(Object.hasOwn(partEntry,key))next=partEntry[key];
-    else if(fullPath.includes(key))next=fullPath[fullPath.indexOf(key)+1]||'#p-end';
-    else if(key==='#p-end')return {guided:true,answer:'أنت عند الختام. إذا رغبت في الانتقال إلى التطبيق، افتح الحزم السبع.',next:'#sec-12'};
-  }
-  if(!next){
-    const path=paths[goal]||paths.learn;
-    const at=path.indexOf(key);
-    if(at===path.length-1)return {guided:true,answer:'وصلت إلى آخر محطة في هذا المسار. يمكننا متابعة ما يهمك من هنا.',next:null};
-    const facts=evidence(s);
-    next=path.slice(at+1).find(k=>!['read','understood'].includes(facts.get(k)?.value))||path[at+1];
-  }
-  if(!next)return {guided:true,answer:'يمكنك متابعة ما يهمك من هذا الموضع.',next:null};
-  const purpose=sectionWhy[fullPath.indexOf(next)+1]||routeWhy[next]||'لمتابعة الفكرة في موضعها';
-  const prefix=goal==='apply'?'بما أنك تريد التطبيق، ':goal==='decide'?'بما أنك تريد اتخاذ قرار، ':goal==='research'?'بما أنك تريد التحقق من المصادر، ':'';
-  return {guided:true,answer:prefix+'أنصحك '+(fullPath.includes(key)&&s.readingPath==='full'?'بعد هذا القسم ':'')+'بالانتقال إلى «'+label(next)+'» '+purpose+'.',next};
-}
-function nextGuide(){
-  const pending=state.messages.find(m=>m.id===state.pending&&m.context===contextOf(current));
-  if(pending?.next)return {guided:true,answer:'',next:null,cue:voiceReply(pending)};
-  return recommendNext(state);
-}
-function render(){
+   const key=itineraryKey(current);
+   const goal=s.goal||'learn';
+   const at=itinerary.indexOf(key);
+   const part=key==='#part-5'?'#sec-i1006':key==='#part-6'?'#sec-i1011':partEntry[key];
+   const next=at>=0?itinerary[at+1]:part||itinerary[0];
+   if(!next)return {guided:true,answer:'وصلت إلى آخر محطة في الرحلة. يمكنك العودة إلى أي قسم أو مكوّن من قائمة رحلة القراءة.',next:null};
+   const purpose=sectionWhy[fullPath.indexOf(next)+1]||routeWhy[next]||({
+     '#sec-ob':'للتعرّف على بناء المشروع ومكوناته',
+     'map.html':'لربط ما قرأته بتجارب العالم',
+     'creative-gallery.html':'لمشاهدة نماذج من التجارب',
+     'national-readiness/':'للتعرّف على الجاهزية وخيارات الاستثمار',
+     'national-readiness/institutional.html':'لفهم التدريب واتخاذ القرار المؤسسي',
+     'innovation/example.html':'لرؤية التحقق قبل التدخل في مثال عملي',
+     'innovation/timing/':'لفهم علاقة الزمن بالقدرة',
+     'reading-12-13.html':'لربط الحزم بنصيب الجهات',
+     'case-route-12-13.html':'لتتبّع الحزم والجهات في حالة تطبيقية'
+   })[next]||'لمتابعة بناء الفكرة';
+   const prefix=goal==='apply'?'بما أنك تريد التطبيق، ':goal==='decide'?'بما أنك تريد اتخاذ قرار، ':goal==='research'?'بما أنك تريد التحقق من المصادر، ':'';
+   return {guided:true,answer:prefix+'أنصحك بالانتقال إلى «'+itineraryTitle(next)+'» '+purpose+'.',next};
+ }
+ function nextGuide(){return recommendNext(state);}
+ function render(){
   const key=current?.key;
   const selected=state.visits.find(v=>v.key===key);
   const trail=ui('trail');
@@ -1326,8 +1421,8 @@ function render(){
   ui('consent').hidden=saved||ui('options').hidden;
   ui('consent').classList.toggle('details',!ui('options').hidden);
   ui('tab').hidden=tab;
-  ui('memory').textContent=saved?'تتزامن رحلتك بين تبويبات هذا المتصفح حتى تمسحها. الزيارة تُسجّل تلقائيًا، والقراءة والفهم تختارهما أنت.':tab?'تستمر الرحلة والحوار في هذا التبويب حتى إغلاقه.':'الرحلة مؤقتة في هذه الصفحة.';
-  ui('manage').textContent=saved?'رحلتي · متزامنة':tab?'رحلتي · التبويب':'رحلتي';
+  ui('memory').textContent=saved?'تتزامن رحلتك بين تبويبات هذا المتصفح حتى تمسحها. الزيارة تُسجّل تلقائيًا، والقراءة والفهم تختارهما أنت.':tab?'تستمر الرحلة والحوار في هذا التبويب حتى إغلاقه.':routeActive?'تُحفظ محطات التنقل تلقائيًا في هذا التبويب حتى إغلاقه. الحوار لا ينتقل إلا بإذن الحفظ.':'محطات الرحلة تنتقل تلقائيًا عند اختيار الخطوة القادمة. الحوار مؤقت في هذه الصفحة.';
+  ui('manage').textContent=saved?'رحلتي · متزامنة':tab||routeActive?'رحلتي · التبويب':'رحلتي';
   ui('free').hidden=!state.readingPath||state.readingPath==='free';
   ui('warning').textContent=storageWarning;
   const guide=nextGuide();
@@ -1342,31 +1437,12 @@ function render(){
   }
   const heading=document.createElement('strong');
   heading.textContent='خطوتك القادمة';
-  ui('hint').hidden=!guide.answer&&!guide.next;
-  const target=guide.next?link(guide.next):null;
-  if(guide.next==='#idea'&&!state.readingPath&&!guide.q&&key==='#cover'){
-    target.textContent='ابدأ بالفكرة والسؤال الأم ←';
-    ui('hint').replaceChildren(heading,target);
-  }else ui('hint').replaceChildren(heading,document.createTextNode(guide.answer),...(target?[target]:[]));
-  const choose=ui('paths');
-  choose.hidden=(!!state.readingPath&&state.readingPath!=='free') || key!=='#idea';
-  if(!choose.hidden&&state.messages.some(m=>m.id===state.pending&&m.context===contextOf(current)&&m.next))choose.hidden=true;
-  if(!choose.hidden){ui('hint').hidden=false;ui('hint').replaceChildren(heading,'كيف تحب أن تتابع بعد الفكرة والسؤال الأم؟')}
-  if(!choose.hidden && !choose.childElementCount){
-    for(const [choice,title] of [['short','المسار القصير'],['full','الوثيقة كاملة']]){
-      const a=document.createElement('a');a.textContent=title;a.href=rootPath('index.html#'+choice);
-      a.onclick=async e=>{
-        if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey||e.button)return;
-        e.preventDefault();
-        announce(choice);
-        await change(s=>{s.readingPath=choice;s.pending=null});
-        await visit(true);
-        // The document reader already handles these route hashes in place.
-        if(slot)location.hash=choice;
-        else location.assign(a.href);
-      };choose.append(a);
-    }
-  }
+  const here=document.createElement('span');here.className='jr-current-place';
+  here.textContent='أنت الآن في: '+itineraryTitle(itineraryKey(current)||'#cover');
+  ui('hint').hidden=false;
+  const target=guide.next?itineraryLink(guide.next):null;
+  ui('hint').replaceChildren(here,heading,document.createTextNode(guide.answer),...(target?[target]:[]));
+  ui('paths').hidden=true;
   const historyMark=JSON.stringify([contextOf(current),state.pending,state.messages.map(m=>m.id)]);
   if(historyMark!==dialogueMark){
     const history=document.createElement('details');
@@ -1410,6 +1486,7 @@ ui('temporary').onclick=()=>{
     // This tab declines restoration. The flag contains no journey data.
     sessionStorage.setItem(tempKey,'1');
     sessionStorage.removeItem(tabKey);
+    sessionStorage.removeItem(routeSessionKey);routeActive=false;routeOpenAt='';
     for(const k of [draftKey,pendingKey,openSourcesKey])sessionStorage.removeItem(k);
   }catch{notice('تعذّر تثبيت اختيار الخصوصية في هذا التبويب.');return}
   tab=false;temporary=true;storageWarning='';
@@ -1602,15 +1679,12 @@ function localAnswer(s,q,card,entity,check,rawQuestion=q){
     return reply('هل تقصد تسجيل القراءة للفقرة الظاهرة أم تريد توضيحًا؟');
   if(section&&/^(قرات|انهيت|اطلعت|فهمت)(?:\s|$)/.test(q)&&!/(وثيقة|[؟?]|لم |لكن|ما |غير | الا |قسم\s*\d)/.test(q)){
     const understood=q.startsWith('فهمت');
-    const next=fullPath[fullPath.indexOf(section)+1];
+    const next=recommendNext(s).next;
     return reply('سجّلت أنك '+(understood?'فهمت':'قرأت')+' «'+card.title+'».'+(next?' نتابع؟':' وصلت إلى نهاية الأقسام.'),next,{
       claims:{[section]:understood?'understood':'read'},readReport:understood?null:section
     });
   }
-  if(section&&/^(التالي|تابع|كمل|اكمل|بعدها)/.test(q)){
-    const next=fullPath[fullPath.indexOf(section)+1];
-    return reply(next?'هل نفتح «'+label(next)+'»؟':'وصلت إلى نهاية الأقسام.',next);
-  }
+  if(/^(التالي|تابع|كمل|اكمل|بعدها)(?:\s|$|[؟?!])/.test(q))return recommendNext(s);
   if(/فقرة|النص الاصلي|اقتباس/.test(q)){
     const excerpt=card.source?.find(item=>item.excerpt.length>55)?.excerpt;
     return reply(excerpt?'من «'+card.title+'» — «'+excerpt+'…»':'شرح مبسّط — '+repair(card));
@@ -2172,7 +2246,9 @@ if(slot && wantSources){
   setTimeout(()=>openSourceLibrary(true),0);
   window.addEventListener('load',()=>openSourceLibrary(true),{once:true});
 }else{
-  toggle(!!slot&&(!!history.state?.journeyOpen||!!returning));
+  const arrives=routeOpenAt&&(routeOpenAt.startsWith('#')?!!slot:routeOpenAt===route);
+  if(arrives){routeOpenAt='';saveRouteProgress();}
+  toggle(!!arrives||!!slot&&(!!history.state?.journeyOpen||!!returning));
 }
 // Preserve a saved checkpoint when the same component is opened in another tab.
 // An explicit deep link or a browser history return takes precedence.
