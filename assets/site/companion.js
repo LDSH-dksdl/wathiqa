@@ -2430,7 +2430,7 @@ function speakEliaa(text,control){
     return;
    }
    eliaaReplay=null;
-   eliaaWorker=eliaaWorker||new Worker(new URL('assets/site/eliaa/eliaa-worker.mjs?v=phrases2',base),{type:'module'});
+   eliaaWorker=eliaaWorker||new Worker(new URL('assets/site/eliaa/eliaa-worker.mjs?v=phrases3',base),{type:'module'});
    eliaaWorker.onerror=fail;
    eliaaWorker.onmessage=({data})=>{
     if(tag!==voiceRequest)return;

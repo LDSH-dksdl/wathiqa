@@ -94,21 +94,29 @@ async function synthesize(phones,rate){
 // A second WASM session costs substantial RAM. Restrict it to large desktops,
 // transfer the already verified bytes once, and fall back to serial inference.
 let spareBytes,helper;
-function alongside(phones,rate){
+function runHelper(message,transfer=[]){
   return new Promise((resolve,reject)=>{
-    if(!helper){
-      helper=new Worker(import.meta.url,{type:'module',name:'eliaa-phrase'});
-    }
     helper.onerror=event=>{event.preventDefault();reject(Error('worker'))};
-    helper.onmessage=({data})=>data.samples?resolve(data):reject(Error('worker'));
-    if(spareBytes){
-      helper.postMessage({bytes:spareBytes,voice,vocab,phones,rate},[spareBytes]);
-      spareBytes=null;
-    }else helper.postMessage({phones,rate});
+    helper.onmessage=({data})=>data.type==='error'?reject(Error('worker')):resolve(data);
+    helper.postMessage(message,transfer);
   }).catch(()=>{
-    helper?.terminate();helper=null;spareBytes=null;
+    helper.terminate();
+    helper=null;
     return null;
   });
+}
+async function prepareHelper(){
+  // Give the child time to load its module before the parent enters blocking
+  // WASM. Without a handshake, the first pair can run entirely in series.
+  const bytes=spareBytes;
+  spareBytes=null;
+  try{
+    helper=new Worker(import.meta.url,{type:'module',name:'eliaa-phrase'});
+    await runHelper({bytes,voice,vocab},[bytes]);
+  }catch{
+    helper?.terminate();
+    helper=null;
+  }
 }
 async function speak(text,rate){
   const segments=parts(text);
@@ -139,9 +147,13 @@ async function speak(text,rate){
   const [,lines]=await Promise.all([initializeEngine(),transcribe()]);
   if(!lines.length)throw Error('لا يوجد نص للنطق');
   for(let index=0;index<lines.length;){
-    const paired=index+1<lines.length && !!(spareBytes||helper);
+    if(index+1<lines.length&&spareBytes){
+      report('status',{message:'يجهّز رفيق القراءة معالجة الجمل على جهازك…'});
+      await prepareHelper();
+    }
+    const paired=index+1<lines.length && !!helper;
     report('generating',{index,total:lines.length,paired});
-    const pending=paired?alongside(lines[index+1],rate):null;
+    const pending=paired?runHelper({phones:lines[index+1],rate}):null;
     const first=await synthesize(lines[index],rate);
     const second=await pending;
     // A failed helper leaves the next index for the primary session.
@@ -158,6 +170,8 @@ if(self.name==='eliaa-phrase'){
       if(!session){
         voice=data.voice;vocab=data.vocab;
         session=await ort.InferenceSession.create(data.bytes,{executionProviders:['wasm']});
+        report('ready');
+        return;
       }
       const result=await synthesize(data.phones,data.rate);
       postMessage(result,[result.samples]);
