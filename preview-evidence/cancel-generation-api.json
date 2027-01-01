@@ -1,0 +1,15 @@
+{
+  "test": "cancel during live Eliaa inference",
+  "request_id": "8ccd9629-5473-4df2-b79a-82788e6847a9",
+  "text_characters": 882,
+  "at_cancel": {
+    "segments_done": 18,
+    "segments_total": 24
+  },
+  "cancel_response_status": 200,
+  "cancel_response": {
+    "cancelled": true
+  },
+  "speech_response_status": 409,
+  "final_active": []
+}

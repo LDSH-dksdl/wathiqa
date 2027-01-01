@@ -2206,7 +2206,7 @@ if(slot){
 const muteKey=storeKey+'.muted';
 let voiceMode=true, lastSpoken='', awaitInteraction=false;
 let lastAutoCue='',lastAutoContext='',lastAutoAt=0;
-let mic, speech, playing, stationVoiceTimer, micTimer, dynamicController, dynamicAudioUrl, voiceRequest=0, stationCue='', stationCueAt=0;
+let mic, speech, playing, stationVoiceTimer, micTimer, dynamicController, dynamicRequestId, dynamicAudioUrl, voiceRequest=0, stationCue='', stationCueAt=0;
 function preference(key){
   try{return localStorage.getItem(key)}catch{return null}
 }
@@ -2220,7 +2220,11 @@ function setMode(on){
 }
 function stopVoice(){
   ++voiceRequest;
+  if(dynamicController&&dynamicRequestId){
+    fetch('/__eliaa/cancel',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({requestId:dynamicRequestId}),keepalive:true,cache:'no-store'}).catch(()=>{});
+  }
   dynamicController?.abort();dynamicController=null;
+  dynamicRequestId=null;
   clearTimeout(micTimer);
   clearTimeout(stationVoiceTimer);
   awaitInteraction=false;
@@ -2365,14 +2369,15 @@ function speak(cue,control,automatic=false){
 async function speakDynamic(text,control){
   if(typeof text!=='string'||!text.trim()||text.length>1600)return;
   stopVoice();
-  const request=voiceRequest,controller=dynamicController=new AbortController();
+  const request=voiceRequest,controller=dynamicController=new AbortController(),requestId=dynamicRequestId=crypto.randomUUID();
   playing=control;control.textContent='يُحضّر الصوت…';ui('stop').hidden=false;
   notice('يُولّد صوت Eliaa على خادم المعاينة المحلي. اضغط إيقاف للمقاطعة.');
   try{
-    const response=await fetch('/__eliaa/speech',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text,rate:Number(ui('rate').value)}),signal:controller.signal,cache:'no-store'});
+    const response=await fetch('/__eliaa/speech',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({requestId,text,rate:Number(ui('rate').value)}),signal:controller.signal,cache:'no-store'});
     if(!response.ok)throw Error('speech-generation');
     const audio=await response.blob();
     if(request!==voiceRequest||controller.signal.aborted)return;
+    dynamicController=null;dynamicRequestId=null;
     dynamicAudioUrl=URL.createObjectURL(audio);
     const clip=new Audio(dynamicAudioUrl);clip.playbackRate=1;speech=clip;
     control.textContent='إيقاف الصوت الجاري';

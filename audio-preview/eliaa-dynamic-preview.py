@@ -2,6 +2,7 @@
 import io
 import json
 import os
+import re
 import sys
 from pathlib import Path
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -21,6 +22,9 @@ PORT = int(os.environ.get("ELIAA_PREVIEW_PORT", "3000"))
 LIMIT = 1600
 RATE = 24000
 lock = threading.Lock()
+request_lock = threading.Lock()
+active_requests = {}
+cancelled_total = 0
 model = voice = phonemize = None
 
 
@@ -47,22 +51,32 @@ def load_model():
     phonemize = lambda text: text_to_phonemes(text, g2p)
 
 
-def generate(text, speed):
+def generate(text, speed, request_id, cancel_event):
     phrases=[]
-    for phrase in text.replace("؟", "?").split("."):
+    for phrase in re.split(r"(?<=[.!?؟؛])\s*", text):
         phrase=phrase.strip()
         while phrase:
             words=phrase.split()
             if not words: break
-            take=min(len(words),90)
+            take=min(len(words),22)
             while take and len(phonemize(" ".join(words[:take])))>510:take-=1
             if not take:raise ValueError("Speech segment too long")
             phrases.append(phonemize(" ".join(words[:take])))
             phrase=" ".join(words[take:])
     chunks=[]
     with torch.inference_mode():
-        for phones in phrases:
+        for index, phones in enumerate(phrases):
+            if cancel_event.is_set():
+                raise InterruptedError("Synthesis cancelled")
+            with request_lock:
+                state=active_requests.get(request_id)
+                if state is None or state["cancel"].is_set():
+                    raise InterruptedError("Synthesis cancelled")
+                state["done"]=index
+                state["total"]=len(phrases)
             chunks.append(model(phones,voice[len(phones)-1],speed,return_output=False).cpu().numpy().reshape(-1))
+        if cancel_event.is_set():
+            raise InterruptedError("Synthesis cancelled")
     samples=np.concatenate([np.concatenate((chunk,np.zeros(RATE//8,dtype=np.float32))) for chunk in chunks])
     stream=io.BytesIO()
     with wave.open(stream,"wb") as out:
@@ -76,22 +90,47 @@ class Handler(SimpleHTTPRequestHandler):
     def log_message(self,*args):pass
     def do_GET(self):
         if self.path=="/__eliaa/status":
-            body=json.dumps({"ready":model is not None,"voice":"Eliaa","scope":"local preview"}).encode()
+            with request_lock:
+                active=[{"segments_done":item["done"],"segments_total":item["total"]} for item in active_requests.values()]
+                cancelled=cancelled_total
+            body=json.dumps({"ready":model is not None,"voice":"Eliaa","scope":"local preview","active_synthesis":active,"cancelled_total":cancelled}).encode()
             self.send_response(200);self.send_header("Content-Type","application/json");self.send_header("Content-Length",str(len(body)));self.end_headers();self.wfile.write(body);return
         return super().do_GET()
     def do_POST(self):
-        if self.path!="/__eliaa/speech":self.send_error(404);return
+        if self.path not in ("/__eliaa/speech","/__eliaa/cancel"):self.send_error(404);return
         if self.headers.get_content_type()!="application/json":self.send_error(415);return
         size=int(self.headers.get("Content-Length","0"))
         if not 1<=size<=10000:self.send_error(413);return
+        registered=False
         try:
-            payload=json.loads(self.rfile.read(size));text=payload["text"]
+            payload=json.loads(self.rfile.read(size))
+            request_id=str(payload.get("requestId", ""))
+            if not re.fullmatch(r"[a-f0-9-]{36}",request_id):raise ValueError
+            if self.path=="/__eliaa/cancel":
+                global cancelled_total
+                with request_lock:
+                    state=active_requests.get(request_id)
+                    if state:
+                        state["cancel"].set()
+                        cancelled_total+=1
+                body=json.dumps({"cancelled":bool(state)}).encode()
+                self.send_response(200);self.send_header("Content-Type","application/json");self.send_header("Cache-Control","no-store");self.send_header("Content-Length",str(len(body)));self.end_headers();self.wfile.write(body);return
+            text=payload["text"]
             speed=float(payload.get("rate",1))
             if not isinstance(text,str) or not text.strip() or len(text)>LIMIT or speed not in (.82,1,1.12):raise ValueError
+            cancel_event=threading.Event()
+            with request_lock:
+                active_requests[request_id]={"cancel":cancel_event,"done":0,"total":None}
+                registered=True
             with lock:
-                load_model();wav=generate(text,speed)
+                load_model();wav=generate(text,speed,request_id,cancel_event)
+        except InterruptedError:
+            self.send_response(409);self.send_header("Cache-Control","no-store");self.send_header("Content-Length","0");self.end_headers();return
         except Exception:
             self.send_error(422,"Local Eliaa synthesis failed");return
+        finally:
+            if registered:
+                with request_lock:active_requests.pop(request_id,None)
         self.send_response(200);self.send_header("Content-Type","audio/wav");self.send_header("Cache-Control","no-store");self.send_header("Content-Length",str(len(wav)));self.end_headers()
         try:self.wfile.write(wav)
         except BrokenPipeError:pass

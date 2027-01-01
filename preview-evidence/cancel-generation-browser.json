@@ -1,0 +1,13 @@
+{
+  "test": "reader pressed stop while Eliaa was generating a long synthetic reply",
+  "synthetic_test_payload_characters": 1500,
+  "active_at_cancel": {
+    "segments_done": 0,
+    "segments_total": 23
+  },
+  "cancel_api_request_observed": true,
+  "server_cancelled_total_delta": 1,
+  "active_after_cancel": [],
+  "speech_audio_returned": false,
+  "page_errors": []
+}
