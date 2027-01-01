@@ -1262,7 +1262,7 @@ function message(m,historical=false,showPlace=historical){
     if(m.move)article.append(button('افتح تدريب المعلم',()=>openTrainingMove()));
     const cue=voiceReply(m);
     if(cue)row.append(button('استمع إلى توجيه قصير',e=>speak(cue,e.currentTarget)));
-    if(m.answer){const d=button('استمع إلى الرد',e=>speakEliaa(m.answer,e.currentTarget));d.dataset.eliaa='true';row.append(d)}
+    if(m.answer){const d=button('استمع إلى الرد',e=>{if(!voiceMode)return notice('الصوت مكتوم. شغّله للاستماع إلى الرد.');if(!state.messages.some(x=>x.id===m.id))return notice('حُذف هذا الرد من الحوار.');speakEliaa(m.answer,e.currentTarget)});d.dataset.eliaa='true';row.append(d)}
   }
   const options=document.createElement('details'),caption=document.createElement('summary');caption.textContent='خيارات الرد';options.append(caption);
   if(!m.summary){const handoffButton=button('انقل السؤال للمساعد',()=>handoff(m.q));handoffButton.className='assistant-handoff';(m.referral?row:options).append(handoffButton);}
@@ -1475,6 +1475,7 @@ async function guideFollow(id,sideTrip=false){
 function renderGuidance(){
   const area=ui('training');
   if(!area)return;
+  if(ui('panel').hidden){area.hidden=true;return}
   const id=guideCardId();
   const keepLocalOpen=area.querySelector('.jr-component-itinerary')?.open||false;
   const keepGeneralOpen=area.querySelector('.jr-general-itinerary')?.open||false;
@@ -2584,6 +2585,7 @@ ui('settings').onclick=()=>{
   if(!section.hidden)section.scrollIntoView({block:'nearest'});
 };
 ui('replay').onclick=()=>{
+  if(!voiceMode){notice('الصوت مكتوم. شغّله لإعادة الاستماع.');return}
   const text=pendingAudio||lastHeard||(!ui('insight').hidden&&ui('insight').textContent);
   if(text)speakEliaa(text,null,pendingAudio?autoPlace:'');else notice('لا يوجد شرح سابق لإعادته.');
 };
