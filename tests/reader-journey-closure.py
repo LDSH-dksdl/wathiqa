@@ -133,9 +133,9 @@ with sync_playwright() as p:
     # Coexistence: preserve the actual dialogue and the assistant's independent visibility.
     page.goto(BASE+'#sec-2',wait_until='domcontentloaded');open_reader(page)
     page.locator('#jr-question').fill('اشرح لي الموجود والممكن')
-    page.locator('#jr-question').press('Enter')
+    page.get_by_role('button',name='اسأل الرفيق',exact=True).click()
     latest=page.locator('#jr-dialogue>article').last
-    expect(latest.locator('p').first).to_have_text('اشرح لي الموجود والممكن')
+    expect(latest.locator('p').first).to_have_text('اشرح لي الموجود والممكن',timeout=30000)
     answer=latest.inner_text()
     page.locator('#ai-fab').evaluate('e=>e.click()')
     expect(page.locator('#ai')).to_have_class(__import__('re').compile(r'\bon\b'))

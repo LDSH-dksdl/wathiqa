@@ -597,6 +597,7 @@ const fullPath=Array.from({length:21},(_,i)=>'#sec-'+(i+1));
  }
  function stationNode(id,meta){
    const target=meta.target||'';
+   if(id==='ref.guide')return byId('explorer-tour');
    if(target.startsWith('click:'))return document.querySelector(target.slice(6));
    if(id.startsWith('world.'))return document.querySelector('#stepper [data-i="'+id.slice(6)+'"]');
    if(target.startsWith('binding:ref.'))return document.querySelector('button[data-t="'+id.slice(4)+'"]');
@@ -616,6 +617,7 @@ const fullPath=Array.from({length:21},(_,i)=>'#sec-'+(i+1));
    const meta=guidanceManifest?.cardIndex[id];
    if(meta?.page!==guidePage())return;
    const activated=await activateGuidance(id);
+   await new Promise(resolve=>requestAnimationFrame(resolve));
    const node=stationNode(id,meta);
    for(let detail=node?.closest('details');detail;detail=detail.parentElement?.closest('details'))detail.open=true;
    if(!activated||!node?.getClientRects().length){
@@ -1382,8 +1384,11 @@ async function activateGuidance(id, seen=new Set()){
     if(step)document.querySelector('#stepper [data-i="'+step[1]+'"]')?.click();
   }
   if(route==='references/'){
+    if(id==='ref.guide'){byId('tour-open').click();return byId('explorer-tour').open;}
+    if(byId('explorer-tour')?.open)byId('tour-close').click();
     if(id.startsWith('ref.')&&card.entry.target.startsWith('binding:')){
       byId('t-browse').click();
+      await new Promise(resolve=>requestAnimationFrame(resolve));
       stationNode(id,card.entry)?.click();
     }else if(/^#t-/.test(card.entry.target))stationNode(id,card.entry)?.click();
   }
