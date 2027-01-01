@@ -70,7 +70,7 @@ const openSourcesKey=storeKey+'.openSources';
 const tempKey=storeKey+'.temporary';
 const tabKey=storeKey+'.tab';
 const routeSessionKey=storeKey+'.route';
-let routeActive=false,routeOpenAt='',routePlaces={},routeRestoring=false;
+let routeActive=false,routeOpenAt='',routePlaces={},routeRestoring=false,documentPlace=null;
 const draftKey=storeKey+'.assistantDraft';
 let tab=false,temporary=false,storageEpoch=null;
 try{storageEpoch=localStorage.getItem(epochKey)}catch{}
@@ -175,7 +175,7 @@ function change(edit, action='edit'){
   run();
 }
 function reset(){
-  routeActive=false;routeOpenAt='';routePlaces={};try{sessionStorage.removeItem(routeSessionKey)}catch{}
+  routeActive=false;routeOpenAt='';routePlaces={};documentPlace=null;try{sessionStorage.removeItem(routeSessionKey)}catch{}
   state=fresh(); saved=false; tab=false;paused=true; storageWarning='';trainingOpen=false;showCriterion=false;skippedGuidance=false;
   stopVoice();
   ui('question').value='';
@@ -447,7 +447,11 @@ const fullPath=Array.from({length:21},(_,i)=>'#sec-'+(i+1));
      if(!routeRestoring&&route&&Object.hasOwn(pages,route)&&current?.key?.split('#')[0]===route){
        routePlaces[route]={hash:componentHash(),card:guideCardId()||''};
      }
-     sessionStorage.setItem(routeSessionKey,JSON.stringify({version:1,visited,goal:Object.hasOwn(goals,state.goal)?state.goal:'',openAt:routeOpenAt,places:routePlaces}));
+     if(slot&&!restoring&&itinerary.includes(itineraryKey(current))){
+       const {key,mode,order,orientation,zoom,source,sheet,offset,x,edition}=current;
+       documentPlace={key,mode,order,orientation,zoom,source,sheet,offset,x,edition};
+     }
+     sessionStorage.setItem(routeSessionKey,JSON.stringify({version:1,documentPlace,visited,goal:Object.hasOwn(goals,state.goal)?state.goal:'',openAt:routeOpenAt,places:routePlaces}));
    }catch{storageWarning='تعذّر حفظ مسار التنقل تلقائيًا في هذا التبويب.';}
  }
  function restoreRouteProgress(){
@@ -456,6 +460,9 @@ const fullPath=Array.from({length:21},(_,i)=>'#sec-'+(i+1));
      const data=JSON.parse(sessionStorage.getItem(routeSessionKey));
      if(data?.version!==1||!Array.isArray(data.visited))return;
      routeActive=true;
+     const place=data.documentPlace;
+     if(place?.edition===edition&&itinerary.includes(itineraryKey(place))&&place.key.startsWith('#')&&
+        Number.isFinite(place.offset)&&Number.isInteger(place.sheet)&&/^\d+$/.test(place.source))documentPlace=place;
      routeOpenAt=itinerary.includes(data.openAt)?data.openAt:'';
      routePlaces=Object.fromEntries(Object.entries(data.places||{}).filter(([page,place])=>
        Object.hasOwn(pages,page)&&page&&typeof place?.hash==='string'&&place.hash.length<250&&
@@ -467,6 +474,11 @@ const fullPath=Array.from({length:21},(_,i)=>'#sec-'+(i+1));
    }catch{}
  }
  restoreRouteProgress();
+ const incomingDocumentPlace=slot&&documentPlace&&(
+   (routeOpenAt&&routeOpenAt===itineraryKey(documentPlace))||
+   (!routeOpenAt&&(!location.hash||itineraryKey({key:location.hash})===itineraryKey(documentPlace))&&
+     ['reload','back_forward'].includes(performance.getEntriesByType('navigation')[0]?.type))
+ )?documentPlace:null;
  const routeArrival=routeOpenAt===route&&!!route;
  const routeRestore=routePlaces[route];
  routeRestoring=!!routeRestore&&!!routeRestore.card&&(routeArrival||routeRestore.hash===componentHash());
@@ -1676,7 +1688,7 @@ ui('temporary').onclick=()=>{
     // This tab declines restoration. The flag contains no journey data.
     sessionStorage.setItem(tempKey,'1');
     sessionStorage.removeItem(tabKey);
-    sessionStorage.removeItem(routeSessionKey);routeActive=false;routeOpenAt='';routePlaces={};routeRestoring=false;
+    sessionStorage.removeItem(routeSessionKey);routeActive=false;routeOpenAt='';routePlaces={};routeRestoring=false;documentPlace=null;
     for(const k of [draftKey,pendingKey,openSourcesKey])sessionStorage.removeItem(k);
   }catch{notice('تعذّر تثبيت اختيار الخصوصية في هذا التبويب.');return}
   tab=false;temporary=true;storageWarning='';
@@ -2411,7 +2423,10 @@ document.addEventListener('visibilitychange',()=>{
 });
 window.addEventListener('pagehide',()=>{
   stopVoice();clearTimeout(timer);
-  if(!saved&&!tab)return;
+  if(!saved&&!tab){
+    if(routeActive&&!temporary&&!paused){current=position()||current;saveRouteProgress();}
+    return;
+  }
   const point=position()||current;
   if(point&&!removed){
     // Match the history entry to a visit without putting dialogue in the URL or history.
@@ -2486,6 +2501,7 @@ guidanceReady.then(async()=>{
     if(candidate&&guidanceManifest?.cardIndex[candidate]?.page===guidePage())await followLocalStation(candidate);
   }finally{routeRestoring=false;saveRouteProgress();render();}
 });
+if(!returning&&incomingDocumentPlace)returning=incomingDocumentPlace;
 if(returning){current=returning;resume(returning)}
 else visit();
 render();
