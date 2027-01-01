@@ -1,7 +1,7 @@
 name: Reader-first companion candidate
 on:
   push:
-    branches: [review/companion-reader-first-20270101, review/companion-next-step-20270101, review/companion-circle-20270101, review/companion-compass-motion-20270101, review/companion-header-motion-20270101]
+    branches: [review/companion-reader-first-20270101, review/companion-next-step-20270101, review/companion-circle-20270101, review/companion-compass-motion-20270101, review/companion-header-motion-20270101, review/companion-ordered-journey-20270101]
 permissions:
   contents: read
 jobs:

@@ -145,6 +145,80 @@ with sync_playwright() as p:
             toggle.evaluate('e=>e.click()')
             expect(page.locator('#jr-name')).not_to_be_visible()
             record(width=width,component=path,control='44x44 circle, original seal only, opens and closes')
+        # A fresh reader follows the ordered journey, without a save button or reading reports.
+        ordered=browser.new_context(viewport={'width':width,'height':870 if width>500 else 844})
+        journey=ordered.new_page()
+        journey.set_default_timeout(20000)
+        journey.route('**/*',route)
+        unexpected=[]
+        journey.on('dialog',lambda dialog:(unexpected.append(dialog.message),dialog.dismiss()))
+        journey.goto('http://127.0.0.1:8765/',wait_until='domcontentloaded')
+        journey.evaluate("document.querySelector('#document-tour-auto[open] .document-tour-auto-skip')?.click()")
+        journey.locator('#jr-toggle').evaluate('e=>{if(e.ariaExpanded!=="true")e.click()}')
+        expect(journey.locator('#jr-training .jr-itinerary')).to_be_visible(timeout=20000)
+        expect(journey.locator('#jr-hint a')).to_have_attribute('href','#idea')
+        picker=journey.locator('#jr-training .jr-itinerary')
+        picker.locator('summary').click()
+        stations=picker.locator('a[data-station]').evaluate_all("els=>els.map(e=>({key:e.dataset.station,text:e.textContent,href:e.getAttribute('href')}))")
+        keys=[item['key'] for item in stations]
+        assert keys[:2]==['#idea','#sec-ob'],keys
+        assert [k for k in keys if k.startswith('#sec-') and k[5:].isdigit()]==[f'#sec-{i}' for i in range(1,22)]
+        assert len(keys)==len(set(keys)) and keys[-1]=='#decision'
+        assert keys[keys.index('#sec-12')+1]=='annex/'
+        assert keys[keys.index('#sec-16')+1]=='map.html'
+        assert not any(t in [item['text'] for item in stations] for t in ['أدوات الوثيقة','اسأل المساعد','البحث المحلي','مقترح للمؤلف','مكتبة المصادر','ملفات المشروع','مدخل الفيديوهات'])
+        assert picker.locator('.jr-itinerary-group>strong').count()==6
+        assert picker.locator('.jr-itinerary-group>strong').first.evaluate("e=>getComputedStyle(e).backgroundColor")=='rgb(245, 232, 206)'
+        journey.screenshot(path=str(OUT/f'ordered-list-{width}.png'))
+        picker.locator('summary').click()
+        def hint_target(expected):
+            expect(journey.locator('#jr-hint a')).to_have_attribute('href',expected,timeout=20000)
+        def advance():
+            journey.locator('#jr-hint a').evaluate('e=>e.click()')
+        def choose_station(key):
+            menu=journey.locator('#jr-training .jr-itinerary')
+            expect(menu).to_be_visible()
+            menu.evaluate('e=>e.open=true')
+            menu.locator('a[data-station="'+key+'"]').evaluate('e=>e.click()')
+        hint_target('#idea')
+        advance()
+        hint_target('#sec-ob')
+        expect(journey.locator('#jr-hint .jr-current-place')).to_contain_text('الفكرة في صفحة واحدة')
+        advance()
+        hint_target('#sec-1')
+        expect(journey.locator('#jr-hint .jr-current-place')).to_contain_text('عرض المشروع')
+        advance()
+        hint_target('#sec-2')
+        expect(journey.locator('#jr-hint .jr-current-place')).to_contain_text('من أين بدأ المشروع')
+        record(width=width,route='cover -> idea -> project presentation -> sec-1 -> sec-2; no reading report')
+        choose_station('#sec-12')
+        expect(journey.locator('#jr-training h3')).to_have_text('الحزم السبع',timeout=20000)
+        expect(journey.locator('#jr-hint a')).to_contain_text('الملحق التنفيذي')
+        advance()
+        journey.wait_for_url('**/annex/**',timeout=20000)
+        expect(journey.locator('#jr-panel')).to_be_visible(timeout=20000)
+        expect(journey.locator('#jr-hint .jr-current-place')).to_contain_text('الملحق التنفيذي')
+        expect(journey.locator('#jr-hint a')).to_contain_text('الجهات ونصيب كل جهة')
+        snap=journey.evaluate("JSON.parse(sessionStorage.getItem('wathiqa.reading-journey.route'))")
+        assert '#idea' in snap['visited'] and '#sec-ob' in snap['visited'] and '#sec-12' in snap['visited'],snap
+        assert set(snap)=={'version','visited','goal','openAt'},snap
+        assert journey.evaluate("localStorage.getItem('wathiqa.reading-journey')===null && sessionStorage.getItem('wathiqa.reading-journey.tab')===null")
+        assert journey.locator('#jr-dialogue article').count()==0
+        advance()
+        journey.wait_for_url('**/#sec-13',timeout=20000)
+        expect(journey.locator('#jr-panel')).to_be_visible(timeout=20000)
+        expect(journey.locator('#jr-hint .jr-current-place')).to_contain_text('الجهات ونصيب كل جهة')
+        expect(journey.locator('#jr-hint a')).to_contain_text('مستكشف الحركات')
+        choose_station('#sec-16')
+        expect(journey.locator('#jr-hint a')).to_contain_text('التجارب العالمية',timeout=20000)
+        advance()
+        journey.wait_for_url('**/map.html*',timeout=20000)
+        expect(journey.locator('#jr-panel')).to_be_visible(timeout=20000)
+        expect(journey.locator('#jr-hint .jr-current-place')).to_contain_text('التجارب العالمية')
+        expect(journey.locator('#jr-hint a')).to_contain_text('معرض التجارب')
+        assert not unexpected,unexpected
+        record(width=width,route='sec-12 -> annex -> sec-13; sec-16 -> world experiences; navigation only automatically saved; no dialogs',stations=len(keys))
+        ordered.close()
         ctx.close()
     browser.close()
 record(status='passed')
