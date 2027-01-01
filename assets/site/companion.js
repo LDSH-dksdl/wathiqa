@@ -520,7 +520,7 @@ const fullPath=Array.from({length:21},(_,i)=>'#sec-'+(i+1));
  }
  function componentPicker(id){
    const details=document.createElement('details');details.className='jr-itinerary jr-component-itinerary';
-   const summary=document.createElement('summary');summary.textContent='محطات هذا التبويب';
+   const summary=document.createElement('summary');summary.textContent='محطات هذا التبويب · '+(guidanceManifest.cardIndex[id]?.title||itineraryTitle(route));
    details.append(summary);
    const [main,extra]=localStationGroups();
    const list=document.createElement('div');list.className='jr-itinerary-list';
@@ -1200,6 +1200,7 @@ function guideCardId(){
   if(current?.detail)return current.detail;
   if(key.startsWith('#')&&index[key.slice(1)])return key.slice(1);
   const page=guidePage(),params=new URLSearchParams(location.hash.slice(1));
+  if(route==='explore.html'&&params.has('compare-kind')&&index['explore.compare'])return 'explore.compare';
   for(const name of ['e','move','trace']){
     const value=params.get(name);
     if(value){
@@ -1302,6 +1303,8 @@ function renderGuidance(){
   const area=ui('training');
   if(!area)return;
   const id=guideCardId();
+  const keepLocalOpen=area.querySelector('.jr-component-itinerary')?.open||false;
+  const keepGeneralOpen=area.querySelector('.jr-general-itinerary')?.open||false;
   if(area.dataset.card!==id){area.hidden=true;area.replaceChildren();area.dataset.card=id||''}
   if(!id){guideRender++;area.hidden=true;return}
   const hasReply=state.messages.some(m=>m.id===state.pending&&m.context===contextOf(current));
@@ -1316,13 +1319,6 @@ function renderGuidance(){
     const intro=document.createElement('p');intro.textContent=card.brief||card.aim;
     // Keep the station title; once dialogue starts, avoid showing the brief above every answer.
     intro.hidden=hasReply&&!trainingOpen;
-    const select=document.createElement('select');select.setAttribute('aria-label','اختر موضوع التوجيه في هذا المكون');
-    const page=guidePage();
-    for(const [key,item] of Object.entries(guidanceManifest.cardIndex))if(item.page===page){
-      const option=new Option(item.title,key);select.add(option);
-    }
-    if([...select.options].some(o=>o.value===id))select.value=id;
-    select.onchange=()=>{manualCard=select.value;manualFor=current?.key||route;trainingOpen=false;showCriterion=false;renderGuidance()};
     const source=document.createElement('p');source.className='excerpt';
     source.textContent=card.source?.[0]?.excerpt?.length>45?'فقرة مهمة من الوثيقة: '+card.source[0].excerpt+'…':'للفهم: '+repair(card);
     const row=document.createElement('div');row.className='row';
@@ -1360,8 +1356,8 @@ function renderGuidance(){
     }
     if(hasReply&&!trainingOpen&&intro.textContent){const overview=document.createElement('p');overview.textContent=intro.textContent;more.append(overview);}
     if(source.textContent)more.append(source);
-    const localOpen=area.querySelector('.jr-component-itinerary')?.open||false;
-    const generalOpen=area.querySelector('.jr-general-itinerary')?.open||false;
+    const localOpen=area.querySelector('.jr-component-itinerary')?.open??keepLocalOpen;
+    const generalOpen=area.querySelector('.jr-general-itinerary')?.open??keepGeneralOpen;
     const general=itineraryPicker();general.classList.add('jr-general-itinerary');general.open=generalOpen;
     const local=!slot?componentPicker(id):null;if(local)local.open=localOpen;
     area.replaceChildren(title,intro,...(local?[local]:[]),general,primary,more);
@@ -1504,7 +1500,7 @@ function recommendNext(s){
     back.append(target);
   }
   const heading=document.createElement('strong');
-  heading.textContent='خطوتك القادمة';
+  heading.textContent=slot?'خطوتك القادمة':'المحطة التالية في الرحلة العامة';
   const here=document.createElement('span');here.className='jr-current-place';
   here.textContent='أنت الآن في: '+itineraryTitle(itineraryKey(current)||'#cover');
   ui('hint').hidden=false;
