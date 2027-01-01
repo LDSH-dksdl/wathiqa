@@ -5,8 +5,8 @@ from pathlib import Path
 from urllib.parse import urlsplit
 from playwright.sync_api import sync_playwright, expect
 WIDTH=int(os.environ.get('WIDTH','1366'))
-BASE='http://127.0.0.1:8765/'
-OUT=Path('journey-closure-evidence'); OUT.mkdir(exist_ok=True)
+BASE=os.environ.get('BASE','http://127.0.0.1:8765/')
+OUT=Path(os.environ.get('OUT','journey-closure-evidence')); OUT.mkdir(exist_ok=True)
 events=[]
 def record(**v):
     events.append(v)
@@ -38,7 +38,9 @@ def read_route(page):
     return page.evaluate("JSON.parse(sessionStorage.getItem('wathiqa.reading-journey.route'))")
 def privacy(page):
     data=read_route(page)
-    assert data and set(data)=={'version','visited','goal','openAt','places'},data
+    assert data and set(data)=={'version','visited','goal','openAt','places','documentPlace'},data
+    place=data.get('documentPlace')
+    if place: assert set(place)<={'key','mode','order','orientation','zoom','source','sheet','offset','x','edition'}
     assert all(set(v)=={'hash','card'} for v in data['places'].values()),data
     assert page.evaluate("localStorage.getItem('wathiqa.reading-journey')===null && sessionStorage.getItem('wathiqa.reading-journey.tab')===null")
     return data
