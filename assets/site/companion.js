@@ -175,6 +175,9 @@ function change(edit, action='edit'){
   run();
 }
 function reset(){
+  try{sessionStorage.removeItem(historyKey())}catch{}
+  ui('insight').hidden=true;ui('insight').textContent='';sourceCard=null;
+  explained.clear();recentIdeas.length=0;lastHeard='';eliaaReplay=null;
   routeActive=false;routeOpenAt='';routePlaces={};documentPlace=null;try{sessionStorage.removeItem(routeSessionKey)}catch{}
   state=fresh(); saved=false; tab=false;paused=true; storageWarning='';trainingOpen=false;showCriterion=false;skippedGuidance=false;
   stopVoice();
@@ -185,7 +188,7 @@ function reset(){
   try{
     for(const k of [pendingKey,draftKey,openSourcesKey])sessionStorage.removeItem(k);
   }catch{}
-  lastSpoken='';
+
   ui('review').hidden=true;
   ui('summary').value='';
   render();
@@ -209,7 +212,8 @@ function sync(){
       const retained=new Set(data.messages.map(item=>item.id));
       if(data.dialogue!==state.dialogue || state.messages.some(m=>!retained.has(m.id))){
         stopVoice();
-        lastSpoken='';
+
+        lastHeard='';eliaaReplay=null;
         if(data.dialogue!==state.dialogue)discardSummary();
       }
       state=data;render();
@@ -281,12 +285,12 @@ function visit(force=false,leaving=false){
     if(slot||manualFor!==point.key)manualCard='';
     manualEntity='';
     trainingOpen=showCriterion=false;notice('');
-    lastSpoken='';
+
     if(speech)stopVoice();
   }
   current=point;
   if(!temporary&&!paused)routeActive=true;
-  if(changedContext&&!leaving)scheduleStationVoice(contextOf(point));
+  if(!leaving)scheduleStationVoice();
   const mark=JSON.stringify(point);
   if(!force && mark===last)return;
   last=mark;
@@ -626,7 +630,7 @@ const fullPath=Array.from({length:21},(_,i)=>'#sec-'+(i+1));
    node.scrollIntoView({block:'start',behavior:'instant'});
    await visit(true);
    manualCard=id;manualFor=current?.key||route;trainingOpen=false;showCriterion=false;
-   saveRouteProgress();render();
+   saveRouteProgress();render();scheduleStationVoice();
  }
  function componentPicker(id){
    const details=document.createElement('details');details.className='jr-itinerary jr-component-itinerary';
@@ -1102,10 +1106,10 @@ shadow.innerHTML=`
    <div id="jr-consent" hidden><small>الحفظ عبر التبويبات يبقي الرحلة والحوار في هذا المتصفح حتى المسح.</small>
     <div class="row"><button id="jr-tab">في هذا التبويب فقط</button><button id="jr-temporary">هذه الصفحة فقط</button></div>
    </div>
-   <div id="jr-hint"></div><div id="jr-paths" class="row" hidden></div>
+   <div id="jr-hint"></div><div id="jr-paths" class="row" hidden></div><p id="jr-insight" aria-live="polite" hidden></p>
    <div id="jr-training" hidden></div>
    <div id="jr-sounds" hidden>
-    <small>توجيهات الرحلة مسجّلة. «استمع إلى الرد» يولّد صوت Eliaa تجريبيًا على جهازك. <a href="${rootPath('assets/site/eliaa/NOTICE.txt')}" target="_blank" rel="noopener">تراخيص الصوت ومصدره</a></small>
+    <small>يقرأ Eliaa الشرح والردود على جهازك. العينة والتوجيهات القصيرة مسجّلة. <a href="${rootPath('assets/site/eliaa/NOTICE.txt')}" target="_blank" rel="noopener">تراخيص الصوت ومصدره</a></small>
     <button id="jr-sample">استمع إلى العينة</button>
     <div class="row"><select id="jr-rate" aria-label="سرعة النطق"><option value="0.82">بطيء</option><option value="1" selected>معتدل</option><option value="1.12">سريع</option></select>
      </div>
@@ -1138,18 +1142,18 @@ function toggle(open){
   ui('toggle').setAttribute('aria-expanded',String(open));
   ui('name').textContent='رفيق القراءة';
   ui('trail').hidden=!slot&&!open;
-  if(!open){stopVoice();notice('')}
+  if(!open){stopVoice();eliaaReplay=null;notice('')}
   if(slot)history.replaceState({...history.state,journeyOpen:open},'');
   if(open){
     render();
-    showCurrent();
+    showCurrent();scheduleStationVoice();
     if(state.messages.length)ui('scroll').scrollTop=ui('scroll').scrollHeight;
   }
 }
 ui('toggle').onclick=()=>{
   const opening=ui('panel').hidden;
   toggle(opening);
-  if(opening)announce(guideText());
+  if(opening&&voiceMode){authorize();scheduleStationVoice()}
 };
 shadow.addEventListener('keydown',e=>{
   if(e.key==='Escape'&&!ui('panel').hidden){
@@ -1178,7 +1182,7 @@ function station(v,active=false){
     if(target.autoRoute&&itinerary.includes(itineraryKey(target))){e.preventDefault();followItinerary(itineraryKey(target));return;}
     if(target.key.split('#')[0]===route){
       e.preventDefault();
-      announce('back');
+      scheduleStationVoice();
     }
     returnTo(target);
   };
@@ -1191,7 +1195,6 @@ function openSourceLibrary(dismissAutoTour=false){
   const fab=byId('wq-kb-fab'),panel=byId('wq-kb-panel');
   if(!fab||!panel)return false;
   if(panel.hidden){
-    if(!ui('panel').hidden)toggle(false);
     fab.click();
   }
   return !panel.hidden;
@@ -1208,7 +1211,7 @@ function link(key){
     // Flush the position even when navigation beats the scroll debounce.
     visit(true);
     if(path!==route)returnTo({key});
-    else if(steps[key])announce(key==='#idea'?'choice':spokenSteps[key]);
+    else if(steps[key])scheduleStationVoice();
   };
   if(key==='#wq-kb-fab'){
     if(slot)a.onclick=event=>{event.preventDefault();openSourceLibrary()};
@@ -1259,13 +1262,13 @@ function message(m,historical=false,showPlace=historical){
     if(m.move)article.append(button('افتح تدريب المعلم',()=>openTrainingMove()));
     const cue=voiceReply(m);
     if(cue)row.append(button('استمع إلى توجيه قصير',e=>speak(cue,e.currentTarget)));
-    if(m.answer&&m.answer.length<=1600){const d=button('استمع إلى الرد',e=>speakEliaa(m.answer,e.currentTarget));d.dataset.eliaa='true';row.append(d)}
+    if(m.answer){const d=button('استمع إلى الرد',e=>{if(!voiceMode)return notice('الصوت مكتوم. شغّله للاستماع إلى الرد.');if(!state.messages.some(x=>x.id===m.id))return notice('حُذف هذا الرد من الحوار.');speakEliaa(m.answer,e.currentTarget)});d.dataset.eliaa='true';row.append(d)}
   }
   const options=document.createElement('details'),caption=document.createElement('summary');caption.textContent='خيارات الرد';options.append(caption);
   if(!m.summary){const handoffButton=button('انقل السؤال للمساعد',()=>handoff(m.q));handoffButton.className='assistant-handoff';(m.referral?row:options).append(handoffButton);}
   options.append(button('حذف',()=>{
     stopVoice();
-    lastSpoken='';
+    lastHeard='';eliaaReplay=null;
     change(s=>{s.messages=s.messages.filter(x=>x.id!==m.id);if(s.pending===m.id)s.pending=null});
     ui('question').focus();
   }));
@@ -1276,7 +1279,7 @@ function message(m,historical=false,showPlace=historical){
 function guidePage(){return route?route.endsWith('/')?route+'index.html':route:'index.html'}
 let lastDetail;
 function activeDetail(){
-  if(!['national-readiness/','national-readiness/institutional.html'].includes(route))return;
+  if(slot)return;
   const details=[...document.querySelectorAll('details')];
   const open=details.filter(el=>el.open&&el.getClientRects().length);
   const el=open.includes(lastDetail)?lastDetail:open.length===1?open[0]:null;
@@ -1472,6 +1475,7 @@ async function guideFollow(id,sideTrip=false){
 function renderGuidance(){
   const area=ui('training');
   if(!area)return;
+  if(ui('panel').hidden){area.hidden=true;return}
   const id=guideCardId();
   const keepLocalOpen=area.querySelector('.jr-component-itinerary')?.open||false;
   const keepGeneralOpen=area.querySelector('.jr-general-itinerary')?.open||false;
@@ -1499,7 +1503,7 @@ function renderGuidance(){
       trainingOpen=true;showCriterion=false;skippedGuidance=false;
       const token=uid();
       await change(s=>{s.guidanceResult=null;s.guidancePending={card:id,check:id,token,dialogue:s.dialogue,context:contextOf(current)}});
-      ui('question').focus();announce('review');
+      ui('question').focus();
     });
     start.dataset.startPractice='1';row.append(start);
     const next=state.readingPath==='full'&&fullPath.includes('#'+id)?
@@ -1723,6 +1727,7 @@ ui('tab').onclick=async()=>{
   if(tab){visit(true);notice('ستجد هدفك وحوارك عند التنقل في هذا التبويب.')}
 };
 ui('temporary').onclick=()=>{
+  eliaaReplay=null;
   try{
     // This tab declines restoration. The flag contains no journey data.
     sessionStorage.setItem(tempKey,'1');
@@ -1748,7 +1753,7 @@ ui('goal').onchange=async e=>{
     s.goal=goal;s.guidancePending=null;s.guidanceResult=null;trainingOpen=false;
     s.pending=uid();s.messages.push({...m,q:goals[goal],id:s.pending,at:Date.now(),context,place:card?.title||label(current.key)});
   });
-  announce(voiceReply(m));
+  narrate(m.answer);
   ui('scroll').scrollTop=ui('scroll').scrollHeight;
 };
 ui('free').onclick=()=>{
@@ -1758,7 +1763,7 @@ ui('free').onclick=()=>{
 ui('status').onchange=async e=>{
   const value=e.target.value,key=current.key;
   await change(s=>{const v=s.visits.find(p=>p.key===key);if(v){v.status=value;v.corrected=Date.now();s.pending=null}});
-  announceGuide();
+  scheduleStationVoice();
 };
 ui('remove').onclick=()=>{
   const key=current.key;
@@ -1769,7 +1774,7 @@ ui('remove').onclick=()=>{
 ui('clearChat').onclick=()=>{
   if(!confirm('مسح حوار الرفيق فقط؟'))return;
   stopVoice();
-  lastSpoken='';discardSummary();
+  lastHeard='';eliaaReplay=null;discardSummary();
   change(s=>{s.messages=[];s.pending=null;s.guidancePending=null;s.guidanceResult=null;s.guidanceFrames=[];trainingOpen=false;s.dialogue=uid()});
   notice('مُسح حوار الرفيق.');
 };
@@ -1974,11 +1979,11 @@ async function discuss(question,card,entity,previous){
   if(!subject)return null;
   if(subject===best?.record&&ranked[1]?.score===best.score&&ranked[1].record.title!==subject.title&&!follow)
     return {guided:true,answer:'هل تقصد «'+subject.title+'» أم «'+ranked[1].record.title+'»؟'};
-  if(previous?.practice&&subject.id===previous.subject&&/شاهد|دليل|قياس|نجاح|نتيج/.test(question)&&!(/مصدر|مرجع|مراجع/.test(question))){
+  if((previous?.practice||follow&&['sec-1','sec-2'].includes(subject.id))&&subject.id===previous?.subject&&/شاهد|دليل|قياس|نجاح|نتيج/.test(question)&&!(/مصدر|مرجع|مراجع/.test(question))){
     const example=subject.id==='sec-2'?'في مثال القاعة، إعلان الموعد الجديد ليس شاهدًا كافيًا. افحص هل تمكّن العاملون الذين فاتتهم الخدمة من الانتفاع بها بعد التعديل.':subject.id==='sec-1'?'قارن قدرة الطالب على تطبيق ما تعلمه في مهمة جديدة بإنجاز التدريب نفسه. لا يكفي عدد المتدربين.':subject.criterion;
-    if(example)return {guided:true,explicit,subject:subject.id,answer:example+' ما الملاحظة التي ستجعلك تعيد النظر في اقتراحك؟',cue:'review'};
+    if(example)return {guided:true,explicit,subject:subject.id,answer:previous.practice?example+' ما الملاحظة التي ستجعلك تعيد النظر في اقتراحك؟':'هذا مثال على ما يمكن التحقق منه، وليس إثباتًا لنتيجة وقعت. '+example,cue:'review'};
   }
-  if(/مصدر|مرجع|مراجع|استند|وسع|توسع|الاصل|اصلها|اصل المفهوم|من وين جاي/.test(question)){
+  if(/مصدر|مرجع|مراجع|استند|وسع|توسع|الاصل|اصلها|اصل المفهوم|من وين جاي/.test(question)||follow&&/دليل|شاهد/.test(question)&&!subject.evidence){
     const library=(await guideFile('library.json')).find(item=>item.id===subject.id);
     if(library?.synthesis?.length){
       const references=library.sources.map(item=>item.label).slice(0,2);
@@ -2074,13 +2079,15 @@ shadow.querySelector('form').onsubmit=async e=>{
   const question=ui('question').value.trim();
   if(!question)return;
   ++goalRequest;
-  stopVoice();lastSpoken='';
+  stopVoice();
   notice('');
+  if(voiceMode)authorize();
+  const request=voiceRequest;
   paused=false;
   const conversation=state.dialogue,submitted=contextOf(position()),caseId=byId('case')?.value;
   await visit();
   await guidanceReady;
-  const context=contextOf(current),id=guideCardId(),token=state.guidancePending?.token;
+  const context=contextOf(current),id=focusCard(),token=state.guidancePending?.token;
   const [card,entity,checks]=await Promise.all([guideCard(id),guideEntity(guideEntityId()),guideFile('checks.json')].map(p=>p.catch(()=>null)));
   const check=checks?.[id];
   const normalized=normalize(question);
@@ -2095,7 +2102,7 @@ shadow.querySelector('form').onsubmit=async e=>{
   const discussedCard=discussion?.subject&&guidanceManifest?.cardIndex[discussion.subject]?await guideCard(discussion.subject).catch(()=>null):card;
   const discussedEntity=discussion?.subject&&guidanceManifest?.entityIndex[discussion.subject]?await guideEntity(discussion.subject).catch(()=>null):entity;
   await change(s=>{
-    if(!current||submitted!==context||ui('question').value.trim()!==question||conversation!==s.dialogue||contextOf(position())!==context||id!==guideCardId()||caseId!==byId('case')?.value||token!==s.guidancePending?.token){
+    if(!current||submitted!==context||ui('question').value.trim()!==question||conversation!==s.dialogue||contextOf(position())!==context||id!==focusCard()||caseId!==byId('case')?.value||token!==s.guidancePending?.token){
       notice('تغيّر الموضع أو السؤال. راجع سؤالك هنا قبل الإرسال.');return;
     }
     const anchored=goalReply||navigationReply||routeReply||localAnswer(s,normalized,card,entity,check,question);
@@ -2126,7 +2133,7 @@ shadow.querySelector('form').onsubmit=async e=>{
   });
   const reply=state.messages.at(-1);
   if(reply&&reply.id===state.pending&&reply.q===question&&state.dialogue===conversation){
-    announce(voiceReply(reply));
+    answerVoice(reply.answer,request);
     if(reply.navigation==='library'&&slot)openSourceLibrary();
     else if(reply.navigation)await guideFollow(reply.navigation,true);
   }
@@ -2180,7 +2187,7 @@ ui('accept').onclick=async()=>{
     s.messages.push({id:s.pending,at:Date.now(),summary:true,context:contextOf(current),q:text,answer,next:guidance.next});
   });
   ui('scroll').scrollTop=ui('scroll').scrollHeight;
-  announce('summary');
+  narrate(answer);
 };
 document.addEventListener('wq-review-summary',event=>{
   if(typeof event.detail!=='string'||!event.detail.trim())return;
@@ -2203,11 +2210,11 @@ if(slot){
 }
 
 // Keep the mute preference separate from reading data, including page-only journeys.
-let eliaaWorker=null,eliaaContext=null,eliaaSource=null,eliaaQueue=[],eliaaDone=false,eliaaBusy=false,eliaaApproved=false;
+let eliaaWorker=null,eliaaContext=null,eliaaSource=null,eliaaQueue=[],eliaaReplay=null,eliaaBusy=false;
 const muteKey=storeKey+'.muted';
-let voiceMode=true, lastSpoken='', awaitInteraction=false;
-let lastAutoCue='',lastAutoContext='',lastAutoAt=0;
-let mic, speech, playing, stationVoiceTimer, micTimer, voiceRequest=0, stationCue='', stationCueAt=0;
+let voiceMode=true;
+
+let mic, speech, playing, stationVoiceTimer, micTimer, voiceRequest=0;
 function preference(key){
   try{return localStorage.getItem(key)}catch{return null}
 }
@@ -2221,10 +2228,10 @@ function setMode(on){
 }
 function stopVoice(){
   ++voiceRequest;
+  ++stationEpoch;autoPlace='';pendingAudio='';
   stopEliaa();
   clearTimeout(micTimer);
   clearTimeout(stationVoiceTimer);
-  awaitInteraction=false;
   const old=mic;
   mic=null;
   try{old?.abort()}catch{}
@@ -2243,7 +2250,7 @@ function activePage(){
 }
 window.addEventListener('blur',()=>{
   // Native consent dialogs can deliver a delayed blur after focus has returned.
-  if(!mic){stopVoice();return}
+  if(!mic){if(!document.hasFocus())stopVoice();return}
   const recording=mic;
   setTimeout(()=>{
     if(mic===recording && !document.hasFocus()){stopVoice();notice('')}
@@ -2311,38 +2318,128 @@ function voiceReply(m){
   if(m.answer.startsWith('لنراجع'))return 'review';
   return Object.hasOwn(spokenSteps,m.next)?spokenSteps[m.next]:'continue';
 }
-function guideText(){
-  if(!ui('paths').hidden)return 'choice';
-  const guide=nextGuide();
-  const pending=state.messages.find(m=>m.id===state.pending&&m.context===contextOf(current));
-  if(pending)return voiceReply(pending);
-  return guide.cue||voiceReply(guide)||spokenSteps[current?.key]||spokenSteps[route]||'continue';
+const consentKey=storeKey+'.eliaa-consent';
+let consent='',lastHeard='',pendingAudio='',autoPlace='',insightPlace='',stationEpoch=0;
+try{consent=sessionStorage.getItem(consentKey)||''}catch{}
+function authorize(retry=false){
+  if(consent==='yes')return true;
+  if(consent==='no'&&!retry)return false;
+  consent=confirm('يقرأ رفيق القراءة بصوت Eliaa محليًا دون إرسال النص. يحتاج إلى تنزيل نحو 344 MiB مرة واحدة إن سمح المتصفح بتخزينه. قد يستغرق التحضير وقتًا. هل تتابع؟')?'yes':'no';
+  try{sessionStorage.setItem(consentKey,consent)}catch{}
+  if(consent==='no')notice('تستمر القراءة نصيًا. يمكنك طلب الاستماع لاحقًا.');
+  return consent==='yes';
 }
-function scheduleStationVoice(context){
+function narrate(text){
+  if(text&&voiceMode&&activePage()&&consent==='yes')speakEliaa(text);
+}
+function focusCard(){
+  if(!guidanceManifest)return null;
+  if(route==='map.html'&&byId('modal')?.hidden===false){
+    const titles=byId('mtitle')?.textContent.split(' · ').map(t=>t.trim());
+    const id=Object.keys(guidanceManifest.cardIndex).find(k=>k.startsWith('exp.')&&titles?.includes(guidanceManifest.cardIndex[k].title));
+    if(id)return id;
+  }
+  if(route==='national-readiness/institutional.html'&&byId('f-index')?.getClientRects().length&&(!current?.detail||byId('select')?.contains(lastDetail))){
+    const cell='cell.'+byId('f-index').value;
+    if(guidanceManifest.cardIndex[cell])return cell;
+  }
+  return guideCardId();
+}
+let sourceCard;
+function readingFocus(){
+  const id=focusCard(),entity=guideEntityId();
+  const block=slot&&!current?.viewTab&&current?.block;
+  const source=current?.key==='#wq-kb-fab'&&sourceCard?.isConnected?sourceCard:null;
+  const record=source&&[source.dataset.section,source.dataset.kind,source.dataset.recordIndex];
+  return {id,entity,block,source,key:JSON.stringify([id,entity,block,state.goal,record])};
+}
+// Persist only public guide identifiers for this journey. Prose stays in memory.
+const explained=new Set(),recentIdeas=[];
+function historyKey(){return storeKey+'.ideas.'+state.id}
+function rememberPlace(key){
+  explained.add(key);
+  if((tab||saved)&&!temporary)try{sessionStorage.setItem(historyKey(),JSON.stringify([...explained].slice(-100)))}catch{}
+}
+function overlaps(text,other){
+  const words=new Set(questionWords(text)),prior=new Set(questionWords(other));
+  return [...words].filter(w=>prior.has(w)).length>=.66*Math.max(1,Math.min(words.size,prior.size));
+}
+async function insightFor({id,entity,block,source}){
+  const [card,item]=await Promise.all([guideCard(id),guideEntity(entity)]);
+  if(!card)return;
+  const node=block&&document.querySelector('[data-reading-key="'+CSS.escape(block)+'"]');
+  const passage=node&&!node.matches('.sec-open,.h2')&&!node.querySelector('button,a,nav,input')?
+    node.innerText.trim().split('\n').filter(line=>!line.includes('داخل هذا القسم')).join('\n'):'';
+  const subject=item||card;
+  const explanation=/^sec-\d+$/.test(id)?repair(subject):subject.repair||subject.brief;
+  const choices=[subject.condition,subject.evidence,subject.action,explanation,subject.brief,subject.criterion];
+  if(source){
+    const section=await guideCard('sec-'+source.dataset.section);
+    if(section)choices.unshift(section.criterion||section.brief);
+  }
+  const favored={decide:subject.condition,apply:subject.action,research:subject.evidence,learn:subject.brief}[state.goal];
+  const seen=recentIdeas.concat(state.messages.slice(-4).map(m=>m.answer));
+  const terms=new Set(questionWords(passage));
+  const rank=text=>questionWords(text).filter(w=>terms.has(w)).length+(text===favored?3:0);
+  const ideas=choices.filter(v=>typeof v==='string'&&v.trim()).map(v=>v.replace(/^جرّب هذه القراءة\. /,''))
+    .filter(v=>!seen.some(old=>overlaps(v,old))).sort((a,b)=>rank(b)-rank(a));
+  const idea=ideas[0];
+  if(!idea)return;
+  const anchor=passage.split(/[.؟!\n]/).find(s=>s.length>=24&&s.length<110&&!overlaps(s,idea));
+  const title=source?.querySelector('.wq-kb-cardtitle')?.textContent||subject.title||card.title;
+  const text=(source?'عند مراجعة «'+title+'»، من المفيد فحص الفكرة في سياق القسم. ':anchor?'عند عبارة «'+anchor.trim()+'»، ':'في «'+title+'»، ')+idea;
+  return {text,idea};
+}
+function scheduleStationVoice(){
   clearTimeout(stationVoiceTimer);
-  stationVoiceTimer=setTimeout(()=>{
-    if(contextOf(current)!==context||!voiceMode||!activePage()||mic||speech||ui('question').value.trim())return;
-    const pending=state.messages.find(m=>m.id===state.pending&&m.context===context);
-    if(!pending){
-      const cue=guideText();
-      if(!cue||cue===lastSpoken||(cue===stationCue&&Date.now()-stationCueAt<25000))return;
-      stationCue=cue;stationCueAt=Date.now();announce(cue);
-    }
-  },850);
+  ++stationEpoch;
+  if(!current||ui('panel').hidden)return;
+  const focus=readingFocus();
+  if(autoPlace&&autoPlace!==focus.key)stopVoice();
+  if(insightPlace!==focus.key)ui('insight').hidden=true;
+  const epoch=stationEpoch;
+  const ready=()=>epoch===stationEpoch&&activePage()&&!restoring&&!mic&&!speech&&!eliaaSource&&!eliaaBusy&&
+    !ui('question').value.trim()&&readingFocus().key===focus.key;
+  stationVoiceTimer=setTimeout(async()=>{
+    await guidanceReady;
+    if(!focus.id&&focusCard()){scheduleStationVoice();return}
+    if(!ready()||!focus.id)return;
+    if((tab||saved)&&!temporary&&!explained.size)try{for(const key of JSON.parse(sessionStorage.getItem(historyKey())||'[]'))explained.add(key)}catch{}
+    if(explained.has(focus.key))return;
+    const insight=await insightFor(focus).catch(()=>null);
+    if(!insight||!ready())return;
+    rememberPlace(focus.key);
+    recentIdeas.push(insight.idea);
+    if(recentIdeas.length>12)recentIdeas.shift();
+    insightPlace=focus.key;
+    ui('insight').textContent=insight.text;
+    ui('insight').hidden=false;
+    const scroll=ui('scroll');
+    if(scroll.scrollTop&&ui('insight').getBoundingClientRect().bottom<scroll.getBoundingClientRect().top)
+      scroll.scrollTop+=ui('insight').getBoundingClientRect().top-scroll.getBoundingClientRect().top;
+    if(voiceMode&&consent==='yes')speakEliaa(insight.text,null,focus.key);
+  },1400);
 }
-function announce(text){
-  if(!text||!voiceMode||mic||!activePage())return;
-  const context=contextOf(current),now=Date.now();
-  if(!awaitInteraction&&lastAutoCue===text&&lastAutoContext===context&&now-lastAutoAt<25000)return;
-  lastAutoCue=text;lastAutoContext=context;lastAutoAt=now;
-  speak(text,null,true);
+function answerVoice(answer,request){
+  if(request!==voiceRequest)return;
+  rememberPlace(readingFocus().key);
+  ui('insight').hidden=true;
+  narrate(answer);
 }
-function announceGuide(){
-  const text=guideText();
-  if(text!==lastSpoken)announce(text);
+// Bound the PCM allocation to one engine request, including exceptionally long replies.
+function* voiceParts(text){
+  while(text.length>1600){
+    const prefix=text.slice(0,1600);
+    let cut=prefix.search(/[.؟!\n](?=[^.!؟\n]*$)/)+1;
+    if(cut<800)cut=prefix.lastIndexOf(' ')+1;
+    if(!cut)cut=/[\uD800-\uDBFF]$/.test(prefix)?1599:1600;
+    yield text.slice(0,cut);
+    text=text.slice(cut);
+  }
+  if(text.trim())yield text;
 }
-function speak(cue,control,automatic=false){
-  if(automatic&&(eliaaBusy||eliaaSource||eliaaQueue.length))return;
+function speak(cue,control){
+  if(!voiceMode){notice('الصوت مكتوم. شغّله للاستماع.');return}
   if(!['choice','idea','full','short','bundles','roles','explore','annex','monitor','decision','references','sources','lab','assistant','summary','clarify','back','review','continue'].includes(cue))return;
   if(speech&&control&&playing===control){stopVoice();return}
   stopVoice();
@@ -2354,79 +2451,134 @@ function speak(cue,control,automatic=false){
   playing=control;
   if(control)control.textContent='إيقاف';
   ui('stop').hidden=false;
-  lastSpoken=cue;
   clip.onended=()=>{if(speech===clip)stopVoice()};
   clip.play().catch(error=>{
     if(speech!==clip)return;
     stopVoice();
-    awaitInteraction=automatic&&error.name==='NotAllowedError';
-    notice(awaitInteraction?'اضغط «استمع مجددًا» لسماع التوجيه.':'تعذّر تشغيل التسجيل. يمكنك متابعة القراءة نصيًا.');
+    notice(error.name==='NotAllowedError'?'اضغط على التوجيه مجددًا لتشغيل التسجيل.':'تعذّر تشغيل التسجيل. يمكنك متابعة القراءة نصيًا.');
   });
 }
 // Local experimental dynamic speech. No inference request leaves the browser.
 function stopEliaa(){
- if(playing?.dataset.eliaa)notice('');
+ if(eliaaBusy||eliaaSource)notice('');
  if(eliaaBusy){eliaaWorker?.terminate();eliaaWorker=null}
- eliaaBusy=false;eliaaDone=false;eliaaQueue=[];
+ eliaaBusy=false;eliaaQueue=[];
  if(eliaaSource){eliaaSource.onended=null;try{eliaaSource.stop()}catch{}eliaaSource=null}
  if(eliaaContext){const ctx=eliaaContext;eliaaContext=null;ctx.close().catch(()=>{})}
 }
-function speakEliaa(text,control){
- if(playing===control){stopVoice();return}
- if(!text.trim()||text.length>1600)return;
- if(!window.Worker||!window.AudioContext||!crypto.subtle){notice('الصوت التجريبي غير متاح على هذا الجهاز. يمكنك متابعة القراءة نصيًا.');return}
- if(!eliaaApproved){if(!confirm('صوت Eliaa التجريبي يعمل على جهازك دون إرسال الرد. يحتاج إلى تنزيل 311 MiB للنموذج ونحو 33 MiB للمكتبات. يحفظ المتصفح النموذج إن أمكن. قد يستغرق التوليد بعض الوقت. هل تتابع؟'))return;eliaaApproved=true}
+function speakEliaa(text,control=null,place=''){
+ if(!voiceMode){notice('الصوت مكتوم. شغّله للاستماع.');return}
+ if(control&&playing===control){stopVoice();return}
+ if(!text?.trim()||!authorize(true))return;
+ if(!window.Worker||!window.AudioContext||!crypto.subtle){notice('الصوت غير متاح على هذا الجهاز. يمكنك متابعة القراءة نصيًا.');return}
  stopVoice();
  const tag=voiceRequest,rate=Number(ui('rate').value);
- playing=control;control.textContent='إيقاف الصوت';ui('stop').hidden=false;
- eliaaBusy=true;eliaaDone=false;eliaaQueue=[];
+ autoPlace=place;
+ const parts=voiceParts(text);let part=parts.next().value;
+ playing=control;if(control)control.textContent='إيقاف الصوت';ui('stop').hidden=false;
+ eliaaBusy=true;eliaaQueue=[];
  notice('يجهّز صوت Eliaa على جهازك…');
  const fail=()=>{if(tag!==voiceRequest)return;stopVoice();notice('تعذّر الصوت التجريبي على هذا الجهاز. يمكنك متابعة القراءة نصيًا.')};
- function next(){
-  if(tag!==voiceRequest||eliaaSource)return;
-  const samples=eliaaQueue.shift();
-  if(!samples){if(eliaaDone){stopVoice();notice('')}return}
-  const audio=eliaaContext.createBuffer(1,samples.length,24000);audio.copyToChannel(samples,0);
-  const src=eliaaContext.createBufferSource();eliaaSource=src;src.buffer=audio;
+ // Measured synthesis is slower than playback on single-threaded WASM.
+ // Assemble one lossless buffer. No timers or ended callbacks between phrases.
+ function play(audio){
+  const src=eliaaContext.createBufferSource();
+  eliaaSource=src;
+  src.buffer=audio;
   src.playbackRate.value=Number(ui('rate').value)/rate;
-  src.connect(eliaaContext.destination);src.onended=()=>{if(eliaaSource===src){eliaaSource=null;next()}};
-  src.start();notice('تقرأ الرفيقة الرد…');
+  src.connect(eliaaContext.destination);
+  src.onended=()=>{
+    if(tag!==voiceRequest||eliaaSource!==src)return;
+    const next=parts.next();
+    if(next.done){stopVoice();return}
+    part=next.value;expected=0;eliaaSource=null;eliaaBusy=true;
+    notice('يحضّر رفيق القراءة بقية الرد…');
+    try{eliaaWorker.postMessage({type:'speak',text:part,rate})}catch{fail()}
+  };
+  src.start();lastHeard=text;
+  notice('يقرأ رفيق القراءة الرد…');
+ }
+ let expected=0;
+ function receive(data){
+  if(!Number.isInteger(data.total)||data.total<1||data.index!==eliaaQueue.length||
+     (expected&&expected!==data.total)||data.index>=data.total)throw Error('segment order');
+  expected=data.total;
+  const samples=new Float32Array(data.samples);
+  if(!samples.length||!samples.every(Number.isFinite))throw Error('empty audio');
+  eliaaQueue.push(samples);
+ }
+ function complete(){
+  if(!expected||expected!==eliaaQueue.length)throw Error('incomplete audio');
+  const length=eliaaQueue.reduce((sum,samples)=>sum+samples.length,0);
+  const audio=eliaaContext.createBuffer(1,length,24000);
+  let offset=0;
+  for(const samples of eliaaQueue){
+   audio.copyToChannel(samples,0,offset);
+   offset+=samples.length;
+  }
+  eliaaQueue=[];
+  eliaaBusy=false;
+  eliaaReplay={text:part,rate,audio};
+  play(audio);
  }
  try{
   eliaaContext=new AudioContext();
-  eliaaContext.resume().then(()=>{
+  const blocked=()=>{
    if(tag!==voiceRequest)return;
-   eliaaWorker=eliaaWorker||new Worker(new URL('assets/site/eliaa/eliaa-worker.mjs',base),{type:'module'});
+   stopVoice();pendingAudio=text;autoPlace=place;
+   notice('يتطلب المتصفح تفاعلًا. اضغط «استمع مجددًا» لسماع النص.');
+  };
+  const timeout=setTimeout(blocked,2500);
+  eliaaContext.resume().then(()=>{
+   clearTimeout(timeout);
+   if(tag!==voiceRequest)return;
+   // Retain only the last completed recording in this open panel.
+   if(eliaaReplay?.text===text&&eliaaReplay.rate===rate){
+    eliaaBusy=false;
+    play(eliaaReplay.audio);
+    return;
+   }
+   eliaaReplay=null;
+   eliaaWorker=eliaaWorker||new Worker(new URL('assets/site/eliaa/eliaa-worker.mjs?v=phrases3',base),{type:'module'});
    eliaaWorker.onerror=fail;
    eliaaWorker.onmessage=({data})=>{
     if(tag!==voiceRequest)return;
     try{
      if(data.type==='status')notice(data.message);
      else if(data.type==='storage'&&!data.cached)notice('لم يسمح جهازك بحفظ النموذج محليًا.');
-     else if(data.type==='generating'&&!eliaaSource)notice('تُحضّر الرفيقة المقطع '+(data.index+1)+' من '+data.total+'…');
-     else if(data.type==='segment'){eliaaQueue.push(new Float32Array(data.samples));next()}
-     else if(data.type==='done'){eliaaBusy=false;eliaaDone=true;next()}
+     else if(data.type==='generating'&&!eliaaSource)notice('يحضّر رفيق القراءة الرد كاملًا · '+(data.paired?'المقطعان '+(data.index+1)+' و'+(data.index+2):'المقطع '+(data.index+1))+' من '+data.total+'…');
+     else if(data.type==='segment')receive(data);
+     else if(data.type==='done')complete();
      else if(data.type==='error')fail();
     }catch{fail()}
    };
-   eliaaWorker.postMessage({type:'speak',text,rate});
-  }).catch(fail);
+   eliaaWorker.postMessage({type:'speak',text:part,rate});
+  },blocked).catch(fail);
  }catch{fail()}
 }
 
 ui('sample').onclick=()=>speak('idea',ui('sample'));
 ui('rate').onchange=()=>{
   if(speech)speech.playbackRate=Number(ui('rate').value);
+  if(eliaaSource&&eliaaReplay)eliaaSource.playbackRate.value=Number(ui('rate').value)/eliaaReplay.rate;
 };
+ui('question').addEventListener('input',()=>{if(autoPlace)stopVoice()});
 shadow.addEventListener('click',event=>{
-  if(awaitInteraction && !event.target.closest('button,a,select') && activePage())announce(guideText());
+  if(!event.isTrusted||event.target.closest('button,a,select')||!activePage()||!voiceMode)return;
+  if(!consent&&authorize())scheduleStationVoice();
+  else if(pendingAudio)speakEliaa(pendingAudio,null,autoPlace);
 });
 ui('stop').onclick=stopVoice;
 ui('enable').onclick=()=>{
   stopVoice();setMode(!voiceMode);
   try{localStorage.setItem(muteKey,voiceMode?'0':'1')}
   catch{notice('تعذّر حفظ اختيار الكتم على الجهاز.')}
-  if(voiceMode){lastAutoCue='';announce(guideText());}
+  if(voiceMode&&authorize(true)){
+    const answer=state.messages.at(-1);
+    if(!ui('insight').hidden)speakEliaa(ui('insight').textContent,null,insightPlace);
+    else if(answer?.id===state.pending&&answer?.context===contextOf(current))narrate(answer.answer);
+    else scheduleStationVoice();
+  }
 };
 ui('settings').onclick=()=>{
   const section=ui('sounds');
@@ -2435,8 +2587,9 @@ ui('settings').onclick=()=>{
   if(!section.hidden)section.scrollIntoView({block:'nearest'});
 };
 ui('replay').onclick=()=>{
-  const cue=lastSpoken||guideText();
-  if(cue)speak(cue);else notice('يمكنك قراءة هذا الرد، أو الاستماع إلى توجيه الرحلة من ضبط الصوت.');
+  if(!voiceMode){notice('الصوت مكتوم. شغّله لإعادة الاستماع.');return}
+  const text=pendingAudio||lastHeard||(!ui('insight').hidden&&ui('insight').textContent);
+  if(text)speakEliaa(text,null,pendingAudio?autoPlace:'');else notice('لا يوجد شرح سابق لإعادته.');
 };
 setMode(preference(muteKey)!=='1');
 
@@ -2453,6 +2606,8 @@ if(byId('ai'))new MutationObserver(syncCoexist).observe(byId('ai'),{attributes:t
 // A native interaction supersedes the explicitly selected guidance card.
 for(const type of ['click','change']){
   document.addEventListener(type,event=>{
+    const source=event.target.closest('.wq-kb-card');
+    if(source&&source.closest('#wq-kb-panel')){sourceCard=source;schedule()}
     if(!slot&&manualCard&&event.isTrusted&&event.target!==container&&
        event.target.closest('button,summary,select,input,a,[role=tab]')){
       manualCard='';schedule();
@@ -2465,9 +2620,10 @@ document.addEventListener('toggle',event=>{
   visit(true);
 },true);
 document.addEventListener('change',event=>{
+  if(event.target.id==='f-index')schedule();
   if(event.target.id==='case'){
     notice('');
-    trainingOpen=false;lastSpoken='';
+    trainingOpen=false;
     stopVoice();
     change(s=>{s.guidanceResult=null;s.guidancePending=null;s.pending=null});
   }
@@ -2506,6 +2662,7 @@ function placeTools(){
   document.documentElement.style.setProperty('--reader-fab-shift',shift+'px');
 }
 if(slot)window.addEventListener('scroll',placeTools,{passive:true});
+if(route==='map.html'&&byId('modal'))new MutationObserver(schedule).observe(byId('modal'),{attributes:true,attributeFilter:['hidden']});
 if(slot&&byId('wq-kb-panel')){
   new MutationObserver(()=>visit(true)).observe(byId('wq-kb-panel'),{subtree:true,attributes:true,attributeFilter:['hidden','aria-selected']});
 }
@@ -2524,6 +2681,7 @@ document.addEventListener('visibilitychange',()=>{
   }
 });
 window.addEventListener('pagehide',()=>{
+  eliaaReplay=null;
   stopVoice();clearTimeout(timer);
   if(!saved&&!tab){
     if(routeActive&&!temporary&&!paused){current=position()||current;saveRouteProgress();}
@@ -2560,8 +2718,7 @@ try{
         const rate=request.rate||request.voice?.rate;
         if([...ui('rate').options].some(o=>o.value===rate))ui('rate').value=rate;
         toggle(true);
-        // Wait for a real interaction on this page before speaking.
-        awaitInteraction=voiceMode;
+
       },{once:true});
     }
     sessionStorage.removeItem(pendingKey);
