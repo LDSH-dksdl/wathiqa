@@ -987,7 +987,7 @@ function showCurrent(){
 }
 function station(v,active=false){
   const a=document.createElement('a');
-  a.textContent=itineraryTitle(itineraryKey(v)||v.key);
+  a.textContent=v.key==='#sec-i41'||v.key==='#idea'?'الفكرة في صفحة واحدة':label(v.key);
   a.href=visitURL(v);
   a.dataset.key=v.key;
   a.title=v.status+' · '+a.textContent;
@@ -1404,11 +1404,12 @@ function recommendNext(s){
   if(mark!==trailMark){
     const focus=shadow.activeElement?.dataset.key;
     trail.replaceChildren();
+    const trailAlias=k=>k==='#sec-i41'?'#idea':k==='#p-dec'?'#decision':k;
     const uniqueTrail=new Map();
-    for(const v of state.visits)uniqueTrail.set(itineraryKey(v)||v.key,v);
+    for(const v of state.visits)uniqueTrail.set(trailAlias(v.key),v);
     for(const v of uniqueTrail.values()){
       if(trail.childElementCount)trail.append('←');
-      trail.append(station(v,itineraryKey(v)===itineraryKey(current)));
+      trail.append(station(v,trailAlias(v.key)===trailAlias(key)));
     }
     if(!selected && current && !removed && !paused)trail.append(station({...current,status:statuses[0]},true));
     if(focus)[...trail.children].find(a=>a.dataset.key===focus)?.focus({preventScroll:true});
