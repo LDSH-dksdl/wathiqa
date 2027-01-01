@@ -291,7 +291,7 @@ function visit(force=false,leaving=false){
   if(removed!==point.key)removed=null;
   if(paused||removed){render();return}
   return change(s=>{
-    const found=s.visits.find(v=>v.key===point.key);
+    const found=s.visits.find(v=>v.key===point.key||v.autoRoute&&itineraryKey(v)===itineraryKey(point));
     point.at=Date.now();
     if(found){Object.assign(found,point);delete found.autoRoute;}
     else s.visits.push({...point,status:statuses[0]});
@@ -409,9 +409,9 @@ const fullPath=Array.from({length:21},(_,i)=>'#sec-'+(i+1));
    ['بداية الرحلة',['#idea','#sec-ob']],
    ['الأساس',fullPath.slice(0,6)],
    ['الطريقة',[...fullPath.slice(6,10),'innovation/example.html','#sec-11','#sec-12','annex/','#sec-13','explore.html','reading-12-13.html','case-route-12-13.html']],
-   ['الحامل والقياس والتعلّم',['#sec-14','#sec-15','innovation/timing/','#sec-16','map.html','creative-gallery.html','#sec-hk','#sec-17','observatory/']],
-   ['أين نقف وإلى أين',['#sec-18','#sec-19','national-readiness/','national-readiness/lab.html','national-readiness/institutional.html','#sec-20','#sec-21']],
-   ['الختام والملاحق',['#sec-i1006','#sec-i1011','#sec-i1015','#sec-ij','#p-end','#decision']]
+   ['الحامل والقياس والتعلّم',['#sec-14','#sec-15','innovation/timing/','#sec-16','map.html','creative-gallery.html','#sec-hk','references/','#sec-17','observatory/']],
+   ['أين نقف وإلى أين',['#sec-18','#sec-19','national-readiness/','national-readiness/lab.html','national-readiness/institutional.html','#sec-20','development/build-record.html','#sec-21']],
+   ['الختام والملاحق',['#sec-i1006','#sec-i1011','#sec-i1015','#sec-ij','books/','#p-end','#decision']]
  ];
  const itinerary=itineraryGroups.flatMap(group=>group[1]);
  const itineraryTitles={'#idea':'الفكرة في صفحة واحدة','#sec-ob':'عرض المشروع','map.html':'التجارب العالمية','annex/':'الملحق التنفيذي','creative-gallery.html':'معرض التجارب','#p-end':'ما مرّ بك','#decision':'القرار','#sec-i1006':'خاتمة','#sec-ij':'أين تجد المشروع ووثائقه'};
@@ -424,7 +424,7 @@ const fullPath=Array.from({length:21},(_,i)=>'#sec-'+(i+1));
  }
  function itineraryURL(key){
    const cardId=key==='#idea'?'sec-i41':key==='#decision'?'p-dec':key.startsWith('#')?key.slice(1):null;
-   const external={'annex/':'annex','map.html':'world.0','explore.html':'explore','reading-12-13.html':'journey','case-route-12-13.html':'case.1','innovation/example.html':'innovation','innovation/timing/':'timing','creative-gallery.html':'gallery','observatory/':'obs.home','national-readiness/':'national','national-readiness/lab.html':'lab.1','national-readiness/institutional.html':'inst.d1'};
+   const external={'annex/':'annex','map.html':'world.0','explore.html':'explore','reading-12-13.html':'journey','case-route-12-13.html':'case.1','innovation/example.html':'innovation','innovation/timing/':'timing','creative-gallery.html':'gallery','references/':'ref.browse','development/build-record.html':'record','books/':'books','observatory/':'obs.home','national-readiness/':'national','national-readiness/lab.html':'lab.1','national-readiness/institutional.html':'inst.d1'};
    const href=guidanceManifest?.cardIndex[cardId||external[key]]?.href;
    if(href){const url=guideDestination({entry:{href}});if(url)return url;}
    return key.startsWith('#')?rootPath('index.html'+key):rootPath(key);
@@ -987,7 +987,7 @@ function showCurrent(){
 }
 function station(v,active=false){
   const a=document.createElement('a');
-  a.textContent=label(v.key);
+  a.textContent=itineraryTitle(itineraryKey(v)||v.key);
   a.href=visitURL(v);
   a.dataset.key=v.key;
   a.title=v.status+' · '+a.textContent;
@@ -1404,9 +1404,11 @@ function recommendNext(s){
   if(mark!==trailMark){
     const focus=shadow.activeElement?.dataset.key;
     trail.replaceChildren();
-    for(const v of state.visits){
+    const uniqueTrail=new Map();
+    for(const v of state.visits)uniqueTrail.set(itineraryKey(v)||v.key,v);
+    for(const v of uniqueTrail.values()){
       if(trail.childElementCount)trail.append('←');
-      trail.append(station(v,v.key===key));
+      trail.append(station(v,itineraryKey(v)===itineraryKey(current)));
     }
     if(!selected && current && !removed && !paused)trail.append(station({...current,status:statuses[0]},true));
     if(focus)[...trail.children].find(a=>a.dataset.key===focus)?.focus({preventScroll:true});
@@ -2154,7 +2156,7 @@ window.addEventListener('hashchange',()=>{
 document.addEventListener('click',e=>{
   if(e.target!==container){schedule();if(e.target.closest?.('[role=tab],nav button,summary'))requestAnimationFrame(()=>visit(true))}
   // Keep internal discovery cards in the opted-in tab. Respect modified clicks.
-  if(!tab||e.defaultPrevented||e.button||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;
+  if(!(tab||routeActive)||e.defaultPrevented||e.button||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;
   const card=e.target.closest?.('a.gn-card[target="_blank"]');
   if(!card||card.origin!==base.origin||!card.pathname.startsWith(base.pathname))return;
   if(!Object.hasOwn(pages,card.pathname.slice(base.pathname.length)))return;
