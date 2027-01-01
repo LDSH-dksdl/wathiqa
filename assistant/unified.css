@@ -167,3 +167,18 @@ header.bar .bar-row:has(.wq-tour-reopen){flex-wrap:wrap}
 #ai .wq-review-step{background:#1b5058;color:#ffe0a2;border-color:#c7a86c}
 #ai button:focus-visible,#ai a:focus-visible,#ai input:focus-visible,#ai textarea:focus-visible,#ai select:focus-visible,#ai #wq-local button:focus-visible,#ai #wq-local a:focus-visible{outline:2px solid #ffdf99;outline-offset:2px}
 @media (forced-colors:active){#ai,#ai .ai-body{background:Canvas;color:CanvasText;box-shadow:none}}
+
+/* Let the reading companion stay open above the assistant. */
+body:has(#wq-journey.floating.open) #ai{z-index:2147482000}
+body:has(#wq-journey.floating.open) #wq-journey{z-index:2147482002}
+@media(max-width:640px){
+ body:has(#wq-journey.floating.open) #ai{height:54dvh;max-height:54dvh}
+ body:has(#wq-journey.floating.open) #wq-journey{inset-inline:8px;right:8px;left:auto;top:auto;bottom:calc(54dvh + 8px);width:auto;max-height:calc(46dvh - 20px)}
+ body:has(#wq-journey.floating.open) #wq-journey #jr-card{max-height:calc(46dvh - 20px)}
+ body:has(#wq-journey.floating.open) #wq-journey #jr-panel{max-height:calc(46dvh - 70px)}
+}
+
+body:has(#ai.on) #wq-journey.open{position:fixed;inset:auto 12px 12px auto;width:min(390px,calc(100vw - 24px));max-width:calc(100vw - 24px);z-index:2147482002}
+@media(max-width:640px){
+ body:has(#ai.on) #wq-journey.open{inset-inline:8px;right:8px;left:auto;top:auto;bottom:calc(54dvh + 8px);width:auto;max-height:calc(46dvh - 20px)}
+}
