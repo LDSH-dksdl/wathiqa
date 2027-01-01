@@ -513,7 +513,15 @@ const fullPath=Array.from({length:21},(_,i)=>'#sec-'+(i+1));
  }
  async function followLocalStation(id){
    if(guidanceManifest?.cardIndex[id]?.page!==guidePage())return;
-   await guideFollow(id,false);
+   // The explorer's hash encodes its filters, so replacing it with a heading
+   // would clear the reader's selections. Move to the actual heading instead.
+   if(route==='explore.html'){
+     const meta=guidanceManifest.cardIndex[id];
+     await activateGuidance(id);
+     const target=meta.target;
+     const node=target?.startsWith('#')?byId(target.slice(1)):/^details @\d+$/.test(target||'')?document.querySelectorAll('details')[Number(target.slice(9))-1]:null;
+     if(node?.getClientRects().length)node.scrollIntoView({block:'start'});
+   }else await guideFollow(id,false);
    await visit(true);
    manualCard=id;manualFor=current?.key||route;trainingOpen=false;showCriterion=false;
    renderGuidance();
@@ -1200,7 +1208,6 @@ function guideCardId(){
   if(current?.detail)return current.detail;
   if(key.startsWith('#')&&index[key.slice(1)])return key.slice(1);
   const page=guidePage(),params=new URLSearchParams(location.hash.slice(1));
-  if(route==='explore.html'&&params.has('compare-kind')&&index['explore.compare'])return 'explore.compare';
   for(const name of ['e','move','trace']){
     const value=params.get(name);
     if(value){
