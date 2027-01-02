@@ -22,14 +22,15 @@ def once(host,text,auth):
 def check():
     for _ in range(12):
         h=get(rail)
-        if h.get('edge_required'):break
+        if 'busy' in h:break
         time.sleep(8)
     result.update(limit=h.get('container_limit_mb'),initial=h['container_peak_mb'])
-    assert h.get('edge_required')
+    assert h.get('edge_required') and 'busy' in h
     result['direct']=once(rail,'',False)
     assert result['direct']==403
     before=get(edge)
     assert not before['enabled']
+    result['start']=before['calls']
     result['closed']=once(edge,'',False)
     assert result['closed']==403
     phrase='يقرأ الرفيق النص كاملًا. نراقب الذاكرة عند الانتقال بين الفقرات. '*8
@@ -64,17 +65,23 @@ def check():
                 if len(frames)==1:result['first']=round(time.monotonic()-start,2)
             else:raise ValueError('incomplete')
         if not cancel:
-            if shutil.which('ffmpeg'):
-                subprocess.run(['ffmpeg','-loglevel','error','-i','pipe:0','-f','null','-'],input=b''.join(frames),check=True)
+            if not shutil.which('ffmpeg'):
+                import imageio_ffmpeg
+                os.environ['PATH']=os.path.dirname(imageio_ffmpeg.get_ffmpeg_exe())+':'+os.environ['PATH']
+            if frames:
+                subprocess.run([shutil.which('ffmpeg') or imageio_ffmpeg.get_ffmpeg_exe(),'-loglevel','error','-i','pipe:0','-f','null','-'],input=b''.join(frames),check=True)
                 result['decode']=1
             h=get(rail)
             result.update(peak=h['container_peak_mb'],current=h['container_mb'],anon=h['anon_mb'])
             assert h['container_peak_mb']<(h.get('container_limit_mb') or 512)
-    time.sleep(8)
-    result['release']=once(edge,'!',True)
+    for n in range(10):
+        time.sleep(2)
+        if not get(rail)['busy']:
+            result['release_s']=2*(n+1)
+            break
     result['final']=get(rail)['container_peak_mb']
     result['delta']=get(edge)['calls']-before['calls']
-    assert result['release']!=503 and result['delta']==4
+    assert result.get('release_s') and result['delta']==3 and result['final'] < h['container_limit_mb']*.95
 try:check()
 finally:
     value=' '.join(f'{k}={v}' for k,v in result.items())

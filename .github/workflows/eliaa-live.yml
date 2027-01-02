@@ -20,6 +20,7 @@ jobs:
         with:
           node-version: '24'
       - run: npm install --prefix "$RUNNER_TEMP/edge" --no-audit --no-fund wrangler@4.177.0
+      - run: python3 -m pip install imageio-ffmpeg==0.6.0
       - id: deploy
         working-directory: services/eliaa-tts/cf-free-proxy
         env:
