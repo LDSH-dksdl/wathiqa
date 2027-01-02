@@ -1,0 +1,30 @@
+name: Bounded Eliaa acceptance
+on:
+  push:
+    branches: [verify/eliaa-railway-01]
+permissions:
+  contents: read
+jobs:
+  measure:
+    if: github.repository == 'LDSH-dksdl/wathiqa'
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    outputs:
+      summary: ${{ steps.live.outputs.summary }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - id: live
+        env:
+          ELIAA_UPSTREAM_BEARER: ${{ secrets.ELIAA_UPSTREAM_BEARER }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: python3 services/eliaa-tts/live_check.py
+  report:
+    needs: measure
+    if: always()
+    runs-on: ubuntu-latest
+    name: ${{ needs.measure.outputs.summary || 'No measurement' }}
+    steps:
+      - run: echo "Review measurement"
