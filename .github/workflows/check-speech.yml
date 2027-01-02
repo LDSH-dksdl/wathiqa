@@ -39,6 +39,8 @@ jobs:
            const s=speechSynthesis.speak.bind(speechSynthesis);speechSynthesis.speak=x=>{stats.local++;s(x)};
            });
            await p.goto('https://ldsh-dksdl.github.io/wathiqa/',{waitUntil:'domcontentloaded',timeout:45000});
+           await p.locator('#document-tour-auto[open]').waitFor({timeout:5000}).catch(()=>{});
+           await p.keyboard.press('Escape');
            await p.locator('#jr-toggle').click();
            const q=p.locator('#jr-question');
            await q.fill(width===390?'كيف أستفيد من هذه الوثيقة؟':'ما الخطوة التالية؟');
