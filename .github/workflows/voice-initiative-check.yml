@@ -93,13 +93,14 @@ jobs:
            assert.equal(await stop.isVisible(),false);console.log('PASS hung upstream stops and duplicate coalesced');
            mode=429;
            const n=posts;
+           await p.getByText('المزيد من خيارات القراءة',{exact:true}).click();
            await p.locator('[data-start-practice]').first().click();await p.waitForTimeout(2500);
            console.log('practice',posts-n,await status.textContent());assert.ok(posts>n||await stop.isVisible()||await p.evaluate(()=>stats.start>3));
            await p.locator('.jr-practice').getByText('تخطّي',{exact:true}).click();
            await p.waitForTimeout(1200);assert.equal(await stop.isVisible(),false);
-           await submit('افتح القسم 12');await p.waitForTimeout(4000);
+           await submit('خذني إلى الحزم السبع');await p.waitForURL(/#sec-12$/,{timeout:20000});await p.waitForTimeout(4300);
            console.log('navigation',new URL(p.url()).hash,await status.textContent(),await p.evaluate(()=>stats.start));
-           assert.equal(await p.evaluate(()=>stats.local),0);
+           assert.equal(await p.evaluate(()=>stats.local),0);assert.equal(new URL(p.url()).hash,'#sec-12');
            await p.close()
           }
           }finally{await browser.close();await health(edge)}
