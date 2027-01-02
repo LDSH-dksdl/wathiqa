@@ -1,0 +1,54 @@
+# Multi-stage Docker build engineered specifically for Railway Free ($0/mo, 512 MB RAM, 1 vCPU, 1 GB ephemeral disk).
+# Zero extra binaries committed to git: reassembles eliaa.onnx from the 7 committed parts,
+# folds 89 weight_norm subgraphs offline, compresses 188 large weights to FP16 (eliaa_fp16w_f32.onnx, 155.65 MiB),
+# and drops both the FP32 source and the `onnx` build-only package before creating the slim runtime image.
+
+# --- Stage 1: Deterministic offline model optimizer ---
+FROM python:3.12-slim AS builder
+
+RUN pip install --no-cache-dir onnxruntime numpy onnx
+
+WORKDIR /build
+COPY assets/site/eliaa/model/ /build/model/
+COPY services/eliaa-tts/build_fp16w.py /build/build_fp16w.py
+
+RUN cat /build/model/eliaa.onnx.part.0* > /build/eliaa.onnx \
+    && python3 /build/build_fp16w.py /build/eliaa.onnx /build/eliaa_fp16w_f32.onnx \
+    && rm -rf /build/model /build/eliaa.onnx
+
+# --- Stage 2: Ultra-slim 512 MB runtime ---
+FROM python:3.12-slim
+
+RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg nodejs ca-certificates \
+    && rm -rf /var/lib/apt/lists/* \
+    && pip install --no-cache-dir onnxruntime numpy
+
+WORKDIR /app
+# Copy only the runtime assets (no 311 MiB FP32 model parts in final image)
+COPY assets/site/eliaa/ /app/eliaa/
+RUN rm -rf /app/eliaa/model
+COPY --from=builder /build/eliaa_fp16w_f32.onnx /app/eliaa_fp16w_f32.onnx
+COPY services/eliaa-tts/phonemize_daemon.mjs /app/phonemize_daemon.mjs
+COPY services/eliaa-tts/server.py /app/server.py
+
+RUN useradd --create-home --uid 10001 eliaa \
+    && chown -R eliaa:eliaa /app
+
+USER eliaa
+
+# Strict 512 MB / 1 vCPU profile (zero outbound background traffic -> sleeps cleanly after 5-10 min idle)
+ENV HOST=0.0.0.0 \
+    PORT=8080 \
+    ORT_THREADS=1 \
+    OMP_NUM_THREADS=1 \
+    MALLOC_ARENA_MAX=2 \
+    MP3_BITRATE=32k \
+    ELIAA_LOW_MEM=1 \
+    ELIAA_MAX_PHONES=125 \
+    ELIAA_MODEL=/app/eliaa_fp16w_f32.onnx \
+    ELIAA_DIR=/app/eliaa \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1
+
+EXPOSE 8080
+CMD ["python3", "/app/server.py"]
