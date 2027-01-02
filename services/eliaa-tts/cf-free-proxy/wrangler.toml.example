@@ -1,16 +1,15 @@
-# Isolated example Wrangler config — NEVER collides with the 4 existing live Workers.
-# Copy to wrangler.toml and set ELIAA_UPSTREAM_URL via `wrangler secret put ELIAA_UPSTREAM_URL`
-# only when deploying in front of a self-hosted Docker CPU server (services/eliaa-tts/Dockerfile).
-#
-# Do NOT point this Worker at an anonymous Hugging Face ZeroGPU Space (would pool visitor IP quotas).
-
 name = "wathiqa-eliaa-edge-cache"
 main = "worker.mjs"
-compatibility_date = "2026-12-01"
-
+compatibility_date = "2026-09-01"
+workers_dev = true
+preview_urls = false
+[observability]
+enabled = false
 [vars]
-# Optional public upstream base URL (omit if using secret)
-# ELIAA_UPSTREAM_URL = "https://your-eliaa-cpu-host.example"
-
-# Optional secret token if upstream requires bearer auth:
-# npx wrangler secret put ELIAA_UPSTREAM_BEARER
+PUBLIC_SPEECH = "off"
+[[durable_objects.bindings]]
+name = "METER"
+class_name = "SpeechMeter"
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["SpeechMeter"]

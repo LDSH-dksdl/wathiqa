@@ -1,36 +1,56 @@
 name: Eliaa isolated edge
 on:
   push:
-    branches: [verify/eliaa-edge-preflight]
-permissions: {}
+    branches: [verify/eliaa-edge-install]
+permissions:
+  contents: read
+concurrency: eliaa-edge
 jobs:
-  inspect:
+  install:
     if: github.repository == 'LDSH-dksdl/wathiqa'
     runs-on: ubuntu-latest
+    timeout-minutes: 8
     outputs:
-      state: ${{ steps.scope.outputs.state }}
+      state: ${{ steps.deploy.outputs.state }}
     steps:
-      - id: scope
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm install --prefix "$RUNNER_TEMP/edge" --no-audit --no-fund wrangler@4.177.0
+      - id: deploy
+        working-directory: services/eliaa-tts/cf-free-proxy
         env:
-          TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-        shell: python
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          WRANGLER_SEND_METRICS: 'false'
         run: |
-          import os,urllib.request,json,urllib.error
-          def get(path):
-              req=urllib.request.Request('https://api.cloudflare.com/client/v4/'+path,headers={'Authorization':'Bearer '+os.environ['TOKEN']})
+          set -eu
+          test "$(sed -n 's/^name = "\(.*\)"$/\1/p' wrangler.toml | head -1)" = wathiqa-eliaa-edge-cache
+          if ! "$RUNNER_TEMP/edge/node_modules/.bin/wrangler" deploy --config wrangler.toml --name wathiqa-eliaa-edge-cache > "$RUNNER_TEMP/log" 2>&1; then
+            echo "state=deploy-error $(grep -oE 'code: [0-9]+' "$RUNNER_TEMP/log" | head -1)" >> "$GITHUB_OUTPUT"
+            tail -25 "$RUNNER_TEMP/log"
+            exit 1
+          fi
+          python3 - <<'PY'
+          import json,os,urllib.request,time,re
+          for i in range(12):
               try:
-                  with urllib.request.urlopen(req,timeout=10) as r:return json.load(r)['result']
-              except urllib.error.HTTPError as e:return e.code
-          root='accounts/'+os.environ['ACCOUNT']+'/workers/'
-          token=get('user/tokens/verify')
-          sub=get(root+'subdomain')
-          script=get(root+'scripts/wathiqa-eliaa-edge-cache/settings')
-          state='token={} sub={} script={}'.format(token.get('status') if isinstance(token,dict) else token,sub.get('subdomain') if isinstance(sub,dict) else sub,'exists' if isinstance(script,dict) else script)
-          with open(os.environ['GITHUB_OUTPUT'],'a') as f:print('state='+state,file=f)
+                  with urllib.request.urlopen('https://wathiqa-eliaa-edge-cache.dbyan5919.workers.dev/health',timeout=6) as r:d=json.load(r)
+                  assert not d['enabled'] and re.fullmatch('[a-f0-9]{64}',d['fingerprint'])
+                  with open(os.environ['GITHUB_OUTPUT'],'a') as f:print('state=closed '+d['fingerprint']+' calls='+str(d['calls']),file=f)
+                  break
+              except Exception as e:
+                  print(type(e).__name__)
+                  time.sleep(4)
+          else:raise SystemExit(1)
+          PY
   report:
-    needs: inspect
+    needs: install
+    if: always()
     runs-on: ubuntu-latest
-    name: ${{ needs.inspect.outputs.state }}
+    name: ${{ needs.install.outputs.state || 'Deployment incomplete' }}
     steps:
       - run: echo "Isolated worker scope"

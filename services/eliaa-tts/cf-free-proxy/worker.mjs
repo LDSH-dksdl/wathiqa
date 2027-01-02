@@ -1,178 +1,100 @@
-// Optional Cloudflare Workers Free edge shield & shared phrase cache for Eliaa-Zero.
-// Limits verified Jan 2027: 100,000 req/day, 10 ms CPU/req, 128 MB RAM ($0/mo).
-//
-// IMPORTANT ARCHITECTURE RULE:
-// - DO use this Worker in front of a self-hosted Docker CPU server (services/eliaa-tts/Dockerfile)
-//   or a dedicated paid host, where shared caching cuts origin CPU usage dramatically.
-// - DO NOT route anonymous public traffic to Hugging Face ZeroGPU through this Worker:
-//   ZeroGPU enforces its 2 min/day anonymous quota per caller IP. Proxying through Cloudflare
-//   would pool every reader into Cloudflare's shared exit IP bucket!
-//   For HF ZeroGPU, assets/site/companion.js calls https://<owner>-<space>.hf.space directly
-//   with credentials: "omit" so each reader keeps an independent daily quota.
-//
-// Privacy: Zero text logging. Shared cache keys are SHA-256 hashes of canonicalized phrases
-// (only when X-Wathiqa-Cacheable: 1 is explicitly sent for non-personal companion lines).
+// One SQLite object arbitrates all regions. No text, audio or raw client address in storage.
+const SITE='https://ldsh-dksdl.github.io';
+const RAILWAY='https://wathiqa-production.up.railway.app/speech';
+const encoder=new TextEncoder();
+const hex=bytes=>Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,'0')).join('');
+const digest=async value=>hex(await crypto.subtle.digest('SHA-256',encoder.encode(value)));
+const headers={
+  'Access-Control-Allow-Origin':SITE,'Access-Control-Allow-Methods':'POST, OPTIONS',
+  'Access-Control-Allow-Headers':'Content-Type','Cache-Control':'no-store',
+  'X-Content-Type-Options':'nosniff'
+};
+const reply=(body,status=200)=>Response.json(body,{status,headers});
 
-const ALLOWED_ORIGINS = new Set([
-  'https://ldsh-dksdl.github.io',
-  'http://127.0.0.1:8787',
-  'http://localhost:8787',
-]);
-
-const MAX_BODY_BYTES = 4096;
-const MAX_TEXT_CHARS = 1600;
-const CACHE_TTL_SECONDS = 60 * 60 * 24 * 7; // 7 days
-
-function corsHeaders(origin) {
-  const h = new Headers();
-  if (ALLOWED_ORIGINS.has(origin)) {
-    h.set('Access-Control-Allow-Origin', origin);
-    h.set('Vary', 'Origin');
-    h.set('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
-    h.set('Access-Control-Allow-Headers', 'Content-Type, X-Wathiqa-Cacheable');
-    h.set('Access-Control-Max-Age', '600');
+export class SpeechMeter {
+  constructor(ctx){
+    this.storage=ctx.storage;
+    this.sql=ctx.storage.sql;
+    this.sql.exec('CREATE TABLE IF NOT EXISTS meter (id TEXT PRIMARY KEY, calls INTEGER NOT NULL, chars INTEGER NOT NULL, expires INTEGER NOT NULL)');
+    this.sql.exec('CREATE TABLE IF NOT EXISTS credential (id INTEGER PRIMARY KEY, token TEXT NOT NULL)');
+    this.sql.exec('INSERT OR IGNORE INTO credential VALUES(1,?)',hex(crypto.getRandomValues(new Uint8Array(32))));
+    this.token=this.sql.exec('SELECT token FROM credential WHERE id=1').one().token;
   }
-  return h;
-}
-
-function jsonResponse(body, status, origin, extra = {}) {
-  const h = corsHeaders(origin);
-  h.set('Content-Type', 'application/json; charset=utf-8');
-  h.set('Cache-Control', 'no-store');
-  h.set('X-Content-Type-Options', 'nosniff');
-  for (const [k, v] of Object.entries(extra)) h.set(k, v);
-  return new Response(JSON.stringify(body), { status, headers: h });
-}
-
-async function sha256Hex(input) {
-  const bytes = new TextEncoder().encode(input);
-  const digest = await crypto.subtle.digest('SHA-256', bytes);
-  return [...new Uint8Array(digest)].map(b => b.toString(16).padStart(2, '0')).join('');
-}
-
-function normalizeCacheKeyText(text) {
-  return String(text || '')
-    .normalize('NFC')
-    .replace(/\s+/g, ' ')
-    .trim();
+  usage(key){
+    return this.sql.exec('SELECT calls,chars FROM meter WHERE id=?',key).toArray()[0]||{calls:0,chars:0};
+  }
+  reserve(person,chars,now){
+    const hour=Math.floor(now/3600000),day=Math.floor(hour/24);
+    const month=new Date(now).toISOString().slice(0,7);
+    // UTC windows plus a non-resetting trial ceiling. Failures still consume the reservation.
+    const windows=[
+      ['trial',100,40000,0],
+      ['month:'+month,100,40000,now+35*86400000],
+      ['day:'+day,20,9000,(day+1)*86400000],
+      ['hour:'+hour,8,4800,(hour+1)*3600000],
+      ['client:'+person,4,3200,(hour+1)*3600000]
+    ];
+    return this.storage.transactionSync(()=>{
+      for(const [key,calls,limit] of windows){
+        const used=this.usage(key);
+        if(used.calls>=calls||used.chars+chars>limit)return false;
+      }
+      this.sql.exec('DELETE FROM meter WHERE expires>0 AND expires<=?',now);
+      for(const [key,,,expiry] of windows)
+        this.sql.exec('INSERT INTO meter VALUES(?,1,?,?) ON CONFLICT(id) DO UPDATE SET calls=calls+1,chars=chars+excluded.chars',key,chars,expiry);
+      return true;
+    });
+  }
+  async fetch(req){
+    if(req.method==='GET')return reply({fingerprint:await digest(this.token),...this.usage('trial')});
+    const {client,chars}=await req.json();
+    const now=Date.now();
+    const person=await digest(this.token+'|'+Math.floor(now/3600000)+'|'+client);
+    if(!this.reserve(person,chars,now))return reply({error:'quota'},429);
+    // Only the internal binding receives this response.
+    return reply({token:this.token});
+  }
 }
 
 export default {
-  async fetch(request, env, ctx) {
-    const url = new URL(request.url);
-    const origin = request.headers.get('Origin') || '';
-
-    if (request.method === 'OPTIONS') {
-      return new Response(null, { status: 204, headers: corsHeaders(origin) });
-    }
-
-    if (origin && !ALLOWED_ORIGINS.has(origin)) {
-      return jsonResponse({ ok: false, error: 'origin-not-allowed' }, 403, '');
-    }
-
-    if (request.method === 'GET' && url.pathname.replace(/\/+$/, '') === '/health') {
-      return jsonResponse(
-        {
-          ok: true,
-          role: 'eliaa-zero-edge-cache',
-          configured: Boolean(env && env.ELIAA_UPSTREAM_URL),
-          retention: 'zero-raw-text',
-          plan_target: 'workers-free',
-        },
-        200,
-        origin
-      );
-    }
-
-    if (request.method !== 'POST' || url.pathname.replace(/\/+$/, '') !== '/speech') {
-      return jsonResponse({ ok: false, error: 'not-found' }, 404, origin);
-    }
-
-    const upstreamBase = String(env?.ELIAA_UPSTREAM_URL || '').replace(/\/+$/, '');
-    if (!upstreamBase) {
-      return jsonResponse({ ok: false, error: 'upstream-not-configured' }, 503, origin);
-    }
-
-    const contentLength = Number(request.headers.get('Content-Length') || '0');
-    if (contentLength > MAX_BODY_BYTES) {
-      return jsonResponse({ ok: false, error: 'payload-too-large' }, 413, origin);
-    }
-
-    let payload;
-    try {
-      const raw = await request.text();
-      if (!raw || raw.length > MAX_BODY_BYTES) {
-        return jsonResponse({ ok: false, error: 'invalid-body-size' }, 400, origin);
+  async fetch(req,env){
+    const path=new URL(req.url).pathname;
+    const enabled=env.PUBLIC_SPEECH==='on';
+    try{
+      const meter=env.METER.get(env.METER.idFromName('railway-v1'));
+      if(path==='/health'&&req.method==='GET'){
+        const data=await (await meter.fetch('https://meter/')).json();
+        return reply({enabled,fingerprint:data.fingerprint,calls:data.calls,chars:data.chars});
       }
-      payload = JSON.parse(raw);
-    } catch {
-      return jsonResponse({ ok: false, error: 'invalid-json' }, 400, origin);
-    }
-
-    const text = normalizeCacheKeyText(payload?.text);
-    const rateNum = Number(payload?.rate ?? 1.0);
-    const rate = Number.isFinite(rateNum) ? Math.max(0.7, Math.min(1.4, rateNum)) : 1.0;
-    if (!text || text.length > MAX_TEXT_CHARS) {
-      return jsonResponse({ ok: false, error: 'invalid-text' }, 400, origin);
-    }
-
-    // Shared edge caching is OPT-IN per request for non-personal canonical phrases only.
-    const cacheable = request.headers.get('X-Wathiqa-Cacheable') === '1' && typeof caches !== 'undefined';
-    const cacheKey = cacheable
-      ? new Request(`https://eliaa-cache.invalid/v1/${rate.toFixed(2)}/${await sha256Hex(text)}`, { method: 'GET' })
-      : null;
-
-    if (cacheKey) {
-      const hit = await caches.default.match(cacheKey);
-      if (hit) {
-        const h = corsHeaders(origin);
-        h.set('Content-Type', hit.headers.get('Content-Type') || 'application/x-ndjson; charset=utf-8');
-        h.set('Cache-Control', 'no-store');
-        h.set('X-Eliaa-Cache', 'HIT');
-        h.set('X-Content-Type-Options', 'nosniff');
-        return new Response(hit.body, { status: 200, headers: h });
+      if(path!=='/speech')return reply({error:'route'},404);
+      if(req.headers.get('Origin')!==SITE)return reply({error:'origin'},403);
+      if(req.method==='OPTIONS')return new Response(null,{status:204,headers});
+      if(req.method!=='POST')return reply({error:'method'},405);
+      // A one-run acceptance key is deployed only while public access is closed.
+      if(!enabled&&(!env.PROBE_KEY||req.headers.get('Authorization')!=='Bearer '+env.PROBE_KEY))
+        return reply({error:'closed'},403);
+      const client=req.headers.get('CF-Connecting-IP');
+      if(!client)return reply({error:'address'},403);
+      const bytes=Number(req.headers.get('Content-Length'));
+      if(!Number.isInteger(bytes)||bytes<=0||bytes>8192)return reply({error:'size'},413);
+      if(req.headers.get('Content-Type')?.split(';')[0]!=='application/json')return reply({error:'format'},415);
+      const data=await req.json().catch(()=>null);
+      const text=typeof data?.text==='string'?data.text.trim():'',rate=data?.rate??1;
+      if(!text||text.length>1600||!Number.isFinite(rate)||rate<0.7||rate>1.3)return reply({error:'input'},400);
+      const grant=await meter.fetch('https://meter/reserve',{method:'POST',body:JSON.stringify({client,chars:text.length})});
+      if(grant.status===429)return reply({error:'quota'},429);
+      if(!grant.ok)throw Error('meter');
+      const {token}=await grant.json();
+      if(!/^[a-f0-9]{64}$/.test(token))throw Error('credential');
+      if(req.signal.aborted)return reply({error:'cancelled'},499);
+      const res=await fetch(RAILWAY,{method:'POST',redirect:'error',signal:req.signal,
+        headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},
+        body:JSON.stringify({text,rate})});
+      if(!res.ok||!res.body||!res.headers.get('Content-Type')?.startsWith('application/x-ndjson')){
+        await res.body?.cancel();
+        return reply({error:'unavailable'},[429,503].includes(res.status)?res.status:502);
       }
-    }
-
-    let upstreamResp;
-    try {
-      const headers = new Headers({ 'Content-Type': 'application/json' });
-      if (env?.ELIAA_UPSTREAM_BEARER) {
-        headers.set('Authorization', `Bearer ${env.ELIAA_UPSTREAM_BEARER}`);
-      }
-      upstreamResp = await fetch(`${upstreamBase}/speech`, {
-        method: 'POST',
-        headers,
-        body: JSON.stringify({ text, rate, split: payload?.split !== false }),
-        signal: request.signal,
-      });
-    } catch {
-      return jsonResponse({ ok: false, error: 'upstream-unreachable' }, 502, origin);
-    }
-
-    if (!upstreamResp.ok || !upstreamResp.body) {
-      return jsonResponse({ ok: false, error: 'upstream-error', status: upstreamResp.status }, 502, origin);
-    }
-
-    const outHeaders = corsHeaders(origin);
-    outHeaders.set('Content-Type', upstreamResp.headers.get('Content-Type') || 'application/x-ndjson; charset=utf-8');
-    outHeaders.set('Cache-Control', 'no-store');
-    outHeaders.set('X-Eliaa-Cache', 'MISS');
-    outHeaders.set('X-Content-Type-Options', 'nosniff');
-
-    if (cacheKey && ctx?.waitUntil) {
-      const [clientBody, cacheBody] = upstreamResp.body.tee();
-      const toStore = new Response(cacheBody, {
-        status: 200,
-        headers: {
-          'Content-Type': outHeaders.get('Content-Type'),
-          'Cache-Control': `public, max-age=${CACHE_TTL_SECONDS}`,
-        },
-      });
-      ctx.waitUntil(caches.default.put(cacheKey, toStore));
-      return new Response(clientBody, { status: 200, headers: outHeaders });
-    }
-
-    return new Response(upstreamResp.body, { status: 200, headers: outHeaders });
-  },
+      return new Response(res.body,{headers:{...headers,'Content-Type':'application/x-ndjson; charset=utf-8'}});
+    }catch{return reply({error:'unavailable'},503)}
+  }
 };
