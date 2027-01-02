@@ -1,0 +1,42 @@
+name: Eliaa reader acceptance
+on:
+  push:
+    branches: [review/eliaa-initiative-20270102]
+    paths: [assets/site/eliaa-zero/manifest.json]
+  workflow_dispatch:
+    inputs:
+      sleep_evidence:
+        description: "Non-sensitive Railway sleep timestamp (UTC), or unknown"
+        required: true
+        default: "unknown"
+permissions: {contents: read}
+jobs:
+  voice:
+    if: github.repository == 'LDSH-dksdl/wathiqa' && github.ref == 'refs/heads/review/eliaa-initiative-20270102'
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /assets/site/eliaa-zero/
+            /assets/site/companion.js
+            /tests/pin-reading-companion.py
+            /assets/site/reading-guidance/checks.json
+            /tests/eliaa-live.cjs
+            *.html
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Measure speech, excluding the local waiting cue
+        env:
+          SLEEP_EVIDENCE: ${{ inputs.sleep_evidence || 'unknown' }}
+        run: |
+          python3 tests/pin-reading-companion.py --check
+          node --check assets/site/companion.js
+          git grep -l 'companion.js?v=eliaa-' -- '*.html' | wc -l
+          git rev-parse HEAD
+          npm install --prefix "$RUNNER_TEMP" --ignore-scripts --silent playwright-core@1.56.1
+          NODE_PATH="$RUNNER_TEMP/node_modules" node tests/eliaa-live.cjs
