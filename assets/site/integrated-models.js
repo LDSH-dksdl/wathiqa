@@ -251,13 +251,27 @@
     const decisions = { job: 'أختار العمل الآن', trial: 'أستكشف تجربة محدودة', training: 'أدرس التدريب بعد التحقق', other: 'أبحث عن فرصة أخرى', defer: 'أؤجل القرار' };
     let s;
     const panel = el('div', { class: 'wq-m-box' });
+    const titles = ['ما الذي تحتاجه الآن؟', 'ممن تريد الاستفسار؟', 'ما الذي عرفته؟', 'قرارك أنت', 'خطوتك التالية (اختيارية)', 'انتهت التجربة'];
     function invalidate() { if (s.action || s.condition) s.notice = true; s.action = ''; s.condition = ''; }
-    function reset() { s = { step: 1, priority: '', contacts: [], decision: '', action: '', condition: '', notice: false }; render(); }
+    function reset() { s = { step: 1, priority: '', contacts: [], decision: '', action: '', condition: '', notice: false, done: false }; render(); }
     function render() {
       panel.replaceChildren();
-      panel.append(el('p', { class: 'wq-m-sub', text: 'المرحلة ' + s.step + ' من 5 · مس03 (س5 · خ11 · خ23) — يبقى حق التأجيل أو عدم الاختيار محفوظًا.' }));
-      const titles = ['ما الذي تحتاجه الآن؟', 'من تريد الاستفسار منه؟', 'ما الذي عرفته؟', 'قرارك أنت', 'ملخصك الشخصي'];
-      panel.append(el('h4', { class: 'wq-m-title', text: titles[s.step - 1] }));
+      panel.append(el('p', { class: 'wq-m-sub', text: s.done ? 'ملخص نهائي قابل للمراجعة · مس03 (س5 · خ11 · خ23)' : 'المرحلة ' + s.step + ' من 5 · مس03 (س5 · خ11 · خ23) — يبقى حق التأجيل أو عدم الاختيار محفوظًا.' }));
+      panel.append(el('h4', { class: 'wq-m-title', text: s.done ? titles[5] : titles[s.step - 1] }));
+      if (s.done) {
+        panel.append(el('p', { class: 'wq-m-verdict', text: decisions[s.decision] || 'لم يُحدد قرار' }));
+        if (s.action.trim()) panel.append(el('p', { class: 'wq-m-sub', text: 'خطوتك: ' + s.action.trim() }));
+        if (s.condition.trim()) panel.append(el('p', { class: 'wq-m-sub', text: 'شرطك: ' + s.condition.trim() }));
+        panel.append(
+          el('p', { class: 'wq-m-sub', text: 'هذا قرار أولي قابل للمراجعة، لا وعد بنتيجة.' }),
+          el('div', { class: 'wq-m-actions' },
+            el('button', { type: 'button', class: 'wq-m-btn', text: 'مراجعة القرار', on: { click: () => { s.done = false; s.step = 4; render(); } } }),
+            el('button', { type: 'button', class: 'wq-m-btn', text: 'بداية جديدة', on: { click: reset } }),
+            el('a', { href: '../creative-gallery.html#work-choice', text: 'الأصل المحفوظ ←' })
+          )
+        );
+        return;
+      }
       if (s.step === 1) {
         for (const [v, t] of Object.entries(priorities)) {
           const i = el('input', { type: 'radio', name: 'wqc-p', value: v });
@@ -267,6 +281,7 @@
         }
         panel.append(el('div', { class: 'wq-m-actions' }, el('button', { type: 'button', class: 'wq-m-btn primary', text: 'التالي ←', disabled: !s.priority ? '' : null, on: { click: () => { s.step = 2; render(); } } })));
       } else if (s.step === 2) {
+        panel.append(el('p', { class: 'wq-m-sub', text: 'اختر أي عدد من الأطراف، أو لا تختر أحدًا. الاستفسار ليس اتفاقًا.' }));
         for (const [v, [name]] of Object.entries(parties)) {
           const i = el('input', { type: 'checkbox', value: v });
           i.checked = s.contacts.includes(v);
@@ -278,31 +293,50 @@
           el('button', { type: 'button', class: 'wq-m-btn', text: 'رجوع', on: { click: () => { s.step = 1; render(); } } })
         ));
       } else if (s.step === 3) {
-        if (!s.contacts.length) panel.append(el('p', { class: 'wq-m-sub', text: 'لم تختر أي جهة للاستفسار؛ هذا حقك الكامل.' }));
-        for (const k of s.contacts) panel.append(el('p', { class: 'wq-m-sub', text: parties[k][0] + ': ' + parties[k][1] }));
+        panel.append(el('p', { class: 'wq-m-sub', text: 'العائق: ساعات التدريب تتعارض مع العمل.' }));
+        for (const [k, [name, msg]] of Object.entries(parties)) {
+          panel.append(el('p', { class: 'wq-m-sub', text: name + ' — ' + (s.contacts.includes(k) ? 'رد افتراضي: ' + msg : 'لم تستفسر من هذا الطرف؛ ما يمكن أن يقدمه غير متحقق.') }));
+        }
         panel.append(el('div', { class: 'wq-m-actions' },
-          el('button', { type: 'button', class: 'wq-m-btn primary', text: 'إلى قراري ←', on: { click: () => { s.step = 4; render(); } } }),
+          el('button', { type: 'button', class: 'wq-m-btn primary', text: 'اختيار القرار ←', on: { click: () => { s.step = 4; render(); } } }),
           el('button', { type: 'button', class: 'wq-m-btn', text: 'رجوع', on: { click: () => { s.step = 2; render(); } } })
         ));
       } else if (s.step === 4) {
+        panel.append(el('p', { class: 'wq-m-sub', text: 'كل الخيارات متاحة للتفكير؛ لا يُعد أحدها أفضل تلقائيًا.' }));
         for (const [v, t] of Object.entries(decisions)) {
           const i = el('input', { type: 'radio', name: 'wqc-d', value: v });
           i.checked = s.decision === v;
-          i.addEventListener('change', () => { s.decision = v; render(); });
+          i.addEventListener('change', () => { if (s.decision !== v) invalidate(); s.decision = v; render(); });
           panel.append(el('label', { class: 'wq-m-check' }, i, el('span', { text: t })));
         }
+        if (s.priority === 'urgent' && ['trial', 'training', 'other'].includes(s.decision)) {
+          panel.append(el('p', { class: 'wq-m-sub', text: 'تحقق من استمرار تغطية احتياجاتك الأساسية قبل أي التزام مالي.' }));
+        }
         panel.append(el('div', { class: 'wq-m-actions' },
-          el('button', { type: 'button', class: 'wq-m-btn primary', text: 'عرض الملخص ←', disabled: !s.decision ? '' : null, on: { click: () => { s.step = 5; render(); } } }),
+          el('button', { type: 'button', class: 'wq-m-btn primary', text: 'متابعة ←', disabled: !s.decision ? '' : null, on: { click: () => { s.step = 5; render(); } } }),
           el('button', { type: 'button', class: 'wq-m-btn', text: 'رجوع', on: { click: () => { s.step = 3; render(); } } })
         ));
       } else {
+        panel.append(el('p', { class: 'wq-m-verdict', text: 'قرارك: ' + (decisions[s.decision] || 'لم يُحدد') }));
+        if (s.notice) panel.append(el('p', { class: 'wq-m-sub', text: 'تغيرت المعطيات أو القرار؛ أُزيلت الخطة السابقة. يمكنك مراجعة خطتك أو تركها فارغة.' }));
+        panel.append(el('p', { class: 'wq-m-sub', text: 'ما عرفته وما بقي مجهولًا:' }));
+        for (const [k, [name, msg]] of Object.entries(parties)) {
+          panel.append(el('p', { class: 'wq-m-sub', text: name + ' — ' + (s.contacts.includes(k) ? msg : 'غير متحقق') }));
+        }
+        if (s.decision !== 'defer') {
+          for (const [key, title] of [['action', 'خطوة تحقق صغيرة'], ['condition', 'شرط قبل الالتزام']]) {
+            const ta = el('textarea', { rows: '2', name: 'wqc-' + key, 'aria-label': title });
+            ta.value = s[key];
+            ta.addEventListener('input', () => { s[key] = ta.value; });
+            panel.append(el('label', { class: 'wq-m-ctrl' }, el('span', { text: title }), ta));
+          }
+        }
         panel.append(
-          el('p', { class: 'wq-m-verdict', text: 'اختيارك الحالي: ' + (decisions[s.decision] || 'لم يُحدد') }),
-          el('p', { class: 'wq-m-sub', text: 'الأولوية: ' + (priorities[s.priority] || '—') + ' · الجهات المستشارَة: ' + (s.contacts.length ? s.contacts.map(k => parties[k][0]).join('، ') : 'لا أحد (اختيار حر)') }),
-          s.notice ? el('p', { class: 'wq-m-sub', text: 'تم مسح الإجراء السابق بعد تغيير أحد المدخلات منعًا لبقاء أثر اختيار ملغى.' }) : null,
+          el('p', { class: 'wq-m-sub', text: 'يمكنك الاكتفاء بقرارك أو تأجيله. لا نتيجة مضمونة.' }),
           el('div', { class: 'wq-m-actions' },
-            el('button', { type: 'button', class: 'wq-m-btn', text: 'تعديل القرار', on: { click: () => { s.step = 4; render(); } } }),
-            el('button', { type: 'button', class: 'wq-m-btn', text: 'بدء من جديد', on: { click: reset } }),
+            el('button', { type: 'button', class: 'wq-m-btn primary', text: 'إنهاء التجربة', on: { click: () => { s.done = true; render(); } } }),
+            el('button', { type: 'button', class: 'wq-m-btn', text: 'رجوع', on: { click: () => { s.step = 4; render(); } } }),
+            el('button', { type: 'button', class: 'wq-m-btn', text: 'بداية جديدة', on: { click: reset } }),
             el('a', { href: '../creative-gallery.html#work-choice', text: 'الأصل المحفوظ ←' })
           )
         );

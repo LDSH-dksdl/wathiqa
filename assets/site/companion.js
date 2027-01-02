@@ -915,6 +915,12 @@ svg{display:block;flex:none;width:19px;height:19px;fill:none;stroke:currentColor
 #jr-card .jr-stations-branch>summary{cursor:pointer;font-weight:700;color:#f6e2b3;padding:2px 0}
 #jr-card .jr-stations-branch details{margin:8px 0;padding:8px 10px;border:1px solid #ffffff22;border-radius:9px;background:#07394480}
 #jr-card .jr-stations-branch a{color:#f8dfa2;text-decoration:underline;text-underline-offset:3px}
+#jr-card .jr-st-actions,#jr-card .jr-st-links{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:6px;font-size:13.5px}
+#jr-card .jr-st-links a{padding:2px 8px;border:1px solid #f8dfa255;border-radius:999px;text-decoration:none;background:#03262e88}
+#jr-card .jr-st-btn{font:inherit;font-size:13.5px;padding:4px 10px;border:1px solid #efd19188;border-radius:8px;background:#0a4b55;color:#fff8e6;cursor:pointer;min-height:32px}
+#jr-card .jr-st-btn:hover,#jr-card .jr-st-btn:focus-visible{background:#0d616e;border-color:#efd191;outline:2px solid #efd191;outline-offset:1px}
+#jr-card .jr-st-return{margin:8px 0;padding:6px 10px;border-radius:8px;background:#104c52;border:1px solid #efd19166;font-size:13.5px;color:#fff}
+#jr-card .jr-st-foot{margin:8px 0 0;font-size:13.5px}
 #jr-name,#jr-hint strong{font-family:"Noto Kufi Arabic","Journey Arabic","IBM Plex Sans Arabic",Tahoma,sans-serif}
 #jr-name{font-size:16px}
 #jr-audio{font-size:15px;padding:5px 10px 0;gap:5px}
@@ -1589,12 +1595,32 @@ function renderGuidance(){
         const list=cw2.filter(c=>c.docSection===card.id&&/^station\.\d+$/.test(c.id));
         const allC=cw2.concat(Array.isArray(cw3)?cw3:[]);const tries=new Map(allC.filter(c=>c.docSection===card.id&&/^station\.\d+\.try$/.test(c.id)).map(c=>[c.id,c]));
         if(list.length){
+          const labelSource=href=>{
+            const [p,h]=String(href||'').split('#');
+            if(p==='explore.html')return 'مستكشف الحركات'+(h?' ('+decodeURIComponent(h.replace(/^move=/,''))+')':'');
+            if(p==='case-route-12-13.html')return 'المسار التطبيقي'+(h?' ('+decodeURIComponent(h.replace(/^move=/,''))+')':'');
+            if(p==='index.html'&&h&&h!==card.id)return 'الموضع في الوثيقة (#'+h+')';
+            if(p==='index.html'&&h===card.id)return 'رأس '+(card.id==='sec-12'?'القسم 12':'القسم 13');
+            return 'مصدر مرتبط';
+          };
           const box=document.createElement('details');box.className='jr-stations-branch';
           const sum=document.createElement('summary');
           sum.textContent='محطات فهم '+(card.id==='sec-12'?'القسم 12 (7 محطات اختيارية)':'القسم 13 (7 محطات اختيارية)')+' — نصيًا دون صوت أو اتصال';
           box.append(sum);
+          const retBar=document.createElement('p');retBar.className='jr-st-return';retBar.hidden=true;
+          box.append(retBar);
+          const focusDialogue=(st,tr,promptText)=>{
+            const qEl=shadow.querySelector('#jr-question');
+            if(qEl){qEl.value=promptText;qEl.focus();qEl.scrollIntoView({block:'center',behavior:'auto'});}
+            const hpart=st.docAnchor?st.docAnchor.split('#')[1]:'';
+            retBar.hidden=false;
+            retBar.replaceChildren(document.createTextNode('سياق الحوار: '+st.id.replace('station.','محطة ')+' · '+st.title+(tr?' (تمرين اختياري)':'')+' — '));
+            const rb=document.createElement('a');rb.href=hpart?'#'+hpart:'#'+card.id;rb.textContent='العودة إلى موضع المحطة ←';
+            rb.addEventListener('click',()=>{box.open=true;});
+            retBar.append(rb);
+          };
           for(const st of list){
-            const item=document.createElement('div');item.className='jr-station-item';
+            const item=document.createElement('div');item.className='jr-station-item';item.dataset.stationId=st.id;
             const titleEl=document.createElement('strong');titleEl.textContent=st.id.replace('station.','محطة ')+' · '+st.title;
             const briefEl=document.createElement('p');briefEl.textContent=st.brief||'';
             item.append(titleEl,briefEl);
@@ -1610,17 +1636,45 @@ function renderGuidance(){
               const ts=document.createElement('summary');ts.textContent='تمرين اختياري (يمكن تخطّيه): '+tr.title;
               const tp=document.createElement('p');tp.textContent=tr.exerciseFull||tr.question||'';
               const tc=document.createElement('p');tc.textContent='معيار المراجعة: '+(tr.criterion||'');
-              trD.append(ts,tp,tc);item.append(trD);
+              const trBtn=document.createElement('button');trBtn.type='button';trBtn.className='jr-st-btn';
+              trBtn.textContent='أناقش هذا التمرين في الحوار (اختياري)';
+              trBtn.addEventListener('click',()=>focusDialogue(st,tr,'أودّ تجربة التمرين الاختياري في '+st.id.replace('station.','محطة ')+' ('+tr.title+'): '+(tr.question||tr.title)));
+              trD.append(ts,tp,tc,trBtn);item.append(trD);
             }
+            const actRow=document.createElement('div');actRow.className='jr-st-actions';
+            const askBtn=document.createElement('button');askBtn.type='button';askBtn.className='jr-st-btn';
+            askBtn.textContent='اسألني عن هذه المحطة في الحوار';
+            askBtn.addEventListener('click',()=>focusDialogue(st,null,'اشرح لي '+st.id.replace('station.','محطة ')+' ('+st.title+') وحدودها وما يمكن تطبيقه منها.'));
+            actRow.append(askBtn);
             if(st.docAnchor){
               const la=document.createElement('a');
               const hpart=st.docAnchor.split('#')[1];
               la.href=hpart?'#'+hpart:st.docAnchor;
               la.textContent='اقرأ الموضع الأصلي في الوثيقة ←';
-              item.append(la);
+              actRow.append(la);
+            }
+            item.append(actRow);
+            const links=Array.isArray(st.sourceLinks)?st.sourceLinks.filter(Boolean):[];
+            if(links.length){
+              const lr=document.createElement('div');lr.className='jr-st-links';
+              const lt=document.createElement('small');lt.textContent='إحالات المحطة: ';lr.append(lt);
+              for(const href of links){
+                const a=document.createElement('a');
+                const [lp,lh]=String(href).split('#');
+                const isSameSec=lp==='index.html'&&slot;
+                if(lp==='explore.html')a.href=rootPath('annex/index.html')+'#view=explore'+(lh?'&'+lh:'');
+                else a.href=isSameSec&&lh?'#'+lh:rootPath(lp)+(lh?'#'+lh:'');
+                a.textContent=labelSource(href);
+                lr.append(a);
+              }
+              item.append(lr);
             }
             box.append(item);
           }
+          const foot=document.createElement('p');foot.className='jr-st-foot';
+          const fa=document.createElement('a');fa.href=rootPath('reading-12-13.html');
+          fa.textContent='فتح صفحة رحلة الـ14 محطة كاملةً (اختياري) ←';
+          foot.append(fa);box.append(foot);
           area.append(box);
         }
       }
