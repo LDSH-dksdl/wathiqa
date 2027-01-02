@@ -9,7 +9,7 @@ import urllib.request
 spec = importlib.util.spec_from_file_location('eliaa_server', __file__.replace('test_admission.py', 'server.py'))
 server = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(server)
-server._mem_mb = lambda: {'container_mb': 200}
+server._mem_mb = lambda: {'container_mb': 200, 'container_limit_mb': 512, 'container_peak_mb': 250}
 
 class Stub:
     phonemizer = None
@@ -48,7 +48,9 @@ secret = os.urandom(32).hex()
 server.EDGE_FINGERPRINT = hashlib.sha256(secret.encode()).hexdigest()
 assert post(official) == post(official, 'wrong') == 403
 stub.phonemizer = type('Filter', (), {'phonemize': lambda self, *a, **k: []})()
-for i in range(12):
+assert post(bearer=secret) == 503
+server._mem_mb = lambda: {'container_mb': 522, 'container_limit_mb': 953, 'container_peak_mb': 820}
+for i in range(11):
     assert post(bearer=secret) == 400
 assert post(bearer=secret) == 429
 assert post(official) == 403
