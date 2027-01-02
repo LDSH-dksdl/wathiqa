@@ -1,0 +1,39 @@
+name: Build Eliaa-Zero voice pack (manual)
+on:
+  workflow_dispatch:
+    inputs:
+      max_tier:
+        description: "Highest unit tier to synthesize (1=core, 2=cards, 3=entities)"
+        type: string
+        default: "3"
+      bitrate:
+        description: "MP3 mono bitrate (e.g. 32k)"
+        type: string
+        default: "32k"
+permissions:
+  contents: read
+jobs:
+  verify-pack:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Verify Eliaa-Zero manifest & normalizer parity
+        run: |
+          node --check assets/site/companion.js
+          node --check assets/site/eliaa/ar-speech-norm.mjs
+          python3 tests/pin-reading-companion.py --check
+          python3 - <<'PY'
+          import json, pathlib
+          m = json.loads(pathlib.Path("assets/site/eliaa-zero/manifest.json").read_text(encoding="utf-8"))
+          assert m["version"] == 1 and m["count"] == len(m["clips"])
+          missing = [k for k in m["clips"] if not pathlib.Path(f"assets/site/eliaa-zero/audio/{k}.mp3").is_file()]
+          assert not missing, f"Missing MP3 clips: {missing[:5]}"
+          print(f"Verified {m['count']} Eliaa-Zero real MP3 clips ({m['bitrate']} mono).")
+          PY

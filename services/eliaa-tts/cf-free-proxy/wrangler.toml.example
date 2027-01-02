@@ -1,0 +1,15 @@
+name = "wathiqa-eliaa-edge-cache"
+main = "worker.mjs"
+compatibility_date = "2026-09-01"
+workers_dev = true
+preview_urls = false
+[observability]
+enabled = false
+[vars]
+PUBLIC_SPEECH = "off"
+[[durable_objects.bindings]]
+name = "METER"
+class_name = "SpeechMeter"
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["SpeechMeter"]

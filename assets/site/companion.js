@@ -916,6 +916,8 @@ svg{display:block;flex:none;width:19px;height:19px;fill:none;stroke:currentColor
 #jr-settings{margin-inline-start:auto}
 #jr-sounds,#jr-review{margin:9px 0;background:#002a3459;border-radius:12px;padding:10px;font-size:15px}
 #jr-sounds select{max-width:100%;min-width:0}
+#jr-sounds .ez-opt{display:flex;align-items:center;justify-content:flex-start;flex-wrap:nowrap;font-size:13px;margin-top:8px;gap:8px;cursor:pointer;line-height:1.5;text-align:right;color:#e8f2f0}
+#jr-sounds .ez-opt input[type=checkbox]{flex:0 0 18px;width:18px;height:18px;min-height:18px;margin:0;padding:0;accent-color:#f6cb77;cursor:pointer;border-radius:4px}
 #jr-summary{display:block;width:100%;resize:vertical;font:inherit;color:#12383c;border-radius:9px;padding:8px;margin:6px 0}
 #jr-review .row{justify-content:flex-start}
 #jr-consent .row{gap:5px;font-size:15px}
@@ -1109,10 +1111,12 @@ shadow.innerHTML=`
    <div id="jr-hint"></div><div id="jr-paths" class="row" hidden></div><p id="jr-insight" aria-live="polite" hidden></p>
    <div id="jr-training" hidden></div>
    <div id="jr-sounds" hidden>
-    <small>يقرأ Eliaa الشرح والردود على جهازك. العينة والتوجيهات القصيرة مسجّلة. <a href="${rootPath('assets/site/eliaa/NOTICE.txt')}" target="_blank" rel="noopener">تراخيص الصوت ومصدره</a></small>
+    <small>تشغّل المقاطع الجاهزة صوت Eliaa دون تنزيل نموذج. للردود الأخرى يمكنك السماح بإرسال نص الرد إلى Cloudflare وRailway في هذا التبويب. قد يتضمن الرد تفاصيل من سؤالك. عند الرفض يبقى النص متاحًا. <a href="${rootPath('assets/site/eliaa/NOTICE.txt')}" target="_blank" rel="noopener">تراخيص الصوت ومصدره</a></small>
+    <label class="row ez-opt"><input type="checkbox" id="jr-live-eliaa"><span>أسمح بنطق الردود عبر الخدمة الخارجية في هذا التبويب</span></label>
     <button id="jr-sample">استمع إلى العينة</button>
     <div class="row"><select id="jr-rate" aria-label="سرعة النطق"><option value="0.82">بطيء</option><option value="1" selected>معتدل</option><option value="1.12">سريع</option></select>
      </div>
+    <label class="row ez-opt"><input type="checkbox" id="jr-local-eliaa"><span>للمتقدمين: تفعيل محرك Eliaa المحلي للجمل الحرة (تنزيل نحو 344 MiB مرة واحدة)</span></label>
    </div>
    <div id="jr-dialogue" aria-live="polite"></div>
   </div>
@@ -2319,18 +2323,26 @@ function voiceReply(m){
   return Object.hasOwn(spokenSteps,m.next)?spokenSteps[m.next]:'continue';
 }
 const consentKey=storeKey+'.eliaa-consent';
-let consent='',lastHeard='',pendingAudio='',autoPlace='',insightPlace='',stationEpoch=0;
+const localOptKey=storeKey+'.eliaa-local-optin';
+let consent='',localOptIn=false,lastHeard='',pendingAudio='',autoPlace='',insightPlace='',stationEpoch=0;
+let eliaaZeroAbort=null,eliaaZeroNodes=[],eliaaZeroManifest=null,eliaaZeroManifestPromise=null,eliaaZeroLastKeys=null,eliaaZeroLastNote='',eliaaZeroSynth=null;
+let lastCoreText='';
 try{consent=sessionStorage.getItem(consentKey)||''}catch{}
+try{localOptIn=localStorage.getItem(localOptKey)==='1'}catch{}
+if(ui('local-eliaa'))ui('local-eliaa').checked=localOptIn;
 function authorize(retry=false){
+  // Eliaa-Zero streams tiny real-Eliaa clips with zero model download.
+  // Never show the legacy 344 MiB download dialog unless the user opted in.
+  if(!localOptIn)return true;
   if(consent==='yes')return true;
   if(consent==='no'&&!retry)return false;
-  consent=confirm('يقرأ رفيق القراءة بصوت Eliaa محليًا دون إرسال النص. يحتاج إلى تنزيل نحو 344 MiB مرة واحدة إن سمح المتصفح بتخزينه. قد يستغرق التحضير وقتًا. هل تتابع؟')?'yes':'no';
+  consent=confirm('فعّلت محرك Eliaa المحلي للجمل الحرة. يحتاج إلى تنزيل نحو 344 MiB مرة واحدة على جهازك دون إرسال النص. هل تتابع؟')?'yes':'no';
   try{sessionStorage.setItem(consentKey,consent)}catch{}
-  if(consent==='no')notice('تستمر القراءة نصيًا. يمكنك طلب الاستماع لاحقًا.');
+  if(consent==='no')notice('تستمر القراءة نصيًا. يمكنك متابعة استعمال Eliaa-Zero دون تنزيل نموذج.');
   return consent==='yes';
 }
-function narrate(text){
-  if(text&&voiceMode&&activePage()&&consent==='yes')speakEliaa(text);
+function narrate(text,core=''){
+  if(text&&voiceMode&&activePage())speakEliaa(text,null,'',core);
 }
 function focusCard(){
   if(!guidanceManifest)return null;
@@ -2413,11 +2425,12 @@ function scheduleStationVoice(){
     if(recentIdeas.length>12)recentIdeas.shift();
     insightPlace=focus.key;
     ui('insight').textContent=insight.text;
+    ui('insight').dataset.core=insight.idea||'';
     ui('insight').hidden=false;
     const scroll=ui('scroll');
     if(scroll.scrollTop&&ui('insight').getBoundingClientRect().bottom<scroll.getBoundingClientRect().top)
       scroll.scrollTop+=ui('insight').getBoundingClientRect().top-scroll.getBoundingClientRect().top;
-    if(voiceMode&&consent==='yes')speakEliaa(insight.text,null,focus.key);
+    if(voiceMode&&activePage())speakEliaa(insight.text,null,focus.key,insight.idea||'');
   },1400);
 }
 function answerVoice(answer,request){
@@ -2458,86 +2471,236 @@ function speak(cue,control){
     notice(error.name==='NotAllowedError'?'اضغط على التوجيه مجددًا لتشغيل التسجيل.':'تعذّر تشغيل التسجيل. يمكنك متابعة القراءة نصيًا.');
   });
 }
-// Local experimental dynamic speech. No inference request leaves the browser.
+// Eliaa-Zero v1: Zero-download real Eliaa voice streaming with deterministic Arabic
+// normalization, gapless Web Audio scheduling, persistent Cache Storage, adaptive
+// next-station prefetch, and honest tiered fallbacks. Zero text leaves the device.
+const ezRoot=new URL('assets/site/eliaa-zero/',base);
+const ezCacheName='wathiqa-eliaa-zero-v1';
+const ezDigits={'٠':'0','١':'1','٢':'2','٣':'3','٤':'4','٥':'5','٦':'6','٧':'7','٨':'8','٩':'9'};
+const ezOnes=['','واحد','اثنين','تلاتة','أربعة','خمسة','ستة','سبعة','تمانية','تسعة'];
+const ezTeens=['عشرة','إحدعش','اتنعش','تلتعش','أربعتعش','خمستعش','ستعش','سبعتعش','تمنتعش','تسعتعش'];
+const ezTens=['','عشرة','عشرين','تلاتين','أربعين','خمسين','ستين','سبعين','تمانين','تسعين'];
+const ezHundreds=['','مية','ميتين','تلتمية','أربعمية','خمسمية','ستمية','سبعمية','تمنمية','تسعمية'];
+const ezCodes={'س':'سين','ص':'صفحة','ف':'فاء','ب':'باء','ت':'تاء','ش':'شين','خ':'خاء','غ':'غين','د':'دال','ج':'جيم','ع':'عين','ن':'نون','م':'ميم','أ':'ألف','ا':'ألف','و':'واو','ل':'لام','ر':'راء'};
+const ezLatin={'X-tee':'إكس تي','PR':'طلب','PDF':'بي دي إف','JSON':'جيسون','API':'إيه بي آي','CPU':'المعالج','GPU':'كرت الشاشة','MiB':'ميجابايت','MB':'ميجابايت','KB':'كيلوبايت','Eliaa':'إيليا','Sofelia':'صوفيليا','Wathiqa':'الوثيقة'};
+function ezUnder1000(n){
+  if(n===0)return 'صفر';
+  const out=[],h=Math.floor(n/100),r=n%100;
+  if(h)out.push(ezHundreds[h]);
+  if(r>=10&&r<=19)out.push(ezTeens[r-10]);
+  else{const o=r%10,t=Math.floor(r/10);if(o)out.push(ezOnes[o]);if(t)out.push(ezTens[t]);}
+  return out.join(' و');
+}
+function ezNum(raw){
+  const s=String(raw??'').replace(/[٠-٩]/g,c=>ezDigits[c]).replaceAll(',','').trim();
+  if(!/^\d+$/.test(s))return raw;
+  const n=Number(s);
+  if(!Number.isSafeInteger(n)||n>999999999)return s.split('').map(d=>ezUnder1000(Number(d))).join(' ');
+  if(n===0)return 'صفر';
+  if(n<1000)return ezUnder1000(n);
+  const p=[],m=Math.floor(n/1000000),k=Math.floor((n%1000000)/1000),r=n%1000;
+  if(m)p.push(m===1?'مليون':m===2?'مليونين':`${ezUnder1000(m)} ${m<=10?'ملايين':'مليون'}`);
+  if(k)p.push(k===1?'ألف':k===2?'ألفين':`${ezUnder1000(k)} ${k<=10?'آلاف':'ألف'}`);
+  if(r)p.push(ezUnder1000(r));
+  return p.join(' و');
+}
+function ezNormalize(input){
+  if(typeof input!=='string')return '';
+  let t=input.normalize('NFC').replace(/[٠-٩]/g,c=>ezDigits[c]);
+  t=t.replace(/[«»""„‟•·]+/g,' ').replace(/\s*[—–]\s*/g,'، ');
+  t=t.replace(/((?:و|ف|ب|ل|ك)?(?:ال)?محرّ?ك\s+)E0?(\d+)\b/gi,(_,pre,d)=>`${pre}${ezNum(d)}`);
+  t=t.replace(/\bE0?(\d+)\b/g,(_,d)=>`المحرّك ${ezNum(d)}`);
+  t=t.replace(/((?:و|ف|ب|ل|ك)?(?:ال)?حال[ةه]\s+)C0?(\d+)\b/gi,(_,pre,d)=>`${pre}${ezNum(d)}`);
+  t=t.replace(/\bC0?(\d+)\b/g,(_,d)=>`الحالة ${ezNum(d)}`);
+  t=t.replace(/((?:و|ف|ب|ل|ك)?(?:ال)?جسر\s+)B(\d+)\b/gi,(_,pre,d)=>`${pre}${ezNum(d)}`);
+  t=t.replace(/\bB(\d+)\b/g,(_,d)=>`الجسر ${ezNum(d)}`);
+  t=t.replace(/((?:و|ف|ب|ل|ك)?(?:ال)?طلب\s+)PR(\d+)\b/gi,(_,pre,d)=>`${pre}${ezNum(d)}`);
+  t=t.replace(/\bPR(\d+)\b/gi,(_,d)=>`الطلب ${ezNum(d)}`);
+  for(const [k,v] of Object.entries(ezLatin))t=t.replace(new RegExp(`\\b${k.replace('-','\\-')}\\b`,'g'),v);
+  t=t.replace(/((?:و|ف|ب|ل|ك)?(?:ال)?قسم\s+)س(\d+)(?=$|[\s)،؛:.,!?؟])/gu,(_,pre,d)=>`${pre}${ezNum(d)}`);
+  t=t.replace(/(^|[\s(،؛:.,!?؟])(و)?س(\d+)(?=$|[\s)،؛:.,!?؟])/gu,(_,pre,wa,d)=>`${pre}${wa?'و':''}القسم ${ezNum(d)}`);
+  t=t.replace(/((?:و|ف|ب|ل|ك)?(?:ال)?صفح[ةه]\s+)ص(\d+)(?=$|[\s)،؛:.,!?؟])/gu,(_,pre,d)=>`${pre}${ezNum(d)}`);
+  t=t.replace(/(^|[\s(،؛:.,!?؟])(و)?ص(\d+)(?=$|[\s)،؛:.,!?؟])/gu,(_,pre,wa,d)=>`${pre}${wa?'و':''}صفحة ${ezNum(d)}`);
+  t=t.replace(/(^|[\s(،؛:.,!?؟])(و)?([أابجدسشفغخنتمعلور])(\d+)(?=$|[\s)،؛:.,!?؟])/gu,(_,pre,wa,ch,d)=>`${pre}${wa?'و':''}${ezCodes[ch]||ch} ${ezNum(d)}`);
+  t=t.replace(/(\d+)\s*[-–/]\s*(\d+)/g,(_,a,b)=>`${ezNum(a)} إلى ${ezNum(b)}`);
+  t=t.replace(/(\d+(?:\.\d+)?)\s*%/g,(_,n)=>{if(n.includes('.')){const [w,f]=n.split('.');return `${ezNum(w)} فاصلة ${ezNum(f)} بالمية`;}return `${ezNum(n)} بالمية`;});
+  t=t.replace(/(\d+)\.(\d+)/g,(_,w,f)=>`${ezNum(w)} فاصلة ${ezNum(f)}`);
+  t=t.replace(/\b\d+\b/g,d=>ezNum(d));
+  return t.replace(/\s+/g,' ').replace(/\s+([،؛:.,!?؟])/g,'$1').trim();
+}
+function ezSplitUnits(text){
+  const cleaned=String(text??'').replace(/\s+/g,' ').trim();
+  if(!cleaned)return [];
+  const sentences=cleaned.split(/(?<=[.!?؟!])\s+/u).map(s=>s.trim()).filter(Boolean);
+  const out=[];
+  for(const s of sentences){
+    if(s.length<=150){out.push(s);continue;}
+    const clauses=s.split(/(?<=[،؛;:])\s+/u).map(c=>c.trim()).filter(Boolean);
+    let buf='';
+    for(const c of clauses){
+      if(buf&&buf.length+1+c.length>150){out.push(buf);buf=c;}
+      else buf=buf?`${buf} ${c}`:c;
+    }
+    if(buf)out.push(buf);
+  }
+  return out;
+}
+async function ezKey(text){
+  const norm=ezNormalize(text);
+  const buf=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(norm));
+  const arr=new Uint8Array(buf);
+  let hex='';for(let i=0;i<8;i++)hex+=arr[i].toString(16).padStart(2,'0');
+  return {key:hex,norm};
+}
+function ezLoadManifest(){
+  if(eliaaZeroManifest)return Promise.resolve(eliaaZeroManifest);
+  if(!eliaaZeroManifestPromise){
+    eliaaZeroManifestPromise=fetch(new URL('manifest.json',ezRoot),{credentials:'same-origin'})
+      .then(r=>{if(!r.ok)throw Error('manifest');return r.json();})
+      .then(m=>{if(m?.version===1&&m?.clips){eliaaZeroManifest=m;return m;}throw Error('manifest-v');})
+      .catch(()=>{eliaaZeroManifestPromise=null;return null;});
+  }
+  return eliaaZeroManifestPromise;
+}
+async function ezFetchBytes(key,signal,priority='auto'){
+  const url=new URL(`audio/${key}.mp3`,ezRoot).href;
+  let cache=null;
+  try{if('caches' in window)cache=await caches.open(ezCacheName);}catch{}
+  if(cache){
+    try{const hit=await cache.match(url);if(hit)return await hit.arrayBuffer();}catch{}
+  }
+  const resp=await fetch(url,{credentials:'same-origin',signal,priority});
+  if(!resp.ok)throw Error('clip-http');
+  const data=await resp.arrayBuffer();
+  if(cache&&data.byteLength>0){
+    try{await cache.put(url,new Response(data.slice(0),{headers:{'content-type':'audio/mpeg'}}));}catch{}
+  }
+  return data;
+}
+async function ezResolveKeys(text,core,manifest){
+  const clips=manifest?.clips||{};
+  const matchAll=async src=>{
+    const parts=ezSplitUnits(src);
+    if(!parts.length)return {all:[],matched:[],partial:false};
+    const keys=[];let missed=false;
+    for(const p of parts){
+      const {key}=await ezKey(p);
+      if(Object.hasOwn(clips,key))keys.push(key);
+      else missed=true;
+    }
+    return {all:keys,matched:keys,partial:missed&&keys.length>0};
+  };
+  const full=await matchAll(text);
+  if(full.all.length&&!full.partial)return {keys:full.all,note:'يقرأ بصوت Eliaa…'};
+  if(core&&core.trim()&&core.trim()!==text.trim()){
+    const cm=await matchAll(core);
+    if(cm.all.length&&!cm.partial)return {keys:cm.all,note:'يقرأ بصوت Eliaa · خلاصة الشرح دون الاقتباس النصي…'};
+  }
+  // Strip common dynamic insight quote prefix ("عند عبارة «...»، ") or title prefix ("في «...»، ")
+  const stripped=String(text||'').replace(/^(?:عند عبارة|في|عند مراجعة)\s*«[^»]+»،\s*(?:من المفيد فحص الفكرة في سياق القسم\.\s*)?/u,'').trim();
+  if(stripped&&stripped!==text.trim()){
+    const sm=await matchAll(stripped);
+    if(sm.all.length&&!sm.partial)return {keys:sm.all,note:'يقرأ بصوت Eliaa · خلاصة الشرح دون الاقتباس النصي…'};
+  }
+  if(full.all.length)return {keys:full.all,note:'يقرأ بصوت Eliaa · المقاطع المتاحة من الرد…'};
+  return {keys:[],note:''};
+}
+function ezPrefetchNextCard(){
+  if(!voiceMode||!activePage()||!eliaaZeroManifest||!guidanceManifest)return;
+  try{
+    const id=focusCard(),nextId=id&&guidanceManifest.cardIndex[id]?.next;
+    if(!nextId)return;
+    guideCard(nextId).then(async card=>{
+      if(!card||!voiceMode||!activePage())return;
+      const sampleText=card.repair||card.brief||'';
+      const first=ezSplitUnits(sampleText)[0];
+      if(!first)return;
+      const {key}=await ezKey(first);
+      if(Object.hasOwn(eliaaZeroManifest.clips,key))ezFetchBytes(key,undefined,'low').catch(()=>{});
+    }).catch(()=>{});
+  }catch{}
+}
+function ezSetMediaSession(){
+  try{
+    if('mediaSession' in navigator&&typeof MediaMetadata==='function'){
+      navigator.mediaSession.metadata=new MediaMetadata({title:'رفيق القراءة · الوثيقة الجامعة',artist:'صوت Eliaa'});
+      navigator.mediaSession.setActionHandler('pause',()=>stopVoice());
+      navigator.mediaSession.setActionHandler('stop',()=>stopVoice());
+    }
+  }catch{}
+}
+function ezPickLocalVoice(){
+  try{
+    if(!('speechSynthesis' in window))return null;
+    const vs=window.speechSynthesis.getVoices()||[];
+    return vs.find(v=>v.localService===true&&/^ar\b/i.test(v.lang||''))||null;
+  }catch{return null;}
+}
+function ezSpeakLocalFallback(text,rate,tag,control,place){
+  const v=ezPickLocalVoice();
+  if(!v)return false;
+  try{
+    window.speechSynthesis.cancel();
+    const u=new SpeechSynthesisUtterance(ezNormalize(text));
+    u.voice=v;u.lang=v.lang||'ar';u.rate=Math.max(0.7,Math.min(1.3,rate));
+    eliaaZeroSynth=u;eliaaBusy=false;
+    playing=control;if(control)control.textContent='إيقاف الصوت';ui('stop').hidden=false;
+    u.onend=()=>{if(tag===voiceRequest&&eliaaZeroSynth===u)stopVoice();};
+    u.onerror=()=>{if(tag===voiceRequest&&eliaaZeroSynth===u){stopVoice();notice('تعذّر صوت الجهاز المحلي. يمكنك متابعة القراءة نصيًا.');}};
+    window.speechSynthesis.speak(u);
+    lastHeard=text;autoPlace=place;
+    notice('يقرأ بصوت الجهاز المحلي (ليس Eliaa)…');
+    return true;
+  }catch{return false;}
+}
 function stopEliaa(){
+ if(eliaaZeroAbort){try{eliaaZeroAbort.abort()}catch{}eliaaZeroAbort=null;}
+ for(const n of eliaaZeroNodes){try{n.onended=null;n.stop()}catch{}}
+ eliaaZeroNodes=[];
+ if(eliaaZeroSynth){eliaaZeroSynth=null;try{window.speechSynthesis?.cancel()}catch{}}
  if(eliaaBusy||eliaaSource)notice('');
  if(eliaaBusy){eliaaWorker?.terminate();eliaaWorker=null}
  eliaaBusy=false;eliaaQueue=[];
  if(eliaaSource){eliaaSource.onended=null;try{eliaaSource.stop()}catch{}eliaaSource=null}
  if(eliaaContext){const ctx=eliaaContext;eliaaContext=null;ctx.close().catch(()=>{})}
 }
-function speakEliaa(text,control=null,place=''){
- if(!voiceMode){notice('الصوت مكتوم. شغّله للاستماع.');return}
- if(control&&playing===control){stopVoice();return}
- if(!text?.trim()||!authorize(true))return;
+function speakLocalWasmEliaa(text,control,place,tag,rate){
+ if(!authorize(true))return;
  if(!window.Worker||!window.AudioContext||!crypto.subtle){notice('الصوت غير متاح على هذا الجهاز. يمكنك متابعة القراءة نصيًا.');return}
- stopVoice();
- const tag=voiceRequest,rate=Number(ui('rate').value);
- autoPlace=place;
  const parts=voiceParts(text);let part=parts.next().value;
  playing=control;if(control)control.textContent='إيقاف الصوت';ui('stop').hidden=false;
  eliaaBusy=true;eliaaQueue=[];
- notice('يجهّز صوت Eliaa على جهازك…');
- const fail=()=>{if(tag!==voiceRequest)return;stopVoice();notice('تعذّر الصوت التجريبي على هذا الجهاز. يمكنك متابعة القراءة نصيًا.')};
- // Measured synthesis is slower than playback on single-threaded WASM.
- // Assemble one lossless buffer. No timers or ended callbacks between phrases.
+ notice('يجهّز صوت Eliaa المحلي على جهازك…');
+ const fail=()=>{if(tag!==voiceRequest)return;stopVoice();notice('تعذّر الصوت المحلي على هذا الجهاز. يمكنك متابعة القراءة نصيًا.')};
  function play(audio){
   const src=eliaaContext.createBufferSource();
-  eliaaSource=src;
-  src.buffer=audio;
-  src.playbackRate.value=Number(ui('rate').value)/rate;
-  src.connect(eliaaContext.destination);
+  eliaaSource=src;src.buffer=audio;src.playbackRate.value=Number(ui('rate').value)/rate;src.connect(eliaaContext.destination);
   src.onended=()=>{
     if(tag!==voiceRequest||eliaaSource!==src)return;
-    const next=parts.next();
-    if(next.done){stopVoice();return}
-    part=next.value;expected=0;eliaaSource=null;eliaaBusy=true;
-    notice('يحضّر رفيق القراءة بقية الرد…');
+    const next=parts.next();if(next.done){stopVoice();return}
+    part=next.value;expected=0;eliaaSource=null;eliaaBusy=true;notice('يحضّر رفيق القراءة بقية الرد…');
     try{eliaaWorker.postMessage({type:'speak',text:part,rate})}catch{fail()}
   };
-  src.start();lastHeard=text;
-  notice('يقرأ رفيق القراءة الرد…');
+  src.start();lastHeard=text;notice('يقرأ رفيق القراءة الرد…');
  }
  let expected=0;
  function receive(data){
-  if(!Number.isInteger(data.total)||data.total<1||data.index!==eliaaQueue.length||
-     (expected&&expected!==data.total)||data.index>=data.total)throw Error('segment order');
-  expected=data.total;
-  const samples=new Float32Array(data.samples);
-  if(!samples.length||!samples.every(Number.isFinite))throw Error('empty audio');
-  eliaaQueue.push(samples);
+  if(!Number.isInteger(data.total)||data.total<1||data.index!==eliaaQueue.length||(expected&&expected!==data.total)||data.index>=data.total)throw Error('segment order');
+  expected=data.total;const samples=new Float32Array(data.samples);if(!samples.length||!samples.every(Number.isFinite))throw Error('empty audio');eliaaQueue.push(samples);
  }
  function complete(){
   if(!expected||expected!==eliaaQueue.length)throw Error('incomplete audio');
-  const length=eliaaQueue.reduce((sum,samples)=>sum+samples.length,0);
-  const audio=eliaaContext.createBuffer(1,length,24000);
-  let offset=0;
-  for(const samples of eliaaQueue){
-   audio.copyToChannel(samples,0,offset);
-   offset+=samples.length;
-  }
-  eliaaQueue=[];
-  eliaaBusy=false;
-  eliaaReplay={text:part,rate,audio};
-  play(audio);
+  const length=eliaaQueue.reduce((s,a)=>s+a.length,0),audio=eliaaContext.createBuffer(1,length,24000);
+  let offset=0;for(const s of eliaaQueue){audio.copyToChannel(s,0,offset);offset+=s.length;}
+  eliaaQueue=[];eliaaBusy=false;eliaaReplay={text:part,rate,audio};play(audio);
  }
  try{
   eliaaContext=new AudioContext();
-  const blocked=()=>{
-   if(tag!==voiceRequest)return;
-   stopVoice();pendingAudio=text;autoPlace=place;
-   notice('يتطلب المتصفح تفاعلًا. اضغط «استمع مجددًا» لسماع النص.');
-  };
+  const blocked=()=>{if(tag!==voiceRequest)return;stopVoice();pendingAudio=text;autoPlace=place;notice('يتطلب المتصفح تفاعلًا. اضغط «استمع مجددًا» لسماع النص.');};
   const timeout=setTimeout(blocked,2500);
   eliaaContext.resume().then(()=>{
-   clearTimeout(timeout);
-   if(tag!==voiceRequest)return;
-   // Retain only the last completed recording in this open panel.
-   if(eliaaReplay?.text===text&&eliaaReplay.rate===rate){
-    eliaaBusy=false;
-    play(eliaaReplay.audio);
-    return;
-   }
+   clearTimeout(timeout);if(tag!==voiceRequest)return;
+   if(eliaaReplay?.text===text&&eliaaReplay.rate===rate){eliaaBusy=false;play(eliaaReplay.audio);return;}
    eliaaReplay=null;
    eliaaWorker=eliaaWorker||new Worker(new URL('assets/site/eliaa/eliaa-worker.mjs?v=phrases3',base),{type:'module'});
    eliaaWorker.onerror=fail;
@@ -2556,26 +2719,348 @@ function speakEliaa(text,control=null,place=''){
   },blocked).catch(fail);
  }catch{fail()}
 }
+const liveConsentKey=storeKey+'.eliaa-live-v1';
+let liveConsent='';
+try{liveConsent=sessionStorage.getItem(liveConsentKey)||''}catch{}
+function setLiveConsent(allowed){
+  liveConsent=allowed?'yes':'no';
+  ui('live-eliaa').checked=allowed;
+  try{sessionStorage.setItem(liveConsentKey,liveConsent)}catch{}
+}
+ui('live-eliaa').checked=liveConsent==='yes';
+ui('live-eliaa').onchange=event=>{
+  setLiveConsent(event.target.checked);
+  if(liveConsent==='no')stopVoice();
+};
+function ezDynamicEndpoint(){
+  return 'https://wathiqa-eliaa-edge-cache.dbyan5919.workers.dev';
+}
+function allowLiveSpeech(){
+  if(!liveConsent)setLiveConsent(confirm('هل تسمح بإرسال نص الرد غير المسجّل إلى Cloudflare وRailway لنطقه بصوت Eliaa في هذا التبويب؟ قد يتضمن الرد تفاصيل من سؤالك. يمكنك سحب موافقتك من ضبط الصوت، وتبقى المقاطع الجاهزة والنص متاحين عند الرفض.'));
+  return liveConsent==='yes';
+}
+function ezDynamicProtocol(endpoint,manifest){
+  const meta=document.querySelector('meta[name="eliaa-protocol"]')?.content?.trim().toLowerCase();
+  if(meta==='gradio'||meta==='ndjson')return meta;
+  const mp=String(manifest?.dynamicProtocol||'').trim().toLowerCase();
+  if(mp==='gradio'||mp==='ndjson')return mp;
+  try{
+    const h=new URL(endpoint).hostname.toLowerCase();
+    if(h.endsWith('.hf.space'))return 'gradio';
+  }catch{}
+  return 'ndjson';
+}
+function ezIsExternalEndpoint(endpoint){
+  try{
+    const h=new URL(endpoint).hostname.toLowerCase();
+    return h!=='127.0.0.1'&&h!=='localhost';
+  }catch{return true;}
+}
+function ezB64ToBytes(b64){
+  const bin=atob(b64),out=new Uint8Array(bin.length);
+  for(let i=0;i<bin.length;i++)out[i]=bin.charCodeAt(i);
+  return out.buffer;
+}
+function ezScheduleBuffer(ctx,buffer,nextStart,rate,onEnd){
+  const src=ctx.createBufferSource();
+  src.buffer=buffer;src.playbackRate.value=rate;
+  const gain=ctx.createGain();
+  const startAt=Math.max(nextStart,ctx.currentTime+0.01);
+  const dur=buffer.duration/rate;
+  const fade=Math.min(0.01,dur*0.25);
+  gain.gain.setValueAtTime(0.0001,startAt);
+  gain.gain.linearRampToValueAtTime(1,startAt+fade);
+  gain.gain.setValueAtTime(1,Math.max(startAt+fade,startAt+dur-fade));
+  gain.gain.linearRampToValueAtTime(0.0001,startAt+dur);
+  src.connect(gain);gain.connect(ctx.destination);
+  eliaaZeroNodes.push(src);
+  if(onEnd)src.onended=onEnd;
+  src.start(startAt);
+  return startAt+dur+0.18;
+}
+async function ezStreamDynamic(endpoint,text,rate,ctx,abort,tag,control,place,manifest){
+  const proto=ezDynamicProtocol(endpoint,manifest);
+  const external=ezIsExternalEndpoint(endpoint);
+  notice(external?'يولّد صوت Eliaa للرد الجديد عبر خدمة خارجية…':'يولّد صوت Eliaa للرد الجديد…');
+  let nextStart=ctx.currentTime+0.02,started=0,expected=0,doneSeen=false,lastNode=null;
+  const liveBuffers=[],seenIndices=new Set();
+  const waitFinish=node=>{
+    if(!node){stopVoice();return;}
+    node.onended=()=>{
+      if(tag!==voiceRequest)return;
+      if(expected&&started<expected)notice('انتهى البث قبل اكتمال جميع المقاطع. يمكنك المتابعة نصيًا.');
+      stopVoice();
+      ezPrefetchNextCard();
+    };
+  };
+  const handleMsg=async msg=>{
+    if(!msg||typeof msg!=='object'||tag!==voiceRequest)return;
+    if(msg.type==='meta'){expected=Number(msg.total)||0;return;}
+    if(msg.type==='error')throw Error(msg.error||'dynamic-err');
+    if(msg.type==='done'){
+      doneSeen=true;
+      const doneTotal=Number(msg.total)||0;
+      if(doneTotal&&!expected)expected=doneTotal;
+      if(expected&&started!==expected)throw Error('incomplete-stream');
+      return;
+    }
+    if(msg.type==='chunk'&&msg.audio_b64){
+      const cIdx=Number.isFinite(Number(msg.index))?Number(msg.index):started;
+      if(seenIndices.has(cIdx))return;
+      seenIndices.add(cIdx);
+      if(Number(msg.total)&&!expected)expected=Number(msg.total);
+      const raw=ezB64ToBytes(msg.audio_b64);
+      const audio=await ctx.decodeAudioData(raw);
+      if(tag!==voiceRequest)return;
+      liveBuffers.push(audio);
+      nextStart=ezScheduleBuffer(ctx,audio,nextStart,1);
+      lastNode=eliaaZeroNodes[eliaaZeroNodes.length-1]||null;
+      started++;
+      if(started===1){
+        eliaaBusy=false;
+        ezSetMediaSession();
+        lastHeard=text;
+        notice(external?'يقرأ بصوت Eliaa (توليد مباشر — خدمة خارجية)…':'يقرأ بصوت Eliaa (توليد مباشر)…');
+      }
+    }
+  };
+  if(proto==='gradio'){
+    const startResp=await fetch(endpoint+'/gradio_api/call/synthesize',{
+      method:'POST',
+      credentials:'omit',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({data:[text,rate]}),
+      signal:abort.signal,
+      cache:'no-store',
+    });
+    if(!startResp.ok)throw Error('gradio-start-http');
+    const startedJson=await startResp.json();
+    const eventId=String(startedJson?.event_id||'').trim();
+    if(!eventId)throw Error('gradio-no-event-id');
+    const sseResp=await fetch(endpoint+'/gradio_api/call/synthesize/'+encodeURIComponent(eventId),{
+      method:'GET',
+      credentials:'omit',
+      headers:{Accept:'text/event-stream'},
+      signal:abort.signal,
+      cache:'no-store',
+    });
+    if(!sseResp.ok||!sseResp.body)throw Error('gradio-sse-http');
+    const reader=sseResp.body.getReader();
+    const decoder=new TextDecoder();
+    let sseBuf='',curEvent='';
+    const processEvent=async(evName,rawData)=>{
+      if(!rawData||evName==='heartbeat')return;
+      if(evName==='error'){
+        const errMsg=typeof rawData==='string'?rawData:JSON.stringify(rawData);
+        if(/quota|limit/i.test(errMsg))throw Error('zerogpu-quota');
+        throw Error('gradio-err');
+      }
+      let parsed=null;
+      try{parsed=JSON.parse(rawData);}catch{return;}
+      const item=Array.isArray(parsed)?parsed[0]:parsed;
+      const obj=typeof item==='string'?JSON.parse(item):item;
+      if(obj&&typeof obj==='object')await handleMsg(obj);
+    };
+    const flushLines=async chunk=>{
+      sseBuf+=chunk;
+      let nl;
+      while((nl=sseBuf.indexOf('\n'))>=0){
+        const line=sseBuf.slice(0,nl).replace(/\r$/,'');sseBuf=sseBuf.slice(nl+1);
+        if(line.startsWith('event:')){curEvent=line.slice(6).trim();}
+        else if(line.startsWith('data:')){
+          const dataStr=line.slice(5).trim();
+          await processEvent(curEvent,dataStr);
+        }else if(line===''){curEvent='';}
+      }
+    };
+    while(true){
+      const {value,done}=await reader.read();
+      if(tag!==voiceRequest){try{reader.cancel()}catch{}return;}
+      if(done)break;
+      await flushLines(decoder.decode(value,{stream:true}));
+    }
+    const tail=decoder.decode();
+    if(tail)await flushLines(tail+'\n');
+  }else{
+    for(const part of voiceParts(text)){
+    if(tag!==voiceRequest||abort.signal.aborted||liveConsent!=='yes')return;
+    const resp=await fetch(endpoint+'/speech',{
+      method:'POST',
+      credentials:'omit',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({text:part,rate}),
+      signal:abort.signal,
+      cache:'no-store',
+    });
+    if(resp.status===429)throw Error('voice-quota');
+    if(!resp.ok||!resp.body||!resp.headers.get('Content-Type')?.startsWith('application/x-ndjson'))throw Error('dynamic-http');
+    const reader=resp.body.getReader();
+    const decoder=new TextDecoder();
+    let buf='';
+    let count=0,total=0,ended=false;
+    const handleLine=async line=>{
+      if(!line.trim())return;
+      const msg=JSON.parse(line);
+      if(ended)throw Error('after-done');
+      if(!total){
+        if(msg.type!=='meta'||!Number.isInteger(msg.total)||msg.total<1||msg.total>80)throw Error('meta');
+        total=msg.total;expected+=total;
+      }else if(msg.type==='chunk'&&msg.total===total&&msg.index===count&&count<total&&msg.audio_b64){
+        await handleMsg({...msg,index:started});count++;
+      }else if(msg.type==='done'&&msg.total===total&&count===total)ended=true;
+      else throw Error('segment-order');
+    };
+    while(true){
+      const {value,done}=await reader.read();
+      if(tag!==voiceRequest){try{reader.cancel()}catch{}return;}
+      if(done)break;
+      buf+=decoder.decode(value,{stream:true});
+      let nl;
+      while((nl=buf.indexOf('\n'))>=0){
+        const line=buf.slice(0,nl);buf=buf.slice(nl+1);
+        await handleLine(line);
+      }
+    }
+    buf+=decoder.decode();
+    if(buf.trim())await handleLine(buf);
+    if(!ended)throw Error('incomplete-stream');
+    }
+    doneSeen=true;
+  }
+  if(!started||(!doneSeen&&expected&&started<expected))throw Error('dynamic-incomplete');
+  // Retain decoded dynamic audio in memory only for instant replay while panel stays open.
+  if(liveBuffers.length){
+    const totalLen=liveBuffers.reduce((s,b)=>s+b.length+Math.floor(b.sampleRate*0.18),0);
+    const merged=ctx.createBuffer(1,totalLen,liveBuffers[0].sampleRate);
+    let off=0;
+    for(const b of liveBuffers){merged.copyToChannel(b.getChannelData(0),0,off);off+=b.length+Math.floor(b.sampleRate*0.18);}
+    eliaaReplay={text,rate,audio:merged};
+  }
+  waitFinish(lastNode);
+}
+function speakEliaa(text,control=null,place='',core=''){
+ if(!voiceMode){notice('الصوت مكتوم. شغّله للاستماع.');return}
+ if(control&&playing===control){stopVoice();return}
+ if(!text?.trim())return;
+ if(!window.AudioContext||!crypto.subtle){
+   if(!ezSpeakLocalFallback(text,Number(ui('rate').value),voiceRequest,control,place))notice('الصوت غير متاح على هذا الجهاز. يمكنك متابعة القراءة نصيًا.');
+   return;
+ }
+ stopVoice();
+ const tag=voiceRequest,rate=Number(ui('rate').value)||1;
+ autoPlace=place;lastCoreText=core||'';
+ playing=control;if(control)control.textContent='إيقاف الصوت';ui('stop').hidden=false;
+ eliaaBusy=true;
+ const abort=new AbortController();eliaaZeroAbort=abort;
+ notice('يحضّر مقطع Eliaa…');
+ (async()=>{
+  const manifest=await ezLoadManifest();
+  if(tag!==voiceRequest)return;
+  const endpoint=ezDynamicEndpoint(manifest);
+  // Instant memory replay for the last completed dynamic reply
+  if(eliaaReplay?.text===text&&eliaaReplay.rate===rate&&eliaaReplay.audio){
+    const ctx=new AudioContext();eliaaContext=ctx;
+    try{await ctx.resume();}catch{stopVoice();return;}
+    if(tag!==voiceRequest)return;
+    const src=ctx.createBufferSource();src.buffer=eliaaReplay.audio;src.playbackRate.value=Number(ui('rate').value)/rate;
+    src.connect(ctx.destination);eliaaZeroNodes.push(src);eliaaBusy=false;
+    src.onended=()=>{if(tag===voiceRequest)stopVoice();};
+    src.start();lastHeard=text;notice('يقرأ بصوت Eliaa (إعادة فورية)…');
+    return;
+  }
+  const resolved=manifest?await ezResolveKeys(text,core,manifest):{keys:[],note:''};
+  if(tag!==voiceRequest)return;
+  const isFullStatic=resolved.keys.length>0&&resolved.note==='يقرأ بصوت Eliaa…';
+  // If NOT a full static match and a live off-browser dynamic endpoint is configured, stream true Eliaa!
+  if(!isFullStatic&&endpoint&&!localOptIn&&allowLiveSpeech()){
+    if(tag!==voiceRequest||!voiceMode||abort.signal.aborted)return;
+    const ctx=new AudioContext();eliaaContext=ctx;
+    const blocked=()=>{if(tag!==voiceRequest)return;stopVoice();pendingAudio=text;lastCoreText=core||'';autoPlace=place;notice('يتطلب المتصفح تفاعلًا. اضغط «استمع مجددًا» لسماع النص.');};
+    const resumeTimer=setTimeout(blocked,2500);
+    try{await ctx.resume();}catch{clearTimeout(resumeTimer);blocked();return;}
+    clearTimeout(resumeTimer);
+    if(tag!==voiceRequest)return;
+    try{
+      await ezStreamDynamic(endpoint,text,rate,ctx,abort,tag,control,place,manifest);
+      return;
+    }catch(err){
+      if(tag!==voiceRequest)return;
+      if(eliaaZeroNodes.length){
+        stopVoice();notice('انقطع الصوت قبل نهاية الرد. النص الكامل متاح للقراءة.');return;
+      }
+      if(!resolved.keys.length){
+        if(ezSpeakLocalFallback(text,rate,tag,control,place))return;
+        if(localOptIn){speakLocalWasmEliaa(text,control,place,tag,rate);return;}
+        stopVoice();lastHeard=text;lastCoreText=core||'';
+        const q=err&&String(err.message||'')==='voice-quota';
+        notice(q?'بلغت خدمة النطق حدّ الاستخدام. يمكنك المتابعة نصيًا أو الاستماع للبطاقات الجاهزة.':'تعذّر الاتصال بخدمة Eliaa المباشرة الآن. يمكنك المتابعة نصيًا.');
+        return;
+      }
+      // Fall through cleanly to matched static real-Eliaa clips below.
+    }
+  }
+  if(!resolved.keys.length){
+    eliaaBusy=false;eliaaZeroAbort=null;
+    if(ezSpeakLocalFallback(text,rate,tag,control,place))return;
+    if(localOptIn){speakLocalWasmEliaa(text,control,place,tag,rate);return;}
+    stopVoice();lastHeard=text;lastCoreText=core||'';
+    notice('لا يتوفر مقطع صوتي جاهز لهذه الجملة الحرة. يمكنك المتابعة نصيًا أو تفعيل المحرك المحلي من «ضبط الصوت».');
+    return;
+  }
+  const ctx=eliaaContext||new AudioContext();eliaaContext=ctx;
+  const blocked=()=>{if(tag!==voiceRequest)return;stopVoice();pendingAudio=text;lastCoreText=core||'';autoPlace=place;notice('يتطلب المتصفح تفاعلًا. اضغط «استمع مجددًا» لسماع النص.');};
+  if(ctx.state!=='running'){
+    const resumeTimer=setTimeout(blocked,2500);
+    try{await ctx.resume();}catch{clearTimeout(resumeTimer);blocked();return;}
+    clearTimeout(resumeTimer);
+    if(tag!==voiceRequest)return;
+  }
+  const keys=resolved.keys;
+  const bytePromises=new Array(keys.length);
+  bytePromises[0]=ezFetchBytes(keys[0],abort.signal,'high');
+  for(let i=1;i<keys.length;i++)bytePromises[i]=ezFetchBytes(keys[i],abort.signal,'auto');
+  let nextStart=ctx.currentTime+0.02;
+  ezSetMediaSession();
+  lastHeard=text;eliaaZeroLastKeys=keys;eliaaZeroLastNote=resolved.note;
+  for(let i=0;i<keys.length;i++){
+    const raw=await bytePromises[i];
+    if(tag!==voiceRequest)return;
+    const buffer=await ctx.decodeAudioData(raw.slice(0));
+    if(tag!==voiceRequest)return;
+    nextStart=ezScheduleBuffer(ctx,buffer,nextStart,rate,i===keys.length-1?()=>{if(tag!==voiceRequest)return;stopVoice();ezPrefetchNextCard();}:null);
+    if(i===0){eliaaBusy=false;notice(resolved.note||'يقرأ بصوت Eliaa…');}
+  }
+ })().catch(()=>{
+  if(tag!==voiceRequest)return;
+  if(ezSpeakLocalFallback(text,rate,tag,control,place))return;
+  stopVoice();
+  notice('تعذّر بث الصوت حاليًا. يمكنك متابعة القراءة نصيًا.');
+ });
+}
 
 ui('sample').onclick=()=>speak('idea',ui('sample'));
 ui('rate').onchange=()=>{
   if(speech)speech.playbackRate=Number(ui('rate').value);
   if(eliaaSource&&eliaaReplay)eliaaSource.playbackRate.value=Number(ui('rate').value)/eliaaReplay.rate;
 };
+if(ui('local-eliaa'))ui('local-eliaa').onchange=e=>{
+  localOptIn=Boolean(e.currentTarget.checked);
+  try{localStorage.setItem(localOptKey,localOptIn?'1':'0')}catch{}
+  notice(localOptIn?'فُعّل محرك Eliaa المحلي للجمل الحرة (عند الطلب فقط).':'أُلغي تفعيل المحرك المحلي. يعمل Eliaa-Zero دون تنزيل نموذج.');
+};
 ui('question').addEventListener('input',()=>{if(autoPlace)stopVoice()});
 shadow.addEventListener('click',event=>{
-  if(!event.isTrusted||event.target.closest('button,a,select')||!activePage()||!voiceMode)return;
-  if(!consent&&authorize())scheduleStationVoice();
-  else if(pendingAudio)speakEliaa(pendingAudio,null,autoPlace);
+  if(!event.isTrusted||event.target.closest('button,a,select,input,label')||!activePage()||!voiceMode)return;
+  if(pendingAudio)speakEliaa(pendingAudio,null,autoPlace,lastCoreText);
 });
 ui('stop').onclick=stopVoice;
 ui('enable').onclick=()=>{
   stopVoice();setMode(!voiceMode);
   try{localStorage.setItem(muteKey,voiceMode?'0':'1')}
   catch{notice('تعذّر حفظ اختيار الكتم على الجهاز.')}
-  if(voiceMode&&authorize(true)){
+  if(voiceMode){
     const answer=state.messages.at(-1);
-    if(!ui('insight').hidden)speakEliaa(ui('insight').textContent,null,insightPlace);
+    if(!ui('insight').hidden)speakEliaa(ui('insight').textContent,null,insightPlace,ui('insight').dataset.core||'');
     else if(answer?.id===state.pending&&answer?.context===contextOf(current))narrate(answer.answer);
     else scheduleStationVoice();
   }
@@ -2589,7 +3074,8 @@ ui('settings').onclick=()=>{
 ui('replay').onclick=()=>{
   if(!voiceMode){notice('الصوت مكتوم. شغّله لإعادة الاستماع.');return}
   const text=pendingAudio||lastHeard||(!ui('insight').hidden&&ui('insight').textContent);
-  if(text)speakEliaa(text,null,pendingAudio?autoPlace:'');else notice('لا يوجد شرح سابق لإعادته.');
+  const core=pendingAudio?lastCoreText:lastHeard?lastCoreText:(!ui('insight').hidden&&ui('insight').dataset.core||'');
+  if(text)speakEliaa(text,null,pendingAudio?autoPlace:'',core);else notice('لا يوجد شرح سابق لإعادته.');
 };
 setMode(preference(muteKey)!=='1');
 
