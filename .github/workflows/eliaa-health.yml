@@ -1,0 +1,33 @@
+name: Check Eliaa edge
+on:
+  push:
+    branches: [verify/eliaa-health]
+permissions: {}
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    outputs:
+      state: ${{ steps.live.outputs.state }}
+    steps:
+      - id: live
+        shell: bash
+        run: |
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          const url='https://wathiqa-eliaa-edge-cache.dbyan5919.workers.dev';
+          const r=await fetch(url+'/health',{headers:{'User-Agent':'Mozilla/5.0 (Wathiqa acceptance)'}});
+          let result='HTTP-'+r.status;
+          const text=await r.text();
+          try{
+            const data=JSON.parse(text);
+            if(/^[a-f0-9]{64}$/.test(data.fingerprint))result+=' '+data.fingerprint+' calls='+data.calls+' enabled='+data.enabled;
+            else result+=' '+String(data.error).slice(0,20);
+          }catch{result+=' '+(text.match(/(?:Error|error code:)\s*\d+/)?.[0]||'other')}
+          fs.appendFileSync(process.env.GITHUB_OUTPUT,'state='+result+'\n');
+          JS
+  report:
+    needs: verify
+    runs-on: ubuntu-latest
+    name: ${{ needs.verify.outputs.state }}
+    steps:
+      - run: echo "Edge health"
