@@ -18,6 +18,8 @@ import base64
 import ctypes
 import gc
 import http.server
+import hmac
+import math
 import json
 import os
 import pathlib
@@ -285,6 +287,8 @@ def make_handler(engine: EliaaEngine):
                 payload = {
                     "ok": True,
                     "model": engine.model_label,
+                    "edge_required": True,
+                    "edge_configured": len(os.getenv("ELIAA_UPSTREAM_BEARER", "").strip()) >= 32,
                     "mode": "low-mem-512mb" if engine.low_mem else "standard",
                     "max_phones": engine.max_phones,
                     "license": "Apache-2.0",
@@ -312,15 +316,16 @@ def make_handler(engine: EliaaEngine):
                 self.send_response(404)
                 self.end_headers()
                 return
-            origin = self.headers.get("Origin", "")
-            bearer = os.environ.get('ELIAA_UPSTREAM_BEARER', '')
-            # With an edge proxy configured, require its server-side secret even
-            # when a caller forges the public site's Origin header.
-            authorized = (self.headers.get('Authorization') == 'Bearer ' + bearer) if bearer else is_allowed_origin(origin)
-            if not authorized:
+            # Origin is a browser hint, never a credential. Fail closed even
+            # during the first deployment, restarts or secret rotation.
+            bearer = os.getenv('ELIAA_UPSTREAM_BEARER', '').strip()
+            supplied = self.headers.get_all('Authorization', [])
+            if (len(bearer) < 32 or len(supplied) != 1 or
+                    not hmac.compare_digest(supplied[0].encode(), ('Bearer ' + bearer).encode())):
                 self.send_response(403)
                 self.end_headers()
                 return
+            self.connection.settimeout(15)
             if not slots.acquire(blocking=False):
                 self.send_response(503)
                 self.send_header('Retry-After', '10')
@@ -366,12 +371,14 @@ def make_handler(engine: EliaaEngine):
                 if not isinstance(text, str) or not text.strip() or len(text) > 1600:
                     raise ValueError("text must be a non-empty string <= 1600 chars")
                 rate = float(data.get("rate", 1.0))
-                split = bool(data.get("split", True))
+                if not math.isfinite(rate) or not 0.7 <= rate <= 1.3:
+                    raise ValueError("Invalid rate")
+                split = True
                 units = engine.phonemizer.phonemize(text, split=split, max_phones=engine.max_phones)
-                if not units:
+                if not units or len(units) > 80:
                     raise ValueError("No speakable Arabic units")
             except Exception as exc:
-                body = json.dumps({"ok": False, "error": str(exc)}, ensure_ascii=False).encode("utf-8")
+                body = json.dumps({"ok": False, "error": "invalid-request"}, ensure_ascii=False).encode("utf-8")
                 self.send_response(400)
                 self._cors()
                 self.send_header("Content-Type", "application/json; charset=utf-8")
@@ -398,7 +405,11 @@ def make_handler(engine: EliaaEngine):
                 emit({"type": "meta", "total": total, "normalizer": "ar-speech-norm/v1"})
                 total_gen_ms = 0.0
                 total_audio_s = 0.0
+                deadline = time.monotonic() + 180
                 for idx, u in enumerate(units):
+                    if time.monotonic() > deadline:
+                        emit({"type": "error", "error": "time-limit"})
+                        return
                     mp3, dur_s, gen_ms = engine.synthesize_unit(u["phones"], rate=rate)
                     total_gen_ms += gen_ms
                     total_audio_s += dur_s
@@ -425,7 +436,7 @@ def make_handler(engine: EliaaEngine):
                 return
             except Exception as exc:
                 try:
-                    emit({"type": "error", "error": str(exc)})
+                    emit({"type": "error", "error": "synthesis-failed"})
                 except Exception:
                     pass
 

@@ -39,18 +39,18 @@ def post(origin=None, bearer=None):
     except urllib.error.HTTPError as error:
         return error.code
 
-assert post() == 403
-assert post('https://unrelated.example') == 403
-assert post('https://ldsh-dksdl.github.io') == 400  # admitted, stub lacks phonemizer
+os.environ.pop('ELIAA_UPSTREAM_BEARER', None)
+official = 'https://ldsh-dksdl.github.io'
+assert post() == post(official) == post('http://localhost:8787') == 403
+os.environ['ELIAA_UPSTREAM_BEARER'] = 'short'
+assert post(official, 'short') == 403
+secret = os.urandom(32).hex()
+os.environ['ELIAA_UPSTREAM_BEARER'] = secret
+assert post(official) == post(official, 'wrong') == 403
 stub.phonemizer = type('Filter', (), {'phonemize': lambda self, *a, **k: []})()
-assert post('https://ldsh-dksdl.github.io') == 400
-for i in range(10):
-    status = post('https://ldsh-dksdl.github.io')
-    assert status == 400, (i, status)
-assert post('https://ldsh-dksdl.github.io') == 429
-os.environ['ELIAA_UPSTREAM_BEARER'] = 'test-secret'
-assert post('https://ldsh-dksdl.github.io') == 403
-assert post('https://unrelated.example', bearer='test-secret') == 429  # authorized, quota exhausted
-os.environ.pop('ELIAA_UPSTREAM_BEARER')
+for i in range(12):
+    assert post(bearer=secret) == 400
+assert post(bearer=secret) == 429
+assert post(official) == 403
 http.shutdown()
-print('origin, proxy bearer, and hourly quota gates passed')
+print('PASS closed by default, forged origin, missing/short/wrong bearer, admission and quota')
