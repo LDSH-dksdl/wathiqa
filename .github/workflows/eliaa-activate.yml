@@ -1,0 +1,57 @@
+name: Eliaa isolated edge
+on:
+  push:
+    branches: [verify/eliaa-activate]
+permissions:
+  contents: read
+concurrency: eliaa-edge
+jobs:
+  install:
+    if: github.repository == 'LDSH-dksdl/wathiqa'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    outputs:
+      state: ${{ steps.deploy.outputs.state }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm install --prefix "$RUNNER_TEMP/edge" --no-audit --no-fund wrangler@4.177.0
+      - id: deploy
+        working-directory: services/eliaa-tts/cf-free-proxy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          WRANGLER_SEND_METRICS: 'false'
+        run: |
+          set -eu
+          test "$(sed -n 's/^name = "\(.*\)"$/\1/p' wrangler.toml | head -1)" = wathiqa-eliaa-edge-cache
+          curl -sSf -X DELETE -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/scripts/wathiqa-eliaa-edge-cache/secrets/PROBE_KEY" >/dev/null
+          if ! "$RUNNER_TEMP/edge/node_modules/.bin/wrangler" deploy --var PUBLIC_SPEECH:on --config wrangler.toml --name wathiqa-eliaa-edge-cache > "$RUNNER_TEMP/log" 2>&1; then
+            echo "state=deploy-error $(grep -oE 'code: [0-9]+' "$RUNNER_TEMP/log" | head -1)" >> "$GITHUB_OUTPUT"
+            tail -25 "$RUNNER_TEMP/log"
+            exit 1
+          fi
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          for(let n=0;n<10;n++){
+            const r=await fetch('https://wathiqa-eliaa-edge-cache.dbyan5919.workers.dev/health');
+            const d=await r.json();
+            if(d.enabled===true && d.calls>=3 && d.fingerprint==='8279ba2e5df84a2614e522b0c80c8f3f44a13f99f94bec834ed7c0bb3d2141e7'){
+              fs.appendFileSync(process.env.GITHUB_OUTPUT,'state=enabled calls='+d.calls+' chars='+d.chars+'\n');
+              process.exit(0);
+            }
+            await new Promise(resolve=>setTimeout(resolve,3000));
+          }
+          process.exit(1);
+          JS
+  report:
+    needs: install
+    if: always()
+    runs-on: ubuntu-latest
+    name: ${{ needs.install.outputs.state || 'Deployment incomplete' }}
+    steps:
+      - run: echo "Isolated worker scope"
