@@ -25,6 +25,7 @@ import socketserver
 import subprocess
 import threading
 import time
+from collections import defaultdict, deque
 import numpy as np
 import onnxruntime as ort
 
@@ -43,6 +44,12 @@ def _mem_mb() -> dict:
                 out["rss_mb" if k == "VmRSS" else "hwm_mb"] = round(int(v.strip().split()[0]) / 1024.0, 1)
     except OSError:
         pass
+    # cgroup includes the Node phonemizer, ffmpeg and native allocations.
+    for key, name in (("memory.current", "container_mb"), ("memory.peak", "container_peak_mb")):
+        try:
+            out[name] = round(int(pathlib.Path('/sys/fs/cgroup', key).read_text()) / 1048576, 1)
+        except (OSError, ValueError):
+            pass
     return out
 
 
@@ -245,6 +252,13 @@ class ThreadingHTTPServer(socketserver.ThreadingMixIn, http.server.HTTPServer):
 
 
 def make_handler(engine: EliaaEngine):
+    slots = threading.BoundedSemaphore(1)
+    quota_lock = threading.Lock()
+    recent_by_ip = defaultdict(deque)
+    recent_all = deque()
+    max_per_hour = int(os.environ.get('ELIAA_MAX_PER_IP_HOUR', '12'))
+    max_total_hour = int(os.environ.get('ELIAA_MAX_TOTAL_HOUR', '120'))
+
     class Handler(http.server.BaseHTTPRequestHandler):
         def log_message(self, fmt, *args):
             # Privacy: never log request bodies or reader text.
@@ -299,8 +313,45 @@ def make_handler(engine: EliaaEngine):
                 self.end_headers()
                 return
             origin = self.headers.get("Origin", "")
-            if origin and not is_allowed_origin(origin):
+            bearer = os.environ.get('ELIAA_UPSTREAM_BEARER', '')
+            if not is_allowed_origin(origin) and (not bearer or self.headers.get('Authorization') != 'Bearer ' + bearer):
                 self.send_response(403)
+                self.end_headers()
+                return
+            if not slots.acquire(blocking=False):
+                self.send_response(503)
+                self.send_header('Retry-After', '10')
+                self._cors()
+                self.end_headers()
+                return
+            try:
+                client = self.client_address[0]
+                now = time.monotonic()
+                with quota_lock:
+                    if len(recent_by_ip) > 2048:
+                        for address, visits in list(recent_by_ip.items()):
+                            if not visits or visits[-1] < now - 3600:
+                                del recent_by_ip[address]
+                    per_ip = recent_by_ip[client]
+                    while per_ip and per_ip[0] < now - 3600: per_ip.popleft()
+                    while recent_all and recent_all[0] < now - 3600: recent_all.popleft()
+                    if len(per_ip) >= max_per_hour or len(recent_all) >= max_total_hour:
+                        self.send_response(429)
+                        self.send_header('Retry-After', '3600')
+                        self._cors()
+                        self.end_headers()
+                        return
+                    per_ip.append(now)
+                    recent_all.append(now)
+                self._speech()
+            finally:
+                slots.release()
+
+        def _speech(self):
+            if _mem_mb().get('container_mb', 0) > 440:
+                self.send_response(503)
+                self.send_header('Retry-After', '30')
+                self._cors()
                 self.end_headers()
                 return
             try:
