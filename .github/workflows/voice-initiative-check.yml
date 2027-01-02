@@ -2,45 +2,41 @@ name: Eliaa reader acceptance
 on:
   push:
     branches: [review/eliaa-initiative-20270102]
-    paths: [.github/workflows/voice-initiative-check.yml]
+    paths: [assets/site/eliaa-zero/manifest.json]
+  workflow_dispatch:
+    inputs:
+      sleep_evidence:
+        description: "Non-sensitive Railway sleep timestamp (UTC), or unknown"
+        required: true
+        default: "unknown"
 permissions: {contents: read}
 jobs:
-  clips:
+  voice:
+    if: github.repository == 'LDSH-dksdl/wathiqa' && github.ref == 'refs/heads/review/eliaa-initiative-20270102'
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 6
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+          sparse-checkout-cone-mode: false
           sparse-checkout: |
-            assets/site/eliaa
-            assets/site/eliaa-zero
-            assets/site/reading-guidance
-            services/eliaa-tts
-      - run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq ffmpeg
-          python3 -m pip install -q onnxruntime numpy
-          cat assets/site/eliaa/model/eliaa.onnx.part.0* > /tmp/voice.onnx
-          python3 - <<'PY'
-          import sys,json,hashlib,base64,pathlib,subprocess
-          sys.path.insert(0,'services/eliaa-tts')
-          from server import EliaaEngine
-          d='assets/site/eliaa'
-          e=EliaaEngine('/tmp/voice.onnx',d+'/config.json',d+'/eliaa.f32','services/eliaa-tts/phonemize_daemon.mjs',d,threads=2)
-          clips=json.load(open(d+'-zero/manifest.json'))['clips']
-          tasks=[v['prompt'] for v in json.load(open('assets/site/reading-guidance/checks.json')).values()]
-          tasks+=['هل تريد التعرف أم القراءة المتصلة أم إعداد قرار؟','نتابع دون سؤال.','أنت في «الغلاف». نكمل من هنا؟','نبدأ بالفكرة في صفحة واحدة، ثم عرض المشروع، وبعدها نتابع الأقسام والمكونات المرتبطة بها.']
-          seen=set()
-          for text in tasks:
-              for u in e.phonemizer.phonemize(text,split=True,max_phones=508):
-                  k=u['key']
-                  if k in clips or k in seen:continue
-                  seen.add(k)
-                  mp3,dur,ms=e.synthesize_unit(u['phones'])
-                  subprocess.run(['ffmpeg','-v','error','-xerror','-i','pipe:0','-f','null','-'],input=mp3,check=True)
-                  print('CLIP',k,dur,len(mp3),hashlib.sha256(mp3).hexdigest(),flush=True)
-                  b=base64.b64encode(mp3).decode()
-                  for i in range(0,len(b),1600):print('B64',k,b[i:i+1600])
-          print('COMPLETE',len(seen))
-          PY
+            /assets/site/eliaa-zero/
+            /assets/site/companion.js
+            /tests/pin-reading-companion.py
+            /assets/site/reading-guidance/checks.json
+            /tests/eliaa-live.cjs
+            *.html
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Measure speech, excluding the local waiting cue
+        env:
+          SLEEP_EVIDENCE: ${{ inputs.sleep_evidence || 'unknown' }}
+        run: |
+          python3 tests/pin-reading-companion.py --check
+          node --check assets/site/companion.js
+          git grep -l 'companion.js?v=eliaa-' -- '*.html' | wc -l
+          git rev-parse HEAD
+          npm install --prefix "$RUNNER_TEMP" --ignore-scripts --silent playwright-core@1.56.1
+          NODE_PATH="$RUNNER_TEMP/node_modules" node tests/eliaa-live.cjs
