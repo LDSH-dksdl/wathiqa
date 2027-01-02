@@ -1,0 +1,26 @@
+name: Eliaa browser release
+on:
+  push:
+    branches: [verify/eliaa-browser, verify/eliaa-pages]
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    outputs:
+      state: ${{ steps.check.outputs.state }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 -m pip install playwright==1.56.0
+      - id: check
+        run: python3 services/eliaa-tts/cf-free-proxy/browser.py
+  report:
+    needs: browser
+    if: always()
+    runs-on: ubuntu-latest
+    name: ${{ needs.browser.outputs.state || 'No browser measurement' }}
+    steps:
+      - run: echo "Review browser playback"
