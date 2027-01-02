@@ -10,12 +10,48 @@ jobs:
     timeout-minutes: 4
     steps:
       - run: |
-          edge=https://wathiqa-eliaa-edge-cache.dbyan5919.workers.dev
-          curl -sS --max-time 12 "$edge/health" || true
-          echo
-          curl -sS --max-time 80 -w 'speech %{http_code} %{time_starttransfer} %{time_total} %{size_download}\n' -H 'Origin: https://ldsh-dksdl.github.io' -H 'Content-Type: application/json' --data '{"text":"مرحبًا بك في رحلة القراءة."}' "$edge/speech" -o /tmp/result || true
-          head -c 100 /tmp/result || true
-          echo
-          curl -sS --max-time 30 -w 'railway %{http_code} %{time_total}\n' https://wathiqa-production.up.railway.app/health | head -c 450
-          echo
-          curl -sS --max-time 12 "$edge/health"
+          npm install --silent playwright-core@1.56.1
+          node <<'NODE'
+          const {chromium}=require('playwright-core');
+          (async()=>{
+          const browser=await chromium.launch({channel:'chrome',ignoreDefaultArgs:['--mute-audio']});
+          try{
+          for(const width of [1280,390]){
+           const p=await browser.newPage({viewport:{width,height:844},isMobile:width===390,hasTouch:width===390});
+           p.setDefaultTimeout(12000);
+           p.on('dialog',d=>d.message().includes('Railway')?d.accept():d.dismiss());
+           p.on('pageerror',e=>console.log('error',e.message.slice(0,100)));
+           p.on('requestfailed',r=>{if(r.url().includes('speech'))console.log('failed',r.failure())});
+           p.on('response',async r=>{if(r.url().endsWith('/speech')){
+           console.log('HTTP',r.status(),r.request().postDataJSON().text.length);
+           try{console.log('frames',(await r.text()).trim().split('\n').map(x=>{let o=JSON.parse(x);return o.error||o.type}).join(','))}catch{}
+           }});
+           await p.addInitScript(()=>{
+           window.stats={start:0,end:0,peak:0,local:0};
+           let a=AudioBufferSourceNode.prototype.start;
+           AudioBufferSourceNode.prototype.start=function(...args){
+           const z=stats;
+           z.start++;this.addEventListener('ended',()=>z.end++);
+           const meter=this.context.createAnalyser();this.connect(meter);
+           let ar=new Float32Array(2048),t=setInterval(()=>{meter.getFloatTimeDomainData(ar);z.peak=Math.max(z.peak,...ar)},50);
+           this.addEventListener('ended',()=>clearInterval(t));
+           return a.apply(this,args)};
+           const s=speechSynthesis.speak.bind(speechSynthesis);speechSynthesis.speak=x=>{stats.local++;s(x)};
+           });
+           await p.goto('https://ldsh-dksdl.github.io/wathiqa/',{waitUntil:'domcontentloaded',timeout:45000});
+           await p.locator('#jr-toggle').click();
+           const q=p.locator('#jr-question');
+           await q.fill(width===390?'كيف أستفيد من هذه الوثيقة؟':'ما الخطوة التالية؟');
+           await p.evaluate(()=>{window.stats={start:0,end:0,peak:0,local:0};window.t0=performance.now()});
+           await q.press('Enter');
+           for(let i=0;i<90;i++){
+           await p.waitForTimeout(1000);
+           const v=await p.locator('#jr-notice').evaluate(el=>({...stats,msg:el.textContent.slice(0,80),idle:el.getRootNode().getElementById('jr-stop').hidden,ms:Math.round(performance.now()-t0)}));
+           if(i%5===0||v.idle||v.local) console.log(width,JSON.stringify(v));
+           if(v.local||(i>1&&v.idle))break;
+           }
+           await p.close()
+          }
+          }finally{await browser.close()}
+          })()
+          NODE
