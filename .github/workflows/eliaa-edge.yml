@@ -44,6 +44,7 @@ jobs:
                   break
               except Exception as e:
                   print(type(e).__name__)
+                  with open(os.environ['GITHUB_OUTPUT'],'a') as f:print('state=health-'+type(e).__name__+'-'+str(getattr(e,'code',0)),file=f)
                   time.sleep(4)
           else:raise SystemExit(1)
           PY

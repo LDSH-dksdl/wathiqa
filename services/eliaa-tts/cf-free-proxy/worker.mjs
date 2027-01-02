@@ -76,9 +76,20 @@ export default {
       const client=req.headers.get('CF-Connecting-IP');
       if(!client)return reply({error:'address'},403);
       const bytes=Number(req.headers.get('Content-Length'));
-      if(!Number.isInteger(bytes)||bytes<=0||bytes>8192)return reply({error:'size'},413);
+      if(!Number.isInteger(bytes)||bytes<0||bytes>8192)return reply({error:'size'},413);
       if(req.headers.get('Content-Type')?.split(';')[0]!=='application/json')return reply({error:'format'},415);
-      const data=await req.json().catch(()=>null);
+      if(!req.body)return reply({error:'body'},400);
+      const reader=req.body.getReader(),raw=new Uint8Array(8192);
+      let offset=0;
+      while(true){
+        const {value,done}=await reader.read();
+        if(done)break;
+        if(offset+value.length>raw.length){await reader.cancel();return reply({error:'size'},413)}
+        raw.set(value,offset);offset+=value.length;
+      }
+      let data;
+      try{data=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(raw.subarray(0,offset)))}
+      catch{return reply({error:'format'},400)}
       const text=typeof data?.text==='string'?data.text.trim():'',rate=data?.rate??1;
       if(!text||text.length>1600||!Number.isFinite(rate)||rate<0.7||rate>1.3)return reply({error:'input'},400);
       const grant=await meter.fetch('https://meter/reserve',{method:'POST',body:JSON.stringify({client,chars:text.length})});
@@ -87,7 +98,7 @@ export default {
       const {token}=await grant.json();
       if(!/^[a-f0-9]{64}$/.test(token))throw Error('credential');
       if(req.signal.aborted)return reply({error:'cancelled'},499);
-      const res=await fetch(RAILWAY,{method:'POST',redirect:'error',signal:req.signal,
+      const res=await fetch(RAILWAY,{method:'POST',redirect:'manual',signal:req.signal,
         headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},
         body:JSON.stringify({text,rate})});
       if(!res.ok||!res.body||!res.headers.get('Content-Type')?.startsWith('application/x-ndjson')){
