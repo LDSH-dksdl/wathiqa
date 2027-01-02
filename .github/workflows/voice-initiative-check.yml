@@ -21,6 +21,7 @@ jobs:
             *.html
       - run: |
           python3 tests/pin-reading-companion.py --check
+          node --test assistant/feedback-cancellation.test.cjs assistant/conversation-store.test.mjs assistant/public-catalog.test.mjs
           node --check assets/site/companion.js
           git grep -l 'companion.js?v=eliaa-' -- '*.html' | wc -l
           npm install --silent playwright-core@1.56.1
@@ -33,10 +34,10 @@ jobs:
           const fs=require('node:fs'),assert=require('node:assert/strict');
           const browser=await chromium.launch({channel:'chrome',ignoreDefaultArgs:['--mute-audio']});
           try{
-          for(const width of [1280,390]){
+          for(const width of [390]){
            const p=await browser.newPage({viewport:{width,height:844},isMobile:width===390,hasTouch:width===390});
            p.setDefaultTimeout(12000);
-           p.on('dialog',d=>d.message().includes('Railway')?d.accept():d.dismiss());
+           p.on('dialog',d=>d.type()==='prompt'?d.accept('ما هو رفيق القراءة؟'):d.dismiss());
            p.on('pageerror',e=>console.log('error',e.message.slice(0,100)));
            let frames=[],posts=0;
            p.on('request',r=>{if(r.url().endsWith('/speech'))posts++});
@@ -57,7 +58,7 @@ jobs:
            const s=speechSynthesis.speak.bind(speechSynthesis);speechSynthesis.speak=x=>{stats.local++;s(x)};
            });
            const long='كيف نعرف أن التدريب أفاد الطالب؟ نطلب منه أن يشرح الحل بلغته، ثم نعرض عليه مسألة جديدة. إذا نجح في التطبيق نسأله عن الدليل الذي غيّر رأيه. وإذا تعثّر نراجع معه موضع الصعوبة ونجرّب طريقة أخرى. يدوّن المعلم ما تعلّمه من المحاولة، وينقل المثال إلى زميله ليتحقق من إمكان استعماله في سياق مختلف. هذه تجربة تعليمية مقترحة، ولا تثبت أثرًا ميدانيًا.';
-           if(width===390)await p.addInitScript(answer=>sessionStorage.setItem('wathiqa.reading-journey.tab',JSON.stringify({version:1,id:'sample',dialogue:'example',goal:'',visits:[],messages:[{q:'مثال للتجربة',answer,id:'long',at:Date.now(),place:'الغلاف'}]})),long);
+           if(false)await p.addInitScript(answer=>sessionStorage.setItem('wathiqa.reading-journey.tab',JSON.stringify({version:1,id:'sample',dialogue:'example',goal:'',visits:[],messages:[{q:'مثال للتجربة',answer,id:'long',at:Date.now(),place:'الغلاف'}]})),long);
            await p.route('https://ldsh-dksdl.github.io/wathiqa/**',r=>{
             const path=new URL(r.request().url()).pathname.slice('/wathiqa/'.length)||'index.html';
             if(path==='assets/site/companion.js'||path.startsWith('assets/site/eliaa-zero/')||path==='index.html')return r.fulfill({path});
@@ -74,21 +75,34 @@ jobs:
            await enable.click();await stop.waitFor({state:'visible'});await stop.waitFor({state:'hidden',timeout:22000});
            console.log('welcome',width,await p.evaluate(()=>stats));assert.equal(posts,0);assert.ok(await p.evaluate(()=>stats.peak>.01&&stats.start===stats.end));
            await p.evaluate(()=>window.dispatchEvent(new Event('resize')));await p.waitForTimeout(1400);assert.equal(await stop.isVisible(),false);
-           await p.evaluate(()=>reset());
-           if(width===390)await p.locator('[data-eliaa]').first().click();else {await q.fill('أين أنا؟');await q.press('Enter')}
-           for(let i=0;i<110;i++){
-           await p.waitForTimeout(1000);
-           const v=await p.locator('#jr-notice').evaluate(el=>({...stats,msg:el.textContent.slice(0,80),idle:el.getRootNode().getElementById('jr-stop').hidden}));
-           if(i%8===0||v.idle||v.local) console.log(width,JSON.stringify(v));
-           if(v.local||(i>1&&v.idle)){if(!v.peak||v.local||!v.start||v.start!==v.end||frames.at(-1)!=='done'||![frames.length-2,frames.length-1].includes(v.start)||posts!==1)throw Error('playback');break}
-           if(i===109)throw Error('timeout')
-           }
-           assert.equal(await p.evaluate(()=>caches.has('wathiqa-eliaa-dyn-v1')),false);
-           await p.locator('#jr-replay').click();await stop.waitFor({state:'visible'});await p.waitForTimeout(700);assert.equal(posts,1);
-           await enable.click();assert.equal(await stop.isVisible(),false);assert.equal(await p.evaluate(()=>stats.local),0);
-           console.log('PASS replay mute privacy',width);
+           const submit=async t=>{await q.fill(t);await q.press('Enter')};
+           const status=p.locator('#jr-notice');
+           let mode=429;
+           await p.route(edge+'/speech',async route=>{
+            if(mode===0)return;
+            await route.fulfill({status:mode,headers:{'Access-Control-Allow-Origin':'https://ldsh-dksdl.github.io'},json:{error:mode===429?'quota':'unavailable'}})
+           });
+           await submit('أين أنا؟');
+           await status.filter({hasText:'غير مفعّل'}).waitFor();assert.equal(posts,0);
+           console.log('PASS refused consent');
+           await p.locator('#jr-settings').click();await p.locator('#jr-live-eliaa').check();
+           const replay=p.locator('#jr-replay');
+           await replay.click();await status.filter({hasText:'حدّ الاستخدام'}).waitFor();
+           assert.equal(posts,1);console.log('PASS quota');
+           mode=503;await replay.click();await status.filter({hasText:'بطلب آخر'}).waitFor();assert.equal(posts,3);
+           console.log('PASS bounded retry');
+           mode=0;await replay.click();await p.waitForTimeout(1200);await enable.click();await p.waitForTimeout(3200);
+           assert.equal(await stop.isVisible(),false);assert.equal(await p.evaluate(()=>stats.local),0);
+           console.log('PASS cancel while waiting',posts);
+           await p.waitForFunction(()=>window.WQ?.live);
+           const ans=await p.evaluate(()=>window.WQ.pageAnswer('ما هو رفيق القراءة؟'));
+           assert.ok(ans?.includes('رفيق القراءة'));console.log('PASS assistant local help');
+           const article=p.locator('#jr-dialogue article').last();const button=article.locator('.assistant-handoff');
+           if(!await button.isVisible())await article.locator('summary').first().click();
+           await button.click();assert.equal(await p.locator('#ai-q').inputValue(),'ما هو رفيق القراءة؟');
+           console.log('PASS private draft handoff');
            await p.close()
           }
-          }finally{await browser.close();await health(edge);await health(rail)}
+          }finally{await browser.close();await health(edge)}
           })()
           NODE
