@@ -6,6 +6,26 @@ edge='https://wathiqa-eliaa-edge-cache.dbyan5919.workers.dev'
 published=os.environ['GITHUB_REF_NAME'].endswith('pages')
 stats=dict(pages=int(published))
 try:
+ if published:
+  import urllib.request,re
+  def download(path):
+   with urllib.request.urlopen(urllib.request.Request(base+path+'?check=770a9f2',headers={'User-Agent':'Wathiqa release check'}),timeout=30) as r:
+    return r.read()
+  for i in range(20):
+   if download('assets/site/companion.js')==Path('assets/site/companion.js').read_bytes():break
+   time.sleep(6)
+  else:raise AssertionError('stale script')
+  stats['js']=1
+  pages=0
+  for path in Path('.').rglob('*.html'):
+   hit=re.search(rb'assets/site/companion.js\?v=[^"]+',path.read_bytes())
+   if hit:
+    assert hit.group() in download(str(path)),path
+    pages+=1
+  stats['pins']=pages
+  assert pages==22
+  assert download('assets/site/eliaa-zero/manifest.json')==Path('assets/site/eliaa-zero/manifest.json').read_bytes()
+  stats['manifest']=1
  with sync_playwright() as pw:
   b=pw.chromium.launch(executable_path=shutil.which('google-chrome'),args=['--autoplay-policy=no-user-gesture-required'])
   p=b.new_page(viewport={'width':390,'height':844},is_mobile=True,has_touch=True)
