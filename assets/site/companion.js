@@ -2720,12 +2720,22 @@ function speakLocalWasmEliaa(text,control,place,tag,rate){
  }catch{fail()}
 }
 const liveConsentKey=storeKey+'.eliaa-live-v1';
+const ezDynCacheName='wathiqa-eliaa-dyn-v1';
+const ezDynCacheMax=30;
 let liveConsent='';
 try{liveConsent=sessionStorage.getItem(liveConsentKey)||''}catch{}
+function ezWarmEdge(){
+  try{
+    const ep=ezDynamicEndpoint();
+    if(!ep||liveConsent!=='yes')return;
+    fetch(ep+'/health',{method:'GET',credentials:'omit',cache:'no-store'}).catch(()=>{});
+  }catch{}
+}
 function setLiveConsent(allowed){
   liveConsent=allowed?'yes':'no';
   ui('live-eliaa').checked=allowed;
   try{sessionStorage.setItem(liveConsentKey,liveConsent)}catch{}
+  if(allowed)ezWarmEdge();
 }
 ui('live-eliaa').checked=liveConsent==='yes';
 ui('live-eliaa').onchange=event=>{
@@ -2738,6 +2748,35 @@ function ezDynamicEndpoint(){
 function allowLiveSpeech(){
   if(!liveConsent)setLiveConsent(confirm('هل تسمح بإرسال نص الرد غير المسجّل إلى Cloudflare وRailway لنطقه بصوت Eliaa في هذا التبويب؟ قد يتضمن الرد تفاصيل من سؤالك. يمكنك سحب موافقتك من ضبط الصوت، وتبقى المقاطع الجاهزة والنص متاحين عند الرفض.'));
   return liveConsent==='yes';
+}
+async function ezDynCacheKey(text,rate){
+  const norm=ezNormalize(text);
+  const raw=new TextEncoder().encode(`${rate.toFixed(2)}|${norm}`);
+  const hash=await crypto.subtle.digest('SHA-256',raw);
+  const hex=[...new Uint8Array(hash)].map(b=>b.toString(16).padStart(2,'0')).join('');
+  return `https://eliaa-dyn.local/v1/${hex}.json`;
+}
+async function ezDynCacheGet(text,rate){
+  try{
+    if(!('caches' in window)||!crypto?.subtle)return null;
+    const cache=await caches.open(ezDynCacheName);
+    const hit=await cache.match(await ezDynCacheKey(text,rate));
+    if(!hit)return null;
+    const chunks=await hit.json();
+    return Array.isArray(chunks)&&chunks.length?chunks:null;
+  }catch{return null;}
+}
+async function ezDynCachePut(text,rate,chunks){
+  try{
+    if(!('caches' in window)||!crypto?.subtle||!chunks?.length)return;
+    const cache=await caches.open(ezDynCacheName);
+    const key=await ezDynCacheKey(text,rate);
+    await cache.put(key,new Response(JSON.stringify(chunks),{headers:{'Content-Type':'application/json'}}));
+    const keys=await cache.keys();
+    if(keys.length>ezDynCacheMax){
+      for(let i=0;i<keys.length-ezDynCacheMax;i++)await cache.delete(keys[i]);
+    }
+  }catch{}
 }
 function ezDynamicProtocol(endpoint,manifest){
   const meta=document.querySelector('meta[name="eliaa-protocol"]')?.content?.trim().toLowerCase();
@@ -2783,7 +2822,7 @@ async function ezStreamDynamic(endpoint,text,rate,ctx,abort,tag,control,place,ma
   const external=ezIsExternalEndpoint(endpoint);
   notice(external?'يولّد صوت Eliaa للرد الجديد عبر خدمة خارجية…':'يولّد صوت Eliaa للرد الجديد…');
   let nextStart=ctx.currentTime+0.02,started=0,expected=0,doneSeen=false,lastNode=null;
-  const liveBuffers=[],seenIndices=new Set();
+  const liveBuffers=[],savedChunks=[],seenIndices=new Set();
   const waitFinish=node=>{
     if(!node){stopVoice();return;}
     node.onended=()=>{
@@ -2813,6 +2852,7 @@ async function ezStreamDynamic(endpoint,text,rate,ctx,abort,tag,control,place,ma
       const audio=await ctx.decodeAudioData(raw);
       if(tag!==voiceRequest)return;
       liveBuffers.push(audio);
+      savedChunks.push({duration:Number(msg.duration)||audio.duration,audio_b64:msg.audio_b64});
       nextStart=ezScheduleBuffer(ctx,audio,nextStart,1);
       lastNode=eliaaZeroNodes[eliaaZeroNodes.length-1]||null;
       started++;
@@ -2884,15 +2924,28 @@ async function ezStreamDynamic(endpoint,text,rate,ctx,abort,tag,control,place,ma
   }else{
     for(const part of voiceParts(text)){
     if(tag!==voiceRequest||abort.signal.aborted||liveConsent!=='yes')return;
-    const resp=await fetch(endpoint+'/speech',{
-      method:'POST',
-      credentials:'omit',
-      headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({text:part,rate}),
-      signal:abort.signal,
-      cache:'no-store',
-    });
+    let resp=null;
+    for(let attempt=0;attempt<2;attempt++){
+      resp=await fetch(endpoint+'/speech',{
+        method:'POST',
+        credentials:'omit',
+        headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({text:part,rate}),
+        signal:abort.signal,
+        cache:'no-store',
+      });
+      if(resp.status===503&&attempt===0&&tag===voiceRequest&&!abort.signal.aborted){
+        const raSec=Number(resp.headers.get('Retry-After'));
+        const waitMs=Math.min(4000,Math.max(1000,Number.isFinite(raSec)&&raSec>0?raSec*1000:1800));
+        notice('خدمة Eliaa مشغولة أو تستيقظ الآن… سيعيد المحاولة تلقائيًا.');
+        await new Promise(r=>{const tm=setTimeout(r,waitMs);abort.signal.addEventListener('abort',()=>{clearTimeout(tm);r();},{once:true});});
+        if(tag!==voiceRequest||abort.signal.aborted||liveConsent!=='yes')return;
+        continue;
+      }
+      break;
+    }
     if(resp.status===429)throw Error('voice-quota');
+    if(resp.status===503)throw Error('voice-busy');
     if(!resp.ok||!resp.body||!resp.headers.get('Content-Type')?.startsWith('application/x-ndjson'))throw Error('dynamic-http');
     const reader=resp.body.getReader();
     const decoder=new TextDecoder();
@@ -2928,13 +2981,14 @@ async function ezStreamDynamic(endpoint,text,rate,ctx,abort,tag,control,place,ma
     doneSeen=true;
   }
   if(!started||(!doneSeen&&expected&&started<expected))throw Error('dynamic-incomplete');
-  // Retain decoded dynamic audio in memory only for instant replay while panel stays open.
+  // Retain decoded dynamic audio in memory and Cache API for instant replay without re-spending quota.
   if(liveBuffers.length){
     const totalLen=liveBuffers.reduce((s,b)=>s+b.length+Math.floor(b.sampleRate*0.18),0);
     const merged=ctx.createBuffer(1,totalLen,liveBuffers[0].sampleRate);
     let off=0;
     for(const b of liveBuffers){merged.copyToChannel(b.getChannelData(0),0,off);off+=b.length+Math.floor(b.sampleRate*0.18);}
     eliaaReplay={text,rate,audio:merged};
+    if(savedChunks.length&&savedChunks.length<=40)ezDynCachePut(text,rate,savedChunks);
   }
   waitFinish(lastNode);
 }
@@ -2971,40 +3025,79 @@ function speakEliaa(text,control=null,place='',core=''){
   const resolved=manifest?await ezResolveKeys(text,core,manifest):{keys:[],note:''};
   if(tag!==voiceRequest)return;
   const isFullStatic=resolved.keys.length>0&&resolved.note==='يقرأ بصوت Eliaa…';
-  // If NOT a full static match and a live off-browser dynamic endpoint is configured, stream true Eliaa!
-  if(!isFullStatic&&endpoint&&!localOptIn&&allowLiveSpeech()){
-    if(tag!==voiceRequest||!voiceMode||abort.signal.aborted)return;
-    const ctx=new AudioContext();eliaaContext=ctx;
-    const blocked=()=>{if(tag!==voiceRequest)return;stopVoice();pendingAudio=text;lastCoreText=core||'';autoPlace=place;notice('يتطلب المتصفح تفاعلًا. اضغط «استمع مجددًا» لسماع النص.');};
-    const resumeTimer=setTimeout(blocked,2500);
-    try{await ctx.resume();}catch{clearTimeout(resumeTimer);blocked();return;}
-    clearTimeout(resumeTimer);
+  // Check local Cache API for previously streamed dynamic Eliaa reply before calling the network.
+  if(!isFullStatic&&!localOptIn){
+    const cachedChunks=await ezDynCacheGet(text,rate);
     if(tag!==voiceRequest)return;
-    try{
-      await ezStreamDynamic(endpoint,text,rate,ctx,abort,tag,control,place,manifest);
-      return;
-    }catch(err){
+    if(cachedChunks&&cachedChunks.length){
+      const ctx=new AudioContext();eliaaContext=ctx;
+      const blocked=()=>{if(tag!==voiceRequest)return;stopVoice();pendingAudio=text;lastCoreText=core||'';autoPlace=place;notice('يتطلب المتصفح تفاعلًا. اضغط «استمع مجددًا» لسماع النص.');};
+      const resumeTimer=setTimeout(blocked,2500);
+      try{await ctx.resume();}catch{clearTimeout(resumeTimer);blocked();return;}
+      clearTimeout(resumeTimer);
       if(tag!==voiceRequest)return;
-      if(eliaaZeroNodes.length){
-        stopVoice();notice('انقطع الصوت قبل نهاية الرد. النص الكامل متاح للقراءة.');return;
+      let nextStart=ctx.currentTime+0.02;
+      const liveBuffers=[];
+      ezSetMediaSession();lastHeard=text;
+      for(let i=0;i<cachedChunks.length;i++){
+        const raw=ezB64ToBytes(cachedChunks[i].audio_b64);
+        const buf=await ctx.decodeAudioData(raw);
+        if(tag!==voiceRequest)return;
+        liveBuffers.push(buf);
+        nextStart=ezScheduleBuffer(ctx,buf,nextStart,1,i===cachedChunks.length-1?()=>{if(tag!==voiceRequest)return;stopVoice();ezPrefetchNextCard();}:null);
+        if(i===0){eliaaBusy=false;notice('يقرأ بصوت Eliaa (من الذاكرة المحلية)…');}
       }
-      if(!resolved.keys.length){
-        if(ezSpeakLocalFallback(text,rate,tag,control,place))return;
-        if(localOptIn){speakLocalWasmEliaa(text,control,place,tag,rate);return;}
-        stopVoice();lastHeard=text;lastCoreText=core||'';
-        const q=err&&String(err.message||'')==='voice-quota';
-        notice(q?'بلغت خدمة النطق حدّ الاستخدام. يمكنك المتابعة نصيًا أو الاستماع للبطاقات الجاهزة.':'تعذّر الاتصال بخدمة Eliaa المباشرة الآن. يمكنك المتابعة نصيًا.');
+      if(liveBuffers.length){
+        const totalLen=liveBuffers.reduce((s,b)=>s+b.length+Math.floor(b.sampleRate*0.18),0);
+        const merged=ctx.createBuffer(1,totalLen,liveBuffers[0].sampleRate);
+        let off=0;for(const b of liveBuffers){merged.copyToChannel(b.getChannelData(0),0,off);off+=b.length+Math.floor(b.sampleRate*0.18);}
+        eliaaReplay={text,rate,audio:merged};
+      }
+      return;
+    }
+  }
+  // If NOT a full static match and a live off-browser dynamic endpoint is configured, stream true Eliaa!
+  // Ask consent BEFORE creating AudioContext so confirm() never expires the gesture timer.
+  if(!isFullStatic&&endpoint&&!localOptIn){
+    const allowed=allowLiveSpeech();
+    if(tag!==voiceRequest||!voiceMode||abort.signal.aborted)return;
+    if(allowed){
+      const ctx=new AudioContext();eliaaContext=ctx;
+      const blocked=()=>{if(tag!==voiceRequest)return;stopVoice();pendingAudio=text;lastCoreText=core||'';autoPlace=place;notice('يتطلب المتصفح تفاعلًا. اضغط «استمع مجددًا» لسماع النص.');};
+      const resumeTimer=setTimeout(blocked,2500);
+      try{await ctx.resume();}catch{clearTimeout(resumeTimer);blocked();return;}
+      clearTimeout(resumeTimer);
+      if(tag!==voiceRequest)return;
+      try{
+        await ezStreamDynamic(endpoint,text,rate,ctx,abort,tag,control,place,manifest);
         return;
+      }catch(err){
+        if(tag!==voiceRequest)return;
+        if(eliaaZeroNodes.length){
+          stopVoice();notice('انقطع الصوت قبل نهاية الرد. النص الكامل متاح للقراءة.');return;
+        }
+        if(!resolved.keys.length){
+          if(localOptIn){speakLocalWasmEliaa(text,control,place,tag,rate);return;}
+          stopVoice();lastHeard=text;lastCoreText=core||'';
+          const code=err?String(err.message||''):'';
+          if(code==='voice-quota')notice('بلغت خدمة Eliaa حدّ الاستخدام المؤقت حاليًا. يمكنك المحاولة لاحقًا أو المتابعة نصيًا.');
+          else if(code==='voice-busy')notice('خدمة Eliaa مشغولة بطلب آخر الآن. انتظر ثوانٍ ثم اضغط «استمع مجددًا».');
+          else notice('تعذّر الاتصال بخدمة Eliaa المباشرة الآن. يمكنك الضغط على «استمع مجددًا» أو المتابعة نصيًا.');
+          return;
+        }
+        // Fall through cleanly to matched static real-Eliaa clips below.
       }
-      // Fall through cleanly to matched static real-Eliaa clips below.
+    }else if(!resolved.keys.length){
+      stopVoice();lastHeard=text;lastCoreText=core||'';
+      notice('النطق المباشر بصوت Eliaa غير مفعّل في هذا التبويب. فعّل «إرسال الرد غير المسجّل» من «ضبط الصوت» لسماع الرد بصوت Eliaa.');
+      return;
     }
   }
   if(!resolved.keys.length){
     eliaaBusy=false;eliaaZeroAbort=null;
-    if(ezSpeakLocalFallback(text,rate,tag,control,place))return;
     if(localOptIn){speakLocalWasmEliaa(text,control,place,tag,rate);return;}
     stopVoice();lastHeard=text;lastCoreText=core||'';
-    notice('لا يتوفر مقطع صوتي جاهز لهذه الجملة الحرة. يمكنك المتابعة نصيًا أو تفعيل المحرك المحلي من «ضبط الصوت».');
+    notice('لا يتوفر مقطع صوتي جاهز لهذه الجملة الحرة. يمكنك المتابعة نصيًا أو تفعيل البث المباشر من «ضبط الصوت».');
     return;
   }
   const ctx=eliaaContext||new AudioContext();eliaaContext=ctx;
@@ -3032,9 +3125,8 @@ function speakEliaa(text,control=null,place='',core=''){
   }
  })().catch(()=>{
   if(tag!==voiceRequest)return;
-  if(ezSpeakLocalFallback(text,rate,tag,control,place))return;
   stopVoice();
-  notice('تعذّر بث الصوت حاليًا. يمكنك متابعة القراءة نصيًا.');
+  notice('تعذّر بث صوت Eliaa حاليًا. يمكنك المحاولة مجددًا أو متابعة القراءة نصيًا.');
  });
 }
 

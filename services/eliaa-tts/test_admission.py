@@ -48,11 +48,17 @@ secret = os.urandom(32).hex()
 server.EDGE_FINGERPRINT = hashlib.sha256(secret.encode()).hexdigest()
 assert post(official) == post(official, 'wrong') == 403
 stub.phonemizer = type('Filter', (), {'phonemize': lambda self, *a, **k: []})()
+# Undersized container (<480 MiB) must fail closed with 503
+server._mem_mb = lambda: {'container_mb': 200, 'container_limit_mb': 400, 'inactive_file_mb': 0}
 assert post(bearer=secret) == 503
-server._mem_mb = lambda: {'container_mb': 522, 'container_limit_mb': 953, 'container_peak_mb': 820}
-for i in range(11):
+# Tight non-reclaimable working set (>cap-110) must fail closed with 503
+server._mem_mb = lambda: {'container_mb': 450, 'container_limit_mb': 512, 'inactive_file_mb': 0}
+assert post(bearer=secret) == 503
+# Real 512 MiB container with reclaimable clean page cache (working_set = 430 - 170 = 260 MiB <= 402 MiB) MUST pass admission
+server._mem_mb = lambda: {'container_mb': 430, 'container_limit_mb': 512, 'inactive_file_mb': 170, 'container_peak_mb': 485}
+for i in range(10):
     assert post(bearer=secret) == 400
 assert post(bearer=secret) == 429
 assert post(official) == 403
 http.shutdown()
-print('PASS closed by default, forged origin, missing/short/wrong bearer, admission and quota')
+print('PASS closed by default, forged origin, missing/short/wrong bearer, 512MB non-reclaimable guard, admission and quota')
