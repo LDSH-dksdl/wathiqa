@@ -1,0 +1,36 @@
+name: Eliaa isolated edge
+on:
+  push:
+    branches: [verify/eliaa-edge-preflight]
+permissions: {}
+jobs:
+  inspect:
+    if: github.repository == 'LDSH-dksdl/wathiqa'
+    runs-on: ubuntu-latest
+    outputs:
+      state: ${{ steps.scope.outputs.state }}
+    steps:
+      - id: scope
+        env:
+          TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        shell: python
+        run: |
+          import os,urllib.request,json,urllib.error
+          def get(path):
+              req=urllib.request.Request('https://api.cloudflare.com/client/v4/'+path,headers={'Authorization':'Bearer '+os.environ['TOKEN']})
+              try:
+                  with urllib.request.urlopen(req,timeout=10) as r:return json.load(r)['result']
+              except urllib.error.HTTPError as e:return e.code
+          root='accounts/'+os.environ['ACCOUNT']+'/workers/'
+          token=get('user/tokens/verify')
+          sub=get(root+'subdomain')
+          script=get(root+'scripts/wathiqa-eliaa-edge-cache/settings')
+          state='token={} sub={} script={}'.format(token.get('status') if isinstance(token,dict) else token,sub.get('subdomain') if isinstance(sub,dict) else sub,'exists' if isinstance(script,dict) else script)
+          with open(os.environ['GITHUB_OUTPUT'],'a') as f:print('state='+state,file=f)
+  report:
+    needs: inspect
+    runs-on: ubuntu-latest
+    name: ${{ needs.inspect.outputs.state }}
+    steps:
+      - run: echo "Isolated worker scope"
