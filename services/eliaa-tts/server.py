@@ -208,8 +208,8 @@ class EliaaEngine:
         so.execution_mode = ort.ExecutionMode.ORT_SEQUENTIAL
         self.run_opts = ort.RunOptions()
         if low_mem:
-            # Proven flat-RSS profile for 512 MB containers (Railway Free):
-            #   load ~234 MB, peak VmHWM ~426 MB, post-request VmRSS returns to ~233 MB (0 MB drift).
+            # Earlier measurements cover this process's RSS only. Full cgroup
+            # memory, including the phonemizer and page cache, needs a live gate.
             so.enable_cpu_mem_arena = True
             so.enable_mem_pattern = False
             so.enable_mem_reuse = True
