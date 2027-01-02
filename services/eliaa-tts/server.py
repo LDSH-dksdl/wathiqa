@@ -314,7 +314,10 @@ def make_handler(engine: EliaaEngine):
                 return
             origin = self.headers.get("Origin", "")
             bearer = os.environ.get('ELIAA_UPSTREAM_BEARER', '')
-            if not is_allowed_origin(origin) and (not bearer or self.headers.get('Authorization') != 'Bearer ' + bearer):
+            # With an edge proxy configured, require its server-side secret even
+            # when a caller forges the public site's Origin header.
+            authorized = (self.headers.get('Authorization') == 'Bearer ' + bearer) if bearer else is_allowed_origin(origin)
+            if not authorized:
                 self.send_response(403)
                 self.end_headers()
                 return
