@@ -1,0 +1,48 @@
+name: Eliaa isolated edge
+on:
+  push:
+    branches: [verify/eliaa-live]
+permissions:
+  contents: read
+concurrency: eliaa-edge
+jobs:
+  install:
+    if: github.repository == 'LDSH-dksdl/wathiqa'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    outputs:
+      state: ${{ steps.deploy.outputs.state }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm install --prefix "$RUNNER_TEMP/edge" --no-audit --no-fund wrangler@4.177.0
+      - id: deploy
+        working-directory: services/eliaa-tts/cf-free-proxy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          WRANGLER_SEND_METRICS: 'false'
+        run: |
+          set -eu
+          test "$(sed -n 's/^name = "\(.*\)"$/\1/p' wrangler.toml | head -1)" = wathiqa-eliaa-edge-cache
+          export PROBE_KEY="$(openssl rand -hex 32)"
+          echo "::add-mask::$PROBE_KEY"
+          umask 077
+          printf 'PROBE_KEY=%s\n' "$PROBE_KEY" > "$RUNNER_TEMP/secret.env"
+          if ! "$RUNNER_TEMP/edge/node_modules/.bin/wrangler" deploy --secrets-file "$RUNNER_TEMP/secret.env" --config wrangler.toml --name wathiqa-eliaa-edge-cache > "$RUNNER_TEMP/log" 2>&1; then
+            echo "state=deploy-error $(grep -oE 'code: [0-9]+' "$RUNNER_TEMP/log" | head -1)" >> "$GITHUB_OUTPUT"
+            tail -25 "$RUNNER_TEMP/log"
+            exit 1
+          fi
+          python3 live.py
+  report:
+    needs: install
+    if: always()
+    runs-on: ubuntu-latest
+    name: ${{ needs.install.outputs.state || 'Deployment incomplete' }}
+    steps:
+      - run: echo "Isolated worker scope"
