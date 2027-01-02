@@ -12,52 +12,21 @@ jobs:
       - run: |
           npm install --silent playwright-core@1.56.1
           node <<'NODE'
-          const {chromium}=require('playwright-core');
-          const edge='https://wathiqa-eliaa-edge-cache.dbyan5919.workers.dev',rail='https://wathiqa-production.up.railway.app';
-          const health=async host=>{let r=await fetch(host+'/health',{signal:AbortSignal.timeout(15000)});let {enabled,calls,chars,container_limit_mb,container_peak_mb,container_mb,inactive_file_mb,kernel_mb,busy}=await r.json();console.log('health',JSON.stringify({enabled,calls,chars,container_limit_mb,container_peak_mb,container_mb,inactive_file_mb,kernel_mb,busy}))};
+          const {createHash}=require('node:crypto');
           (async()=>{
-          await health(edge);
-          const browser=await chromium.launch({channel:'chrome',ignoreDefaultArgs:['--mute-audio']});
-          try{
-          for(const width of [390]){
-           const p=await browser.newPage({viewport:{width,height:844},isMobile:width===390,hasTouch:width===390});
-           p.setDefaultTimeout(12000);
-           p.on('dialog',d=>d.message().includes('Railway')?d.accept():d.dismiss());
-           p.on('pageerror',e=>console.log('error',e.message.slice(0,100)));
-           let frames=[],posts=0;
-           p.on('request',r=>{if(r.url().endsWith('/speech'))posts++});
-           p.on('response',async r=>{if(r.url().endsWith('/speech')){
-           console.log('HTTP',r.status(),r.request().postDataJSON().text.length);
-           try{frames=(await r.text()).trim().split('\n').map(x=>{let o=JSON.parse(x);return o.error||o.type});console.log('frames',frames.join(','))}catch{}
-           }});
-           await p.addInitScript(()=>{
-           window.reset=()=>window.stats={start:0,end:0,peak:0,local:0,first:0,gap:0,last:0,t:performance.now()};reset();
-           const original=AudioNode.prototype.connect;
-           AudioNode.prototype.connect=function(dest,...args){
-           if(dest instanceof AudioDestinationNode&&this instanceof GainNode){
-           const z=stats,m=this.context.createAnalyser();original.call(this,m);
-           let ar=new Float32Array(2048),t=setInterval(()=>{if(m.context.state==='closed')return clearInterval(t);m.getFloatTimeDomainData(ar);let v=Math.max(...ar);z.peak=Math.max(z.peak,v);if(v>.005){let now=Math.round(performance.now()-z.t);if(!z.first)z.first=now;if(z.last)z.gap=Math.max(z.gap,now-z.last);z.last=now}},30)}
-           return original.call(this,dest,...args)};
-           let a=AudioBufferSourceNode.prototype.start;
-           AudioBufferSourceNode.prototype.start=function(...args){const z=stats;z.start++;this.addEventListener('ended',()=>z.end++);return a.apply(this,args)};
-           const s=speechSynthesis.speak.bind(speechSynthesis);speechSynthesis.speak=x=>{stats.local++;s(x)};
-           });
-           await p.goto('https://ldsh-dksdl.github.io/wathiqa/',{waitUntil:'domcontentloaded',timeout:45000});
-           await p.locator('#document-tour-auto[open]').waitFor({timeout:5000}).catch(()=>{});
-           await p.keyboard.press('Escape');
-           await p.locator('#jr-toggle').click();
-           const q=p.locator('#jr-question');
-           await q.fill('ما الخطوة التالية؟');
-           await p.evaluate(()=>reset());await q.press('Enter');
-           for(let i=0;i<110;i++){
-           await p.waitForTimeout(1000);
-           const v=await p.locator('#jr-notice').evaluate(el=>({...stats,msg:el.textContent.slice(0,80),idle:el.getRootNode().getElementById('jr-stop').hidden}));
-           if(i%8===0||v.idle||v.local) console.log(width,JSON.stringify(v));
-           if(v.local||(i>1&&v.idle)){if(!v.peak||v.local||!v.start||v.start!==v.end||frames.at(-1)!=='done'||v.start!==frames.length-2||posts!==1)throw Error('playback');break}
-           if(i===109)throw Error('timeout')
+           const texts=["أهلًا بك، أنا رفيقة القراءة.","لنُكمل من حيث توقّفنا.","لحظة من فضلك، أُحضّر لك الردّ."];
+           const edge='https://wathiqa-eliaa-edge-cache.dbyan5919.workers.dev';
+           const meter=async()=>{const {enabled,calls,chars}=await (await fetch(edge+'/health')).json();console.log({enabled,calls,chars})};
+           await meter();
+           const r=await fetch(edge+'/speech',{method:'POST',headers:{Origin:'https://ldsh-dksdl.github.io','Content-Type':'application/json'},body:JSON.stringify({text:texts.join(' ')})});
+           const rows=(await r.text()).trim().split('\n').map(x=>JSON.parse(x));await meter();
+           console.log(r.status,rows.map(o=>o.type||o.error));
+           if(rows[0].total!==3||rows.at(-1).type!=='done'||rows.length!==5)throw Error('order');
+           for(const [i,t] of texts.entries()){
+           const row=rows[i+1],k=createHash('sha256').update(t).digest('hex').slice(0,16);
+           if(row.index!==i||row.bytes>35000)throw Error('bad audio');
+           console.log('CUE',k,row.key,row.duration,row.bytes);
+           for(const part of row.audio_b64.match(/.{1,1800}/g))console.log('MP3'+i,part)
            }
-           await p.close()
-          }
-          }finally{await browser.close();await health(edge);await health(rail)}
           })()
           NODE
