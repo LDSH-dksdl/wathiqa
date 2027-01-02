@@ -45,6 +45,7 @@ ENV HOST=0.0.0.0 \
     MP3_BITRATE=32k \
     ELIAA_LOW_MEM=1 \
     ELIAA_MAX_PHONES=125 \
+    ELIAA_FIRST_MAX_PHONES=68 \
     ELIAA_MODEL=/app/eliaa_fp16w_f32.onnx \
     ELIAA_DIR=/app/eliaa \
     PYTHONDONTWRITEBYTECODE=1 \

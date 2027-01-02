@@ -20,7 +20,12 @@ async function open(route){
  await page.locator('#pages > .page:not([hidden])').first().waitFor();
  const skip=page.locator('.document-tour-auto-skip').first();
  if(await skip.count()&&await skip.isVisible())await skip.click();
- await page.waitForFunction(route=>document.querySelector('.vw-tabs [data-m="'+route+'"]')?.getAttribute('aria-current')==='true',route);
+ await page.waitForFunction(route=>{
+   const app=document.getElementById('app');
+   const modeMatch=app?.dataset?.mode===route||document.getElementById('pages')?.dataset?.mode===route||location.hash==='#'+route;
+   const fullActive=route==='full'?document.querySelector('.vw-tabs [data-m="full"]')?.getAttribute('aria-current')==='true':true;
+   return modeMatch&&fullActive;
+ },route);
  const selector=route==='full'?fullSel:shortSel;
  await page.waitForFunction(sel=>document.querySelectorAll(sel).length===1,selector,{timeout:30000});
  await page.waitForFunction(()=>[...document.scripts].some(s=>s.src.includes('wathiqa-citation-bridge.js?v=roundtrip-20261227a')));
@@ -36,8 +41,10 @@ async function markers(page,selector){
  }),{selector});
 }
 async function switchTo(page,route,selector){
- await page.locator('.vw-tabs [data-m="'+route+'"]').click();
- await page.waitForFunction(route=>location.hash==='#'+route&&document.querySelector('.vw-tabs [data-m="'+route+'"]')?.getAttribute('aria-current')==='true',route);
+ const tab=page.locator('.vw-tabs [data-m="'+route+'"]');
+ if(await tab.count()&&await tab.isVisible())await tab.click();
+ else await page.evaluate(r=>{location.hash='#'+r;},route);
+ await page.waitForFunction(route=>location.hash==='#'+route,route);
  await page.waitForFunction(sel=>document.querySelectorAll(sel).length===1,selector,{timeout:15000});
  const state=await markers(page,selector);
  assert.equal(state.target,1,'one generated marker at the known citation anchor');

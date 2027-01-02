@@ -60,7 +60,7 @@ def _mem_mb() -> dict:
         out['container_limit_mb'] = None if cap == 'max' else round(int(cap) / 1048576, 1)
         for row in pathlib.Path('/sys/fs/cgroup/memory.stat').read_text().splitlines():
             key, value = row.split()
-            if key in ('file','anon'):
+            if key in ('file', 'anon', 'inactive_file', 'kernel'):
                 out[key + '_mb'] = round(int(value) / 1048576, 1)
     except (OSError, ValueError):
         pass
@@ -155,13 +155,13 @@ class PhonemizerClient:
             raise RuntimeError(f"Phonemizer daemon failed to start: {ready_line!r}")
         self.proc = proc
 
-    def phonemize(self, text: str, split: bool = True, max_phones: int = 508) -> list:
+    def phonemize(self, text: str, split: bool = True, max_phones: int = 508, first_max_phones: int = 0) -> list:
         with self.lock:
             self.seq += 1
-            payload = json.dumps(
-                {"id": self.seq, "text": text, "split": split, "maxPhones": max_phones},
-                ensure_ascii=False,
-            )
+            msg = {"id": self.seq, "text": text, "split": split, "maxPhones": max_phones}
+            if first_max_phones:
+                msg["firstMaxPhones"] = first_max_phones
+            payload = json.dumps(msg, ensure_ascii=False)
             if self.on_demand:
                 # Spawn transiently (~115 ms, ~58 MB) and exit BEFORE ONNX inference runs -> 0 MB overlap.
                 proc = subprocess.Popen(
@@ -386,13 +386,16 @@ def make_handler(engine: EliaaEngine):
 
         def _speech(self):
             mem = _mem_mb()
-            # Measured 385 MiB rise during the long stream on Railway. Leave
-            # 400 MiB free and refuse a downgrade to a smaller container.
+            # In cgroup v2, memory.peak and memory.current include reclaimable clean
+            # file page cache (inactive_file). Gate on real non-reclaimable working set
+            # (container_mb - inactive_file_mb) plus a safe floor so 512 MiB Free containers work safely.
             cap = mem.get('container_limit_mb') or 0
-            if engine.low_mem and (cap < 900 or mem.get('container_mb', cap) > cap-400
-                                   or mem.get('container_peak_mb', cap) > cap*0.95):
+            cur = mem.get('container_mb', cap)
+            reclaimable = mem.get('inactive_file_mb', 0.0)
+            working_set = max(0.0, cur - reclaimable)
+            if engine.low_mem and cap and (cap < 480 or working_set > cap - 110):
                 self.send_response(503)
-                self.send_header('Retry-After', '30')
+                self.send_header('Retry-After', '10')
                 self._cors()
                 self.end_headers()
                 return
@@ -408,7 +411,8 @@ def make_handler(engine: EliaaEngine):
                 if not math.isfinite(rate) or not 0.7 <= rate <= 1.3:
                     raise ValueError("Invalid rate")
                 split = True
-                units = engine.phonemizer.phonemize(text, split=split, max_phones=engine.max_phones)
+                first_max = int(os.environ.get("ELIAA_FIRST_MAX_PHONES", "68")) if engine.low_mem else 0
+                units = engine.phonemizer.phonemize(text, split=split, max_phones=engine.max_phones, first_max_phones=first_max)
                 if not units or len(units) > 80:
                     raise ValueError("No speakable Arabic units")
             except Exception as exc:

@@ -45,14 +45,28 @@ export class SpeechMeter {
       return true;
     });
   }
+  refund(person,chars,now){
+    const hour=Math.floor(now/3600000),day=Math.floor(hour/24);
+    const month=new Date(now).toISOString().slice(0,7);
+    const keys=['trial','month:'+month,'day:'+day,'hour:'+hour,'client:'+person];
+    this.storage.transactionSync(()=>{
+      for(const key of keys)
+        this.sql.exec('UPDATE meter SET calls=MAX(0,calls-1),chars=MAX(0,chars-?) WHERE id=?',chars,key);
+    });
+  }
   async fetch(req){
     if(req.method==='GET')return reply({fingerprint:await digest(this.token),...this.usage('trial')});
-    const {client,chars}=await req.json();
-    const now=Date.now();
+    const url=new URL(req.url);
+    const {client,chars,at}=await req.json();
+    const now=Number.isFinite(at)?at:Date.now();
     const person=await digest(this.token+'|'+Math.floor(now/3600000)+'|'+client);
+    if(url.pathname==='/refund'){
+      this.refund(person,chars,now);
+      return reply({ok:true});
+    }
     if(!this.reserve(person,chars,now))return reply({error:'quota'},429);
     // Only the internal binding receives this response.
-    return reply({token:this.token});
+    return reply({token:this.token,at:now});
   }
 }
 
@@ -93,17 +107,20 @@ export default {
       const text=typeof data?.text==='string'?data.text.trim():'',rate=data?.rate??1;
       if(!text||text.length>1600||!Number.isFinite(rate)||rate<0.7||rate>1.3)return reply({error:'input'},400);
       const grant=await meter.fetch('https://meter/reserve',{method:'POST',body:JSON.stringify({client,chars:text.length})});
-      if(grant.status===429)return reply({error:'quota'},429);
+      if(grant.status===429)return Response.json({error:'quota'},{status:429,headers:{...headers,'Retry-After':'3600'}});
       if(!grant.ok)throw Error('meter');
-      const {token}=await grant.json();
+      const {token,at}=await grant.json();
       if(!/^[a-f0-9]{64}$/.test(token))throw Error('credential');
-      if(req.signal.aborted)return reply({error:'cancelled'},499);
+      const refundSafe=async()=>{try{await meter.fetch('https://meter/refund',{method:'POST',body:JSON.stringify({client,chars:text.length,at})})}catch{}};
+      if(req.signal.aborted){await refundSafe();return reply({error:'cancelled'},499);}
       const res=await fetch(RAILWAY,{method:'POST',redirect:'manual',signal:req.signal,
         headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},
         body:JSON.stringify({text,rate})});
       if(!res.ok||!res.body||!res.headers.get('Content-Type')?.startsWith('application/x-ndjson')){
         await res.body?.cancel();
-        return reply({error:'unavailable'},[429,503].includes(res.status)?res.status:502);
+        if(res.status===503)await refundSafe();
+        const extra=[429,503].includes(res.status)&&res.headers.get('Retry-After')?{'Retry-After':res.headers.get('Retry-After')}:{};
+        return Response.json({error:'unavailable'},{status:[429,503].includes(res.status)?res.status:502,headers:{...headers,...extra}});
       }
       return new Response(res.body,{headers:{...headers,'Content-Type':'application/x-ndjson; charset=utf-8'}});
     }catch{return reply({error:'unavailable'},503)}
