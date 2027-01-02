@@ -25,6 +25,8 @@ import json
 import os
 import pathlib
 import socketserver
+import select
+import socket
 import subprocess
 import threading
 import time
@@ -226,7 +228,9 @@ class EliaaEngine:
         if low_mem:
             # Earlier measurements cover this process's RSS only. Full cgroup
             # memory, including the phonemizer and page cache, needs a live gate.
-            so.enable_cpu_mem_arena = False
+            so.enable_cpu_mem_arena = True
+            so.add_session_config_entry("session.cpu_mem_arena_extend_strategy", "kSameAsRequested")
+            self.run_opts.add_run_config_entry("memory.enable_memory_arena_shrinkage", "cpu:0")
             so.enable_mem_pattern = False
             so.enable_mem_reuse = True
             so.graph_optimization_level = ort.GraphOptimizationLevel.ORT_DISABLE_ALL
@@ -277,6 +281,7 @@ class ThreadingHTTPServer(socketserver.ThreadingMixIn, http.server.HTTPServer):
 
 def make_handler(engine: EliaaEngine):
     slots = threading.BoundedSemaphore(1)
+    generating = threading.Event()
     quota_lock = threading.Lock()
     recent_by_ip = defaultdict(deque)
     recent_all = deque()
@@ -310,6 +315,7 @@ def make_handler(engine: EliaaEngine):
                     "ok": True,
                     "model": engine.model_label,
                     "edge_required": True,
+                    "busy": generating.is_set(),
                     "edge_configured": bool(EDGE_FINGERPRINT),
                     "mode": "low-mem-512mb" if engine.low_mem else "standard",
                     "max_phones": engine.max_phones,
@@ -372,13 +378,19 @@ def make_handler(engine: EliaaEngine):
                         return
                     per_ip.append(now)
                     recent_all.append(now)
+                generating.set()
                 self._speech()
             finally:
+                generating.clear()
                 slots.release()
 
         def _speech(self):
             mem = _mem_mb()
-            if mem.get('container_mb', 0) > min(440, (mem.get('container_limit_mb') or 512) - 72):
+            # Measured 385 MiB rise during the long stream on Railway. Leave
+            # 400 MiB free and refuse a downgrade to a smaller container.
+            cap = mem.get('container_limit_mb') or 0
+            if engine.low_mem and (cap < 900 or mem.get('container_mb', cap) > cap-400
+                                   or mem.get('container_peak_mb', cap) > cap*0.95):
                 self.send_response(503)
                 self.send_header('Retry-After', '30')
                 self._cors()
@@ -429,6 +441,8 @@ def make_handler(engine: EliaaEngine):
                 total_audio_s = 0.0
                 deadline = time.monotonic() + 180
                 for idx, u in enumerate(units):
+                    if select.select([self.connection], [], [], 0)[0] and not self.connection.recv(1, socket.MSG_PEEK):
+                        return
                     if time.monotonic() > deadline:
                         emit({"type": "error", "error": "time-limit"})
                         return
