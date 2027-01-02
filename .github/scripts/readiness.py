@@ -98,7 +98,7 @@ with sync_playwright() as pw:
             test('brief',pg.url.endswith('#decision'))
             loc('#decision details summary').first.click()
             test('scenario',loc('#decision details[open]').count()==1)
-            loc('a[href="lab.html"]').first.click()
+            loc('a[href="lab.html"]:visible').first.click()
             pg.wait_for_url('**/lab.html')
             test('domains',loc('#domain option').count()==4)
             fit('lab')
