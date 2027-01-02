@@ -1,0 +1,21 @@
+name: Check live speech
+on:
+  push:
+    branches: [review/eliaa-live-recovery-0102]
+    paths: ['.github/workflows/check-speech.yml']
+permissions: {}
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - run: |
+          edge=https://wathiqa-eliaa-edge-cache.dbyan5919.workers.dev
+          curl -sS --max-time 12 "$edge/health" || true
+          echo
+          curl -sS --max-time 80 -w 'speech %{http_code} %{time_starttransfer} %{time_total} %{size_download}\n' -H 'Origin: https://ldsh-dksdl.github.io' -H 'Content-Type: application/json' --data '{"text":"مرحبًا بك في رحلة القراءة."}' "$edge/speech" -o /tmp/result || true
+          head -c 100 /tmp/result || true
+          echo
+          curl -sS --max-time 30 -w 'railway %{http_code} %{time_total}\n' https://wathiqa-production.up.railway.app/health | head -c 450
+          echo
+          curl -sS --max-time 12 "$edge/health"
