@@ -1,29 +1,124 @@
 <!doctype html>
-<html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>اختبار افتراضي للزمن والقدرة</title>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>اختبار افتراضي للزمن والقدرة | الوثيقة الجامعة</title>
 <script defer src="../../assets/site/companion.js?v=eliaa-db3d4c5e82"></script>
-<style>*,*::before,*::after{box-sizing:border-box}body{font-family:Tahoma,Arial,sans-serif;line-height:1.9;color:#12383e;background:#f4f3ef;margin:0}main{max-width:900px;margin:auto;padding:20px}section{background:white;border:1px solid #d5dddd;border-radius:12px;padding:18px;margin:14px 0}h1,h2{color:#12444a}h3{color:#12444a;font-size:1rem;margin:14px 0 6px}a{color:#15616b}table{border-collapse:collapse;width:100%}td,th{border:1px solid #d5dddd;padding:8px;text-align:right}.scroll{overflow:auto;max-width:100%}code{direction:ltr;unicode-bidi:isolate}aside{border-right:4px solid #bd8c43;padding:10px}.ctrl-row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:10px 0}.ctrl-row label{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:.93rem;max-width:100%}.ctrl-row input,.ctrl-row select,.ctrl-row button{font:inherit;padding:6px 10px;border:1px solid #9ab4b7;border-radius:8px;background:#f8fbfa;color:#12383e;max-width:100%}.ctrl-row input{width:76px}.ctrl-row button{background:#0b4f5c;color:#fff;border-color:#0b4f5c;cursor:pointer}.res-line{background:#eaf4f2;border-right:4px solid #0b4f5c;padding:8px 12px;border-radius:6px;font-weight:700}.res-totals{margin:6px 0 10px;color:#154a52}.res-warn{background:#fff5da;border-right:4px solid #bd8c43;padding:8px 12px;border-radius:6px;color:#6b3909}</style>
 <script type="module" src="ui.mjs"></script>
-<main><a href="../../index.html#sec-11">العودة إلى الوثيقة</a>
-<h1>اختبار افتراضي للزمن والقدرة</h1>
-<aside>مثال حسابي مقترح لفحص الافتراضات. لا يمثل بيانات ميدانية أو توصية بتوزيع حقوق أو موارد حقيقية.</aside>
-<section><h2>متى يصل الأثر؟</h2>
-<p>نبدأ برصيد قدرة 40 وفرص استخدام 25. نراقب أربع فترات. قرار التكوين كلفته وحدتان ويصل بعد فترتين، وقرار الإتاحة كلفته ثلاث وحدات ويصل في الفترة التالية. يطبق الفقد ثم تصل القرارات السابقة قبل حساب النتيجة. الميزانية 30، وحد الفترة 12، والتكوين حتى 6 والإتاحة حتى 4. لا خصم زمني ولا آثار جانبية في المثال.</p>
-<p>النتيجة في كل فترة هي الأصغر بين الرصيد والفرص. هذا حد متفائل يفترض مطابقة القادرين للفرص، وقد يكون الاستخدام الفعلي أقل. مجموع الفترات قد يعد الشخص نفسه أكثر من مرة.</p>
-<div class="scroll"><table><thead><tr><th>معيار الاختيار</th><th>الخطة والكلفة</th><th>فقد ضعيف / متوسط / عال</th></tr></thead><tbody>
-<tr><td>أفضل نتيجة للفقد المتوسط</td><td>إتاحة 4 في كل من الفترتين 1 و2، كلفة 24</td><td>120 / 100 / 81</td></tr>
-<tr><td>أفضل أسوأ نتيجة بين السيناريوهات</td><td>إتاحة 4 في الأولى، تكوين 4 في الثانية، إتاحة 2 في الثالثة، كلفة 26</td><td>114 / 94 / 85</td></tr>
-</tbody></table></div>
-<p>الفقد المفترض للقدرة والفرص هو 0% و0%، ثم 10% و5%، ثم 20% و10%، مع التقريب للأسفل. لا تعني المفاضلة أفضلية عامة. فحص توقيت الوصول يسبق تفسير الأرقام.</p>
-<p>لإعادة الحساب شغّل <code>python3 model.py</code> من هذا المجلد. يقارن البرنامج التوقيت المصحح بتوقيت حسابي مختلف لا يطابق الوصف. <a href="model.py">برنامج الحساب</a>.</p>
-<div id="timing-interactive" aria-label="اختبر متى يصل الأثر"></div></section>
-<section><h2>الإتاحة وتكوين القدرة</h2>
-<p>في مثال مستقل، نبدأ بقدرة محلية 20 وطلب 50. نقارن دعمًا مقداره 20 في كل من ثلاث فترات بدعم 10 وتكوين 5 في كل فترة. كلفة البديلين 60. يتناقص الرصيد 10% في الفترة، ويضاف أثر التكوين إلى الفترة اللاحقة.</p>
-<div class="scroll"><table><tr><th>السياسة عند فعالية تكوين مفترضة تساوي 1</th><th>3 فترات</th><th>4</th><th>5</th></tr>
-<tr><td>دعم</td><td>114</td><td>128</td><td>140</td></tr><tr><td>دعم وتكوين</td><td>98</td><td>125</td><td>149</td></tr></table></div>
-<p>يتغير الترتيب بتغير فعالية التكوين وأفق المقارنة. قد يساعد الدعم على التعلم أيضًا، وقد يبقى ضروريًا ومستدامًا. لا تُسحب خدمة واجبة لإثبات الاستقلال. <a href="complements.py">حساب الأمثلة المكملة</a>.</p>
-<div id="complements-interactive" aria-label="وازن التدريب والإتاحة والدعم"></div></section>
-<section><h2>ماذا يلزم لفحص ميداني؟</h2>
-<p>يحدد أصحاب الصلاحية والأشخاص المعنيون النتيجة والحقوق والبدائل والموارد. تسجل كلفة الفحص والتأخير، والفئات المؤهلة ومن وصل ومن انسحب ومن تعذرت متابعته. يقارن التشخيص بطريقة أبسط بميزانية ومعلومات متساويتين، ثم يفحص على نحو منفصل ما إذا كان اكتشاف معلومات جديدة يبرر كلفته. تُراجع الأعباء على غير المشاركين، ويُعلّق الحكم السببي عند غياب مقارنة صالحة.</p>
-<p>للتفريق بين فحص الشيفرة وصلاحية النموذج للواقع، انظر <a href="https://doi.org/10.1016/0377-2217(94)00016-6">Kleijnen، 1995</a>. المقارنة مع التعلم التكراري للقدرة المؤسسية تستفيد من <a href="https://www.hks.harvard.edu/publications/escaping-capability-traps-through-problem-driven-iterative-adaptation">Andrews وزملائه</a>. لا تثبت هذه المراجع أثر طريقة الوثيقة.</p></section>
-</main></html>
+<style>
+:root{--teal:#0b4f5c;--ink:#143137;--muted:#4d656b;--line:#d4e0e2;--bg:#f4f7f6;--card:#fff;--soft:#ebf3f2;--gold:#a8762c;--gold-soft:#fdf6e7;--violet:#6b4697;--violet-soft:#f3eef9;--good:#1f6f54}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"IBM Plex Sans Arabic","Noto Sans Arabic",Tahoma,Arial,sans-serif;line-height:1.75}
+a{color:var(--teal);text-underline-offset:3px}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid rgba(11,79,92,.35);outline-offset:2px}
+.wrap{max-width:1020px;margin:0 auto;padding:20px 16px 48px}
+.crumb{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;margin-bottom:14px;font-size:.9rem}
+.crumb a{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border:1px solid var(--line);border-radius:999px;background:#fff;text-decoration:none;font-weight:600}
+.crumb a:hover{background:var(--soft);border-color:var(--teal)}
+.hero{background:linear-gradient(135deg,#0b4f5c 0%,#143d46 100%);color:#fff;border-radius:20px;padding:26px;margin-bottom:18px;box-shadow:0 12px 30px rgba(11,79,92,.12)}
+.eyebrow{display:inline-block;padding:3px 10px;border-radius:999px;background:rgba(255,255,255,.14);font-size:.8rem;margin-bottom:10px}
+.hero h1{margin:0 0 8px;font-size:clamp(1.5rem,3.3vw,2.15rem);line-height:1.35}
+.hero p{margin:0;max-width:760px;color:#e4f0f2}
+.notice-pill{margin-top:14px;display:inline-flex;gap:8px;padding:6px 12px;border-radius:10px;background:rgba(253,246,231,.16);border:1px solid rgba(253,246,231,.32);color:#fff6e2;font-size:.86rem}
+.pillars{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-bottom:18px}
+.pillar{background:#fff;border:1px solid var(--line);border-top:3px solid var(--teal);border-radius:14px;padding:12px 14px}
+.pillar.gold{border-top-color:var(--gold)}.pillar.violet{border-top-color:var(--violet)}.pillar.good{border-top-color:var(--good)}
+.pillar>b{display:block;color:var(--teal);font-size:.96rem;margin-bottom:3px}
+.pillar span{font-size:.86rem;color:var(--muted)}
+section.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;margin:16px 0;box-shadow:0 4px 16px rgba(20,49,55,.04)}
+h2{margin:0 0 10px;font-size:1.2rem;color:var(--teal)}
+h3{color:var(--teal);font-size:1rem;margin:16px 0 8px}
+.scroll{overflow:auto;max-width:100%}
+table{border-collapse:collapse;width:100%;font-size:.92rem}
+td,th{border:1px solid var(--line);padding:9px 10px;text-align:right;font-variant-numeric:tabular-nums}
+th{background:var(--soft);color:var(--teal)}
+code{direction:ltr;unicode-bidi:isolate;background:var(--soft);padding:1px 6px;border-radius:5px;font-size:.88em}
+.ctrl-row{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin:12px 0}
+.ctrl-row label{display:flex;flex-direction:column;gap:4px;font-size:.86rem;font-weight:600;color:var(--ink)}
+.ctrl-row input,.ctrl-row select,.ctrl-row button{font:inherit;padding:7px 11px;border:1px solid #9ab4b7;border-radius:9px;background:#f8fbfa;color:var(--ink);max-width:100%}
+.ctrl-row input{width:92px}
+.ctrl-row button{background:var(--teal);color:#fff;border-color:var(--teal);cursor:pointer;font-weight:700}
+.ctrl-row button:hover{filter:brightness(1.06)}
+.res-line{background:var(--soft);border-right:4px solid var(--teal);padding:10px 14px;border-radius:8px;font-weight:700;margin:10px 0 6px}
+.res-totals{margin:4px 0 10px;color:#154a52;font-size:.94rem}
+.res-warn{background:var(--gold-soft);border-right:4px solid var(--gold);padding:10px 14px;border-radius:8px;color:#6b3909}
+.tm-bars{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:12px 0}
+@media(max-width:640px){.tm-bars{grid-template-columns:1fr}}
+.tm-bar-card{background:#f8fbfb;border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.tm-bar-card .lbl{font-size:.84rem;color:var(--muted);display:flex;justify-content:space-between}
+.tm-bar-card .lbl b{color:var(--teal);font-variant-numeric:tabular-nums}
+.tm-track{height:12px;background:#e4eded;border-radius:999px;overflow:hidden;margin-top:6px}
+.tm-fill{height:100%;background:var(--teal);border-radius:999px}
+.tm-fill.mid{background:var(--violet)}.tm-fill.hi{background:var(--gold)}
+.tm-why{background:#f8fbfb;border:1px dashed #b8cccf;border-radius:10px;padding:10px 14px;font-size:.9rem;margin:8px 0 12px;color:#27444a}
+details.info{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 18px;margin-top:16px}
+details.info summary{cursor:pointer;font-weight:700;color:var(--teal)}
+details.info[open] summary{margin-bottom:10px}
+.next-row{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+.wq-next-btn{display:inline-flex;align-items:center;gap:8px;padding:10px 16px;border-radius:12px;background:var(--teal);color:#fff;text-decoration:none;font-weight:700;font-size:.92rem}
+.wq-next-btn.sec{background:#fff;color:var(--teal);border:1.5px solid var(--teal)}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <nav class="crumb" aria-label="التنقل">
+    <a href="../../index.html#sec-11">← العودة إلى الوثيقة (القسم 11)</a>
+    <a href="../../national-readiness/lab.html">فتح المختبر العملي</a>
+  </nav>
+
+  <header class="hero">
+    <span class="eyebrow">القسم 11 · نموذج مخزون القدرة وتوقيت الأثر (وليس صف انتظار إداريًا)</span>
+    <h1>اختبار افتراضي للزمن والقدرة</h1>
+    <p>متى نختار <b>إتاحة فورية</b>، ومتى نستثمر في <b>تكوين القدرة</b>؟ قارن بين الخطتين عبر أربع فترات وتحت ثلاث درجات من الفقد.</p>
+    <div class="notice-pill">⚠ مثال حسابي افتراضي لفحص الافتراضات — لا يمثل بيانات ميدانية أو توصية بتوزيع حقوق حقيقية.</div>
+  </header>
+
+  <div class="pillars" aria-label="الفرق بين العناصر الأربعة">
+    <div class="pillar"><b>التكوين (u)</b><span>كلفته وحدتان، ويصل أثره بعد <b>فترتين</b> (يبني قدرة داخلية).</span></div>
+    <div class="pillar gold"><b>الإتاحة (v)</b><span>كلفته 3 وحدات، ويصل أثره في <b>الفترة التالية</b> مباشرةً.</span></div>
+    <div class="pillar violet"><b>توقيت الأثر</b><span>فحص ترتيب تطبيق الفقد والقرارات يسبق تفسير أي رقم.</span></div>
+    <div class="pillar good"><b>الميزانية (30)</b><span>حد الفترة 12، التكوين حتى 6، الإتاحة حتى 4، مع مقارنة 19,647 خطة.</span></div>
+  </div>
+
+  <section class="card" id="timing-section">
+    <h2>1. متى يصل الأثر؟ (مقارنة حتمية لـ 19,647 خطة)</h2>
+    <p style="margin-top:0;color:var(--muted)">نبدأ برصيد قدرة 40 وفرص استخدام 25 عبر 4 فترات. النتيجة في كل فترة هي الأصغر بين الرصيد والفرص (حد متفائل يفترض مطابقة القادرين للفرص).</p>
+    <div id="timing-interactive" aria-label="اختبر متى يصل الأثر"></div>
+    <details class="info">
+      <summary>الجدول المرجعي الثابت وإعادة الحساب عبر Python</summary>
+      <div class="scroll"><table><thead><tr><th>معيار الاختيار</th><th>الخطة والكلفة</th><th>فقد ضعيف / متوسط / عال</th></tr></thead><tbody>
+        <tr><td>أفضل نتيجة للفقد المتوسط</td><td>إتاحة 4 في كل من الفترتين 1 و2، كلفة 24</td><td>120 / 100 / 81</td></tr>
+        <tr><td>أفضل أسوأ نتيجة بين السيناريوهات</td><td>إتاحة 4 في الأولى، تكوين 4 في الثانية، إتاحة 2 في الثالثة، كلفة 26</td><td>114 / 94 / 85</td></tr>
+      </tbody></table></div>
+      <p style="font-size:.9rem;margin-bottom:0">الفقد المفترض للقدرة والفرص: 0%/0% ثم 10%/5% ثم 20%/10% مع التقريب للأسفل. لإعادة الحساب شغّل <code>python3 model.py</code> من هذا المجلد. <a href="model.py">عرض برنامج model.py</a>.</p>
+    </details>
+  </section>
+
+  <section class="card" id="complements-section">
+    <h2>2. الإتاحة وتكوين القدرة والدعم عبر الفترات</h2>
+    <p style="margin-top:0;color:var(--muted)">مثال مستقل: قدرة محلية 20 وطلب 50. مقارنة دعم مقداره 20 في كل من 3 فترات بدعم 10 وتكوين 5 (الكلفة 60 للبديلين، تناقص 10% لكل فترة).</p>
+    <div id="complements-interactive" aria-label="وازن التدريب والإتاحة والدعم"></div>
+    <details class="info">
+      <summary>الجدول المرجعي وبرنامج الحساب والضوابط</summary>
+      <div class="scroll"><table><tr><th>السياسة عند فعالية تكوين مفترضة تساوي 1</th><th>3 فترات</th><th>4</th><th>5</th></tr>
+        <tr><td>دعم</td><td>114</td><td>128</td><td>140</td></tr>
+        <tr><td>دعم وتكوين</td><td>98</td><td>125</td><td>149</td></tr>
+      </table></div>
+      <p style="font-size:.9rem;margin-bottom:0">يتغير الترتيب بتغير فعالية التكوين وأفق المقارنة. لا تُسحب خدمة واجبة لإثبات الاستقلال. <a href="complements.py">عرض complements.py</a>.</p>
+    </details>
+  </section>
+
+  <details class="info">
+    <summary>ماذا يلزم قبل أي فحص ميداني؟ والمراجع</summary>
+    <p>يحدد أصحاب الصلاحية والأشخاص المعنيون النتيجة والحقوق والبدائل والموارد. تُسجل كلفة الفحص والتأخير، والفئات المؤهلة ومن وصل ومن انسحب ومن تعذرت متابعته. يقارن التشخيص بطريقة أبسط بميزانية ومعلومات متساويتين، وتُراجع الأعباء على غير المشاركين، ويُعلّق الحكم السببي عند غياب مقارنة صالحة.</p>
+    <p style="margin-bottom:0">للتفريق بين فحص الشيفرة وصلاحية النموذج للواقع: <a href="https://doi.org/10.1016/0377-2217(94)00016-6">Kleijnen، 1995</a>. للتعلم التكراري للقدرة المؤسسية: <a href="https://www.hks.harvard.edu/publications/escaping-capability-traps-through-problem-driven-iterative-adaptation">Andrews وزملائه</a>. لا تثبت هذه المراجع أثر طريقة الوثيقة.</p>
+  </details>
+
+  <div class="next-row">
+    <a class="wq-next-btn" href="../../national-readiness/lab.html">متابعة في المختبر العملي ←</a>
+    <a class="wq-next-btn sec" href="../example.html">السابق: متى نتحقق قبل التدخل؟</a>
+  </div>
+</main>
+</body>
+</html>

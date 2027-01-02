@@ -56,9 +56,23 @@ if (timingHost) {
         );
       })),
     );
+    const labelsSc = ['فقد ضعيف (0%/0%)', 'فقد متوسط (10%/5%)', 'فقد عالٍ (20%/10%)'];
+    const barClasses = ['tm-fill', 'tm-fill mid', 'tm-fill hi'];
+    const maxTotal = Math.max(120, ...r.totals);
+    const bars = el('div', { class: 'tm-bars', role: 'img', 'aria-label': 'مقارنة النتائج تحت درجات الفقد الثلاث' },
+      ...r.totals.map((val, i) => el('div', { class: 'tm-bar-card' },
+        el('div', { class: 'lbl' }, el('span', { text: labelsSc[i] }), el('b', { text: String(val) })),
+        el('div', { class: 'tm-track' }, el('div', { class: barClasses[i], style: `width:${Math.round((val / maxTotal) * 100)}%` })),
+      )),
+    );
+    const whyText = robust
+      ? 'السبب: معيار «أفضل أسوأ نتيجة» يمزج الإتاحة المبكرة بالتكوين لتعويض الفقد العالي، فيرفع النتيجة الدنيا (85 مقابل 81) على حساب ذروة الفقد الضعيف.'
+      : 'السبب: معيار «الفقد المتوسط» يفضّل الإتاحة السريعة (وصول في الفترة التالية) لتحقيق أعلى حصيلة متوسطة (100)، لكنه أكثر حساسية عند الفقد العالي (81).';
     out.replaceChildren(
       el('p', { class: 'res-line', text: `الخطة المختارة (${r.planCount.toLocaleString('en-US')} خطة، الميزانية الأصلية ${ORIGINAL_BUDGET}، الكلفة ${r.cost}): ${planText}` }),
       el('p', { class: 'res-totals', text: `النتائج (فقد ضعيف / متوسط / عالٍ): ${r.totals.join(' / ')}` }),
+      bars,
+      el('p', { class: 'tm-why', text: whyText + (corrected ? ' (توقيت مصحح مطابق للوصف).' : ' (توقيت أصلي للمقارنة البرمجية فقط).') }),
       el('div', { class: 'scroll' }, tbl),
     );
   };
