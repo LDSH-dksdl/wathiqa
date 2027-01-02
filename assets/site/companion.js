@@ -524,6 +524,7 @@ const fullPath=Array.from({length:21},(_,i)=>'#sec-'+(i+1));
    const a=document.createElement('a');
    const url=itineraryURL(key);
    a.href=slot&&key.startsWith('#')?url.hash:url.href;
+   a.className='jr-next-cta';
    a.textContent='انتقل إلى '+itineraryTitle(key)+' ←';
    a.onclick=e=>{
      if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey||e.button)return;
@@ -908,6 +909,12 @@ svg{display:block;flex:none;width:19px;height:19px;fill:none;stroke:currentColor
 #jr-hint{margin:7px 0 4px;padding:8px 11px;text-align:center;background:#fffcf2;border-radius:6px;color:#143f43;font-size:15px;line-height:1.65}
 #jr-hint strong{display:block;color:#805117;font-size:15px;font-weight:700}
 #jr-card #jr-hint a{color:#07545b;width:fit-content;margin-inline:auto;font-size:16px;min-height:30px}
+#jr-card #jr-hint a.jr-next-cta,#jr-card a.jr-next-cta,#jr-card button.jr-next-cta{display:inline-flex;align-items:center;justify-content:center;gap:6px;margin:8px auto 2px;padding:7px 16px;background:#0b4f5c;color:#fffdf7;border:1px solid #0b4f5c;border-radius:999px;font-weight:700;font-size:15px;line-height:1.4;text-decoration:none;box-shadow:0 2px 8px #052d3924;cursor:pointer;width:fit-content;min-height:36px}
+#jr-card #jr-hint a.jr-next-cta:hover,#jr-card a.jr-next-cta:hover,#jr-card button.jr-next-cta:hover,#jr-card a.jr-next-cta:focus-visible,#jr-card button.jr-next-cta:focus-visible{background:#073b45;border-color:#efd191;color:#fff;outline:2px solid #efd191;outline-offset:2px}
+#jr-card .jr-stations-branch{margin-top:10px;padding:10px 12px;border:1px solid #cfad7080;border-radius:12px;background:#042a3366}
+#jr-card .jr-stations-branch>summary{cursor:pointer;font-weight:700;color:#f6e2b3;padding:2px 0}
+#jr-card .jr-stations-branch details{margin:8px 0;padding:8px 10px;border:1px solid #ffffff22;border-radius:9px;background:#07394480}
+#jr-card .jr-stations-branch a{color:#f8dfa2;text-decoration:underline;text-underline-offset:3px}
 #jr-name,#jr-hint strong{font-family:"Noto Kufi Arabic","Journey Arabic","IBM Plex Sans Arabic",Tahoma,sans-serif}
 #jr-name{font-size:16px}
 #jr-audio{font-size:15px;padding:5px 10px 0;gap:5px}
@@ -1208,6 +1215,7 @@ function link(key){
   if(old&&key!=='#wq-kb-fab')return station(old);
   const a=document.createElement('a');
   const [path,id]=key.split('#');
+  a.className='jr-next-cta';
   a.textContent='انتقل إلى '+label(key)+' ←';
   a.href=!path&&slot?'#'+id:rootPath(path)+(id?'#'+id:'');
   a.onclick=event=>{
@@ -1243,7 +1251,7 @@ function message(m,historical=false,showPlace=historical){
     if(showPlace&&m.place)q.prepend(m.place+' · ');
   }else{
     if(m.next!==current?.key&&(itinerary.includes(m.next)||steps[m.next]||state.visits.some(v=>v.key===m.next)))article.append(itinerary.includes(m.next)?itineraryLink(m.next):link(m.next));
-    if(m.nextLocal&&guidanceManifest?.cardIndex[m.nextLocal]?.page===guidePage())article.append(button('انتقل إلى '+guidanceManifest.cardIndex[m.nextLocal].title+' ←',()=>followLocalStation(m.nextLocal)));
+    if(m.nextLocal&&guidanceManifest?.cardIndex[m.nextLocal]?.page===guidePage()){const nb=button('انتقل إلى '+guidanceManifest.cardIndex[m.nextLocal].title+' ←',()=>followLocalStation(m.nextLocal));nb.className='jr-next-cta';article.append(nb);}
     if(m.optional)row.append(button('أجرّب معك',()=>{
       if(!trainingOpen){ui('training').querySelector('[data-start-practice]')?.click();return}
       ui('question').focus();
@@ -1574,6 +1582,49 @@ function renderGuidance(){
       await renderTraining(area,card,nonce);
       if(nonce===guideRender&&area.querySelector('.jr-practice')&&!state.messages.find(m=>m.id===state.pending)?.optional)ui('scroll').scrollTop=area.querySelector('.jr-practice').offsetTop-area.offsetTop+area.getBoundingClientRect().top-ui('scroll').getBoundingClientRect().top+ui('scroll').scrollTop;
     }
+    
+    if((card.id==='sec-12'||card.id==='sec-13')&&slot){
+      const [cw2,cw3]=await Promise.all([guideFile('cards-work-02.json').catch(()=>null),guideFile('cards-work-03.json').catch(()=>null)]);
+      if(nonce===guideRender&&Array.isArray(cw2)){
+        const list=cw2.filter(c=>c.docSection===card.id&&/^station\.\d+$/.test(c.id));
+        const allC=cw2.concat(Array.isArray(cw3)?cw3:[]);const tries=new Map(allC.filter(c=>c.docSection===card.id&&/^station\.\d+\.try$/.test(c.id)).map(c=>[c.id,c]));
+        if(list.length){
+          const box=document.createElement('details');box.className='jr-stations-branch';
+          const sum=document.createElement('summary');
+          sum.textContent='محطات فهم '+(card.id==='sec-12'?'القسم 12 (7 محطات اختيارية)':'القسم 13 (7 محطات اختيارية)')+' — نصيًا دون صوت أو اتصال';
+          box.append(sum);
+          for(const st of list){
+            const item=document.createElement('div');item.className='jr-station-item';
+            const titleEl=document.createElement('strong');titleEl.textContent=st.id.replace('station.','محطة ')+' · '+st.title;
+            const briefEl=document.createElement('p');briefEl.textContent=st.brief||'';
+            item.append(titleEl,briefEl);
+            if(st.fullText){
+              const fullD=document.createElement('details');
+              const fs=document.createElement('summary');fs.textContent='الشرح والأمثلة والحدود كاملة';
+              const fp=document.createElement('p');fp.textContent=st.fullText;
+              fullD.append(fs,fp);item.append(fullD);
+            }
+            const tr=tries.get(st.id+'.try');
+            if(tr){
+              const trD=document.createElement('details');
+              const ts=document.createElement('summary');ts.textContent='تمرين اختياري (يمكن تخطّيه): '+tr.title;
+              const tp=document.createElement('p');tp.textContent=tr.exerciseFull||tr.question||'';
+              const tc=document.createElement('p');tc.textContent='معيار المراجعة: '+(tr.criterion||'');
+              trD.append(ts,tp,tc);item.append(trD);
+            }
+            if(st.docAnchor){
+              const la=document.createElement('a');
+              const hpart=st.docAnchor.split('#')[1];
+              la.href=hpart?'#'+hpart:st.docAnchor;
+              la.textContent='اقرأ الموضع الأصلي في الوثيقة ←';
+              item.append(la);
+            }
+            box.append(item);
+          }
+          area.append(box);
+        }
+      }
+    }
     if(nonce===guideRender)area.dataset.ready=signature;
   }).catch(()=>{if(nonce===guideRender){area.hidden=false;area.textContent='تعذّر تحميل التوجيه لهذه المحطة. يمكنك متابعة القراءة.'}});
 }
@@ -1689,6 +1740,7 @@ function recommendNext(s){
   ui('hint').hidden=false;
   const target=guide.nextLocal?button('انتقل إلى '+guidanceManifest.cardIndex[guide.nextLocal].title+' ←',()=>followLocalStation(guide.nextLocal)):
     guide.next?itineraryLink(guide.next):null;
+  if(target)target.classList.add('jr-next-cta');
   if(guide.nextLocal)target.dataset.nextLocal=guide.nextLocal;
   ui('hint').replaceChildren(here,heading,document.createTextNode(guide.answer),...(target?[target]:[]));
   ui('paths').hidden=true;

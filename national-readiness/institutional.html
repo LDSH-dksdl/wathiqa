@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; worker-src 'self'; connect-src 'self' https://wathiqa-eliaa-edge-cache.dbyan5919.workers.dev; font-src 'self'; media-src 'self'; script-src 'sha256-9LR7EdRXoYAir22WsKFB/p1Sg1HXF83KMyD26+WMzY8=' 'sha256-2z1MXoKsGXmFfqeAGDQTBDaABEZJA5JxZ5nW2szTAuo=' 'sha256-T7vxrhQ708G5s+9WoplPnVaSPYu8c83XzVhHiOjXMpQ=' 'sha256-lQUo3c62LWcfeXHXEXYP9XcI/dWCQaOIbgSUjcCLSuc=' 'sha256-wJcBwyjxSP9tHQIzxBIioowyNfg9/aqHKLM4Tdm2FXE=' 'sha256-4nBCZudHjzQ9BqH9I4SzIlZwTaPtPydJ8DeLhf9nOFs=' 'sha256-fR3YlC4s2k5rdIxreOZTW3FW6jcJNTCblAhvId7J3B8='; style-src 'sha256-t90FrvKMe78Br1EHDkbQXOPKYLg5/hpZXNIBIskIAnQ=' 'sha256-dpcde18KdAocdVkpYOJrBtUMHxLADsx53ZMZ5EMHD+4='; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; worker-src 'self'; connect-src 'self' https://wathiqa-eliaa-edge-cache.dbyan5919.workers.dev; font-src 'self'; media-src 'self'; script-src 'sha256-bIr+EHWINcSbdkwbv/nQZW/zRxw9FVwpY496gx2JGwg=' 'sha256-fVV4LUlGdZC292dSE+6vmJqDn+e1KDtPmZLSJHaLB+o=' 'sha256-9LR7EdRXoYAir22WsKFB/p1Sg1HXF83KMyD26+WMzY8=' 'sha256-Aw5j8TwIWoBa3CNhZTmTK/ZwgWkAKQ1eGVKJD6FyF8k=' 'sha256-T7vxrhQ708G5s+9WoplPnVaSPYu8c83XzVhHiOjXMpQ=' 'sha256-lQUo3c62LWcfeXHXEXYP9XcI/dWCQaOIbgSUjcCLSuc=' 'sha256-wJcBwyjxSP9tHQIzxBIioowyNfg9/aqHKLM4Tdm2FXE=' 'sha256-4nBCZudHjzQ9BqH9I4SzIlZwTaPtPydJ8DeLhf9nOFs=' 'sha256-fR3YlC4s2k5rdIxreOZTW3FW6jcJNTCblAhvId7J3B8='; style-src 'sha256-K+9QIYsJaQWppFz1T8oL9p+wMmX4Q6S9Z9cDeP4C/bY=' 'sha256-dpcde18KdAocdVkpYOJrBtUMHxLADsx53ZMZ5EMHD+4='; base-uri 'none'; form-action 'none'; object-src 'none'">
 <title>تدريب القرار المؤسسي | الوثيقة الجامعة</title>
 <style>
 :root {
@@ -318,6 +318,34 @@ details.card.lesson{border-inline-start:5px solid var(--accent)}
 .inst-fold{margin:0 0 12px}
 .r4-service-note{margin:8px 0 12px;padding:10px 14px;background:#eef5f4;border-inline-start:4px solid #0b4f5c;border-radius:8px;font-size:.9rem}
 .r4-service-link{color:#0b4f5c;font-weight:700}
+
+.wq-m-box{background:#fff;border:1px solid #d4e0e2;border-radius:12px;padding:14px 16px;margin-top:8px;color:#143137;font-size:.92rem;line-height:1.65}
+.wq-m-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin:8px 0}
+.wq-m-ctrl{display:flex;flex-direction:column;gap:4px;font-weight:600;font-size:.86rem}
+.wq-m-ctrl input[type="range"]{width:100%;accent-color:#0b4f5c}
+.wq-m-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.wq-m-verdict{margin:8px 0 4px;padding:8px 12px;border-radius:8px;background:#eef5f4;border-inline-start:4px solid #0b4f5c;font-weight:700;color:#0b4f5c}
+.wq-m-sub{margin:4px 0 8px;color:#425b60;font-size:.88rem}
+.wq-m-title{margin:6px 0 4px;color:#0b4f5c;font-size:1rem}
+.wq-m-bar{margin:6px 0}
+.wq-m-track{height:11px;background:#e4eded;border-radius:999px;overflow:hidden;margin-top:3px}
+.wq-m-fill{height:100%;background:#0b4f5c;border-radius:999px;transition:width .2s}
+.wq-m-fill.violet{background:#6b4697}
+.wq-m-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
+.wq-m-btn,.wq-m-pill{font:inherit;font-size:.84rem;font-weight:700;padding:6px 11px;border-radius:8px;border:1px solid #9ab4b7;background:#fff;color:#0b4f5c;cursor:pointer}
+.wq-m-btn.primary,.wq-m-pill[aria-pressed="true"]{background:#0b4f5c;color:#fff;border-color:#0b4f5c}
+.wq-m-checks{display:grid;gap:6px;margin:8px 0}
+.wq-m-check{display:flex;gap:8px;align-items:flex-start;font-size:.88rem;cursor:pointer}
+.wq-m-check input{margin-top:4px;accent-color:#0b4f5c;flex:none}
+.wq-m-plan{border:1px solid #d4e0e2;border-radius:10px;padding:10px 12px;background:#fafcfc}
+.wq-m-plan.ok{border-color:#89cbb5;background:#e8f5ef}
+.wq-m-plan.no{border-color:#e8c49a;background:#fdf6e7}
+.wq-m-list{margin:4px 0 0;padding-inline-start:18px;font-size:.84rem}
+.wq-m-table{width:100%;border-collapse:collapse;margin-top:8px;font-size:.86rem}
+.wq-m-table th,.wq-m-table td{border:1px solid #d4e0e2;padding:6px 8px;text-align:right}
+.wq-m-table th{background:#eef5f4;color:#0b4f5c}
+.wq-m-box a{color:#0b4f5c;font-weight:700;text-underline-offset:3px}
+.wq-m-box [hidden]{display:none!important}
 </style>
 <style>/* الوثيقة الجامعة — نظام التنسيق البشري الموحّد للمكونات الجديدة (شريط واحد + بطاقة الأسئلة الخمسة) */
 :root {
@@ -763,7 +791,7 @@ header.site-header .nav-more-btn:hover { background: rgba(239,209,145,0.18) !imp
   header.site-header .nav-more-btn { padding: 0.28rem 0.62rem !important; font-size: 0.78rem !important; min-height: 40px !important; }
   .human-entry { width: calc(100% - 20px); margin: 12px auto 14px; }
 }
-</style><script defer src="../assets/site/companion.js?v=eliaa-db3d4c5e82" integrity="sha256-2z1MXoKsGXmFfqeAGDQTBDaABEZJA5JxZ5nW2szTAuo="></script>
+</style><script defer src="../assets/site/companion.js?v=eliaa-c7671defdb" integrity="sha256-Aw5j8TwIWoBa3CNhZTmTK/ZwgWkAKQ1eGVKJD6FyF8k="></script>
 <script src="../assets/site/inbox-validator.js" integrity="sha256-T7vxrhQ708G5s+9WoplPnVaSPYu8c83XzVhHiOjXMpQ="></script>
 </head>
 <body><header class="site-header"><div aria-label="الموضع في المشروع" class="nav-bar" role="navigation"><div class="crumbs"><a href="../index.html">الوثيقة الجامعة</a><span aria-hidden="true" class="sep">‹</span><a href="./">الجاهزية الوطنية</a><span aria-hidden="true" class="sep">‹</span><span class="here">تمارين القرارات المؤسسية</span></div><button class="nav-more-btn" popovertarget="wq-more" type="button">أماكن أخرى ▾</button></div><div aria-label="اختر ما تريد فعله" class="wq-nav-pop" id="wq-more" popover="auto"><h2>ماذا تريد أن تفعل؟</h2><div class="pop-group">١ · أفهم الفكرة بسرعة</div><a href="./">الجاهزية الوطنية (المدخل الرئيسي)<small>صورة شاملة في دقائق + عرض القرار التنفيذي</small></a><a href="../reading-12-13.html">رحلة قراءة مبسطة للقسمين 12 و13<small>14 محطة قصيرة تشرح ماذا نغيّر ومن يحرّك التغيير</small></a><a href="../index.html">الوثيقة الرسمية الكاملة<small>العودة إلى المتن الرسمي كما هو</small></a><div class="pop-group">٢ · أجرّب قرارًا بيدي</div><a href="../national-readiness/lab.html">تجربة تركيب فرصة واختبار القيود<small>مختبر عملي: اسحب عرضًا أو عدّل موعدًا وشاهد الأثر</small></a><a aria-current="page" href="../national-readiness/institutional.html">تمارين قرارات المؤسسات الستة<small>شراء أم موجود؟ تدريب أم إصلاح إجراء؟ كيف نحفظ الدرس؟</small></a><a href="../case-route-12-13.html">دراسة حالة واحدة من البداية للقرار<small>امشِ خطوة بخطوة من حاجة الناس إلى ورقة مراجعة</small></a><div class="pop-group">٣ · أبحث وأراجع الأدلة</div><a href="../explore.html">البحث حسب دوري أو موقفي في الحياة<small>اختر دورًا (مواطن، معلم، مسؤول…) لتصل لما يخصك</small></a><a href="../references/">البحث في دليل المراجع والأدلة<small>ابحث بكلمة أو موضوع جاهز مثل: النافذة الواحدة</small></a><a href="../observatory/">متابعة ما كشفته المراجعات (المرصد)<small>أمثلة عملية لما أضافه الفحص دون تغيير الأحكام</small></a></div></header>
@@ -779,7 +807,7 @@ header.site-header .nav-more-btn:hover { background: rgba(239,209,145,0.18) !imp
       <button type="button" class="tab-btn" role="tab" id="t-lrn" aria-selected="false" aria-controls="p-lrn">6. التعلم المؤسسي</button>
     </div>
   </nav>
-  <div class="r4-service-note"><strong>استثمار تجربة «الساعتان نفسيهما، لمن تصبح الخدمة؟»:</strong> عند مقارنة مواعيد الخدمة وانتقال العبء بين الصباح والمساء أو التناوب، تُحفظ المقارنة الساكنة وتُحمى حقوق الحالات العاجلة قبل أي تعديل. <a class="r4-service-link" href="../creative-gallery.html#work-service">معاينة الأصل المحفوظ ←</a></div>
+  <details class="wq-fold inst-fold" id="service-equity"><summary>الساعتان نفسيهما، لمن تصبح الخدمة؟ (06 · محاكاة حيّة لتوزيع الموعد والعبء)</summary><div class="wq-fold-body"><div id="inst-service-host"></div></div></details><div class="r4-service-note"><strong>استثمار تجربة «الساعتان نفسيهما، لمن تصبح الخدمة؟»:</strong> عند مقارنة مواعيد الخدمة وانتقال العبء بين الصباح والمساء أو التناوب، تُحفظ المقارنة الساكنة وتُحمى حقوق الحالات العاجلة قبل أي تعديل. <a class="r4-service-link" href="../creative-gallery.html#work-service">معاينة الأصل المحفوظ ←</a></div>
   <main>
     <section id="p-plan" class="panel" role="tabpanel" aria-labelledby="t-plan" data-active="true"><article id="field" class="card">
 <div class="f-intro">
@@ -2214,5 +2242,7 @@ function update(){
  get('med-result').textContent=Number.isInteger(m)&&m>=0&&m<=60?'العجز بين '+Math.max(0,lo-cap)+' و'+Math.max(0,hi-cap)+' · '+choice+' · '+route:'أدخل الدقائق المتاحة';
 }
 for(const id of ['lineage','performance','line-permit','line-retain','line-correct','intersection','first-answer','second-answer','reason-rule','review-one','review-two','source-return','necessary','minutes','common-fix','needs-number','without-number','visible-route','operational-route','neutral-route'])get(id).addEventListener('input',update);update();
-})();</script></body>
+})();</script><script src="../assets/site/integrated-models.js" integrity="sha256-bIr+EHWINcSbdkwbv/nQZW/zRxw9FVwpY496gx2JGwg="></script>
+<script>if(window.WathiqaIntegrated)window.WathiqaIntegrated.mountService(document.getElementById('inst-service-host'));</script>
+</body>
 </html>
