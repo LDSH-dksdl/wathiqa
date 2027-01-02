@@ -2423,7 +2423,17 @@ async function insightFor({id,entity,block,source}){
   const rank=text=>questionWords(text).filter(w=>terms.has(w)).length+(text===favored?3:0);
   const ideas=choices.filter(v=>typeof v==='string'&&v.trim()).map(v=>v.replace(/^جرّب هذه القراءة\. /,''))
     .filter(v=>!seen.some(old=>overlaps(v,old))).sort((a,b)=>rank(b)-rank(a));
-  const idea=ideas[0];
+  // Prefer a complete recorded thought within this station. Never substitute dialogue answers.
+  let idea=ideas[0];
+  if(voiceMode&&idea&&window.crypto?.subtle){
+    const manifest=await ezLoadManifest();
+    if(manifest){
+      for(const option of ideas){
+        const match=await ezResolveKeys(option,'',manifest);
+        if(match.keys.length&&match.note==='يقرأ بصوت Eliaa…'){idea=option;break}
+      }
+    }
+  }
   if(!idea)return;
   const anchor=passage.split(/[.؟!\n]/).find(s=>s.length>=24&&s.length<110&&!overlaps(s,idea));
   const title=source?.querySelector('.wq-kb-cardtitle')?.textContent||subject.title||card.title;
@@ -2599,10 +2609,11 @@ async function ezKey(text){
 function ezLoadManifest(){
   if(eliaaZeroManifest)return Promise.resolve(eliaaZeroManifest);
   if(!eliaaZeroManifestPromise){
-    eliaaZeroManifestPromise=fetch(new URL('manifest.json',ezRoot),{credentials:'same-origin'})
+    const guard=new AbortController(),timeout=setTimeout(()=>guard.abort(),10000);
+    eliaaZeroManifestPromise=fetch(new URL('manifest.json?v=930',ezRoot),{credentials:'same-origin',signal:guard.signal})
       .then(r=>{if(!r.ok)throw Error('manifest');return r.json();})
       .then(m=>{if(m?.version===1&&m?.clips){eliaaZeroManifest=m;return m;}throw Error('manifest-v');})
-      .catch(()=>{eliaaZeroManifestPromise=null;return null;});
+      .catch(()=>{eliaaZeroManifestPromise=null;return null;}).finally(()=>clearTimeout(timeout));
   }
   return eliaaZeroManifestPromise;
 }
