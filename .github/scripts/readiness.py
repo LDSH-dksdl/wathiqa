@@ -85,7 +85,7 @@ with sync_playwright() as pw:
         try:
             goto('national-readiness/')
             fit('hub')
-            test('brief link background',loc('.hero .primary').evaluate('a=>getComputedStyle(a).backgroundColor')=='rgb(239, 209, 145)')
+            test('brief link background',loc('.nr-path.primary-path').evaluate('a=>getComputedStyle(a).backgroundColor')=='rgb(239, 209, 145)')
             screen('hub')
             links=loc('main a').evaluate_all('as=>as.map(a=>a.href)')
             if w==1366:
@@ -94,11 +94,11 @@ with sync_playwright() as pw:
                     assert path.startswith(urlsplit(base).path)
                     path=path[len(urlsplit(base).path):]
                     test('target '+path,Path(path or '.').exists())
-            loc('.hero a.primary[href="#decision"]').click()
+            loc('.nr-path.primary-path[href="#decision"]').click()
             test('brief',pg.url.endswith('#decision'))
             loc('#decision details summary').first.click()
             test('scenario',loc('#decision details[open]').count()==1)
-            loc('a[href="lab.html"]').first.click()
+            loc('a[href="lab.html"]:visible').first.click()
             pg.wait_for_url('**/lab.html')
             test('domains',loc('#domain option').count()==4)
             fit('lab')

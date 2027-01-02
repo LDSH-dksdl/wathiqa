@@ -1,22 +1,177 @@
 <!doctype html>
-<html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>مثال التحقق قبل التدخل</title>
-<script defer src="../assets/site/companion.js?v=eliaa-db3d4c5e82"></script>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>متى نتحقق قبل التدخل؟ | الوثيقة الجامعة</title>
+<script defer src="../assets/site/companion.js?v=eliaa-17a36aa9e7"></script>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#edf3f2;color:#12383b;font-family:"Kawkab Mono",Tahoma,Arial,sans-serif;line-height:1.9}main{max-width:780px;margin:2rem auto;padding:1.5rem;background:white;border-radius:16px}h1,h2{line-height:1.5}label{display:block;margin:1rem 0}input{width:100%;accent-color:#7954a1}section{padding:1rem;border-radius:12px;background:#f1eafa;margin:1rem 0}a{color:#145c63}button{background:#12383b;color:white;border:0;border-radius:8px;padding:.6rem 1rem;font:inherit;cursor:pointer}output{font-weight:bold}small{display:block} @media(max-width:600px){main{margin:0;padding:1rem;border-radius:0}}
+:root{--teal:#0b4f5c;--ink:#143137;--muted:#4d656b;--line:#d4e0e2;--bg:#f4f7f6;--card:#ffffff;--soft:#ebf3f2;--violet:#6b4697;--violet-soft:#f3eef9;--gold:#a8762c;--gold-soft:#fdf6e7;--good:#1f6f54;--good-soft:#e8f5ef}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"IBM Plex Sans Arabic","Noto Sans Arabic",Tahoma,Arial,sans-serif;line-height:1.75}
+a{color:var(--teal);text-decoration-thickness:1px;text-underline-offset:3px}
+a:focus-visible,button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid rgba(11,79,92,.35);outline-offset:2px}
+.wrap{max-width:980px;margin:0 auto;padding:20px 16px 48px}
+.crumb{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;font-size:.9rem;margin-bottom:14px}
+.crumb a{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border:1px solid var(--line);border-radius:999px;background:#fff;text-decoration:none;font-weight:600}
+.crumb a:hover{background:var(--soft);border-color:var(--teal)}
+.hero{background:linear-gradient(135deg,#0b4f5c 0%,#143d46 100%);color:#fff;border-radius:20px;padding:26px 26px 22px;margin-bottom:18px;box-shadow:0 12px 30px rgba(11,79,92,.12)}
+.eyebrow{display:inline-block;padding:3px 10px;border-radius:999px;background:rgba(255,255,255,.14);font-size:.8rem;margin-bottom:10px;letter-spacing:.01em}
+.hero h1{margin:0 0 8px;font-size:clamp(1.55rem,3.4vw,2.2rem);line-height:1.35}
+.hero p{margin:0;max-width:740px;color:#e4f0f2;font-size:1.02rem}
+.notice-pill{margin-top:14px;display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border-radius:10px;background:rgba(253,246,231,.16);border:1px solid rgba(253,246,231,.32);color:#fff6e2;font-size:.86rem}
+.context{background:#fff;border:1px solid var(--line);border-right:4px solid var(--gold);border-radius:14px;padding:16px 20px;margin-bottom:18px}
+.context strong{color:var(--teal)}
+.context p{margin:4px 0 0;color:#28464c}
+.grid{display:grid;grid-template-columns:1.05fr .95fr;gap:16px;align-items:start}
+@media(max-width:820px){.grid{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;box-shadow:0 4px 16px rgba(20,49,55,.04)}
+.card h2{margin:0 0 12px;font-size:1.12rem;color:var(--teal)}
+.presets{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.preset{border:1px solid var(--line);background:var(--soft);color:var(--ink);border-radius:999px;padding:5px 12px;font:inherit;font-size:.84rem;font-weight:600;cursor:pointer;transition:.15s}
+.preset:hover,.preset[aria-pressed="true"]{background:var(--teal);color:#fff;border-color:var(--teal)}
+.ctrl{margin:14px 0}
+.ctrl-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:.94rem;font-weight:600}
+.ctrl-head output{color:var(--violet);font-variant-numeric:tabular-nums;background:var(--violet-soft);padding:1px 9px;border-radius:999px;font-size:.9rem}
+.ctrl-hint{display:block;font-size:.8rem;color:var(--muted);margin-top:2px}
+input[type="range"]{width:100%;margin-top:6px;accent-color:var(--teal);cursor:pointer}
+.btn-reset{margin-top:6px;background:transparent;color:var(--teal);border:1px solid var(--teal);border-radius:10px;padding:7px 14px;font:inherit;font-size:.88rem;font-weight:600;cursor:pointer}
+.btn-reset:hover{background:var(--soft)}
+.verdict{border-radius:14px;padding:16px 18px;margin-bottom:14px;border:1px solid var(--line);background:var(--soft)}
+.verdict.prefer-verify{background:var(--violet-soft);border-color:#cbb8e6}
+.verdict.prefer-direct{background:var(--good-soft);border-color:#a8dac6}
+.verdict-tag{display:inline-block;font-size:.8rem;font-weight:700;padding:2px 10px;border-radius:999px;background:#fff;color:var(--teal);margin-bottom:6px}
+.verdict.prefer-verify .verdict-tag{color:var(--violet)}
+.verdict.prefer-direct .verdict-tag{color:var(--good)}
+.verdict-main{margin:0;font-size:1.1rem;font-weight:700;line-height:1.5}
+.verdict-why{margin:6px 0 0;font-size:.92rem;color:#27444a}
+.bars{display:grid;gap:12px;margin:14px 0}
+.bar-row{display:grid;gap:4px}
+.bar-meta{display:flex;justify-content:space-between;font-size:.9rem;font-weight:600}
+.bar-track{height:14px;background:#e8efef;border-radius:999px;overflow:hidden;position:relative}
+.bar-fill{height:100%;border-radius:999px;transition:width .25s ease}
+.bar-fill.direct{background:var(--teal)}
+.bar-fill.verify{background:var(--violet)}
+.policy-box{background:#f8fbfb;border:1px dashed #b8cccf;border-radius:12px;padding:12px 14px;font-size:.9rem}
+.policy-box h3{margin:0 0 6px;font-size:.92rem;color:var(--teal)}
+.policy-list{margin:0;padding-right:18px}
+.policy-list li{margin:2px 0}
+.kpi-strip{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.kpi{background:var(--soft);border-radius:10px;padding:8px 10px;text-align:center}
+.kpi b{display:block;font-size:1.05rem;color:var(--teal);font-variant-numeric:tabular-nums}
+.kpi span{font-size:.78rem;color:var(--muted)}
+details.info{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 18px;margin-top:16px}
+details.info summary{cursor:pointer;font-weight:700;color:var(--teal);list-style-position:outside}
+details.info[open] summary{margin-bottom:10px}
+.limits-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-top:8px}
+.limit-item{background:var(--gold-soft);border:1px solid #eed9ae;border-radius:10px;padding:10px 12px;font-size:.9rem}
+.limit-item b{color:#724d13;display:block;margin-bottom:2px}
+.next-row{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+.wq-next-btn{display:inline-flex;align-items:center;gap:8px;padding:10px 16px;border-radius:12px;background:var(--teal);color:#fff;text-decoration:none;font-weight:700;font-size:.92rem}
+.wq-next-btn.sec{background:#fff;color:var(--teal);border:1.5px solid var(--teal)}
+.wq-next-btn:hover{filter:brightness(1.06)}
 </style>
-<main><a href="../index.html">العودة إلى الوثيقة</a>
-<h1>متى نتحقق قبل التدخل؟</h1>
-<p>مثال افتراضي لمفاضلة بين الاعتراف بالمهارة وإتاحة فرصة العمل. الأرقام افتراضات للتعلم، وليست نتائج ميدانية.</p>
-<label>احتمال أن يكون الاعتراف هو القيد <output id="pval"></output><input id="p" type="range" min="0" max="1" step=".01" value=".5"></label>
-<label>دقة الفحص المفترضة <output id="qval"></output><input id="q" type="range" min="0" max="1" step=".01" value=".8"></label>
-<label>خسارة التأخير بوحدة النتائج <output id="dval"></output><input id="d" type="range" min="0" max="8" step=".1" value="1"></label>
-<label>ميزانية الموارد <output id="bval"></output><input id="b" type="range" min="0" max="16" step="1" value="10"></label>
-<section aria-live="polite"><h2>المقارنة</h2><p id="result"></p><p id="policy"></p></section>
-<button id="reset">إعادة القيم</button>
-<h2>حدود المثال</h2>
-<p>كلفة كل تدخل 8 وحدات، وكلفة الفحص 2. يعطي التدخل 14 نتيجة إضافية إذا أصاب القيد و2 إذا أخطأه. لا يجمع المثال التدخلين، ولا يقدّر قيمة استعمال الموارد المتبقية. قد توجد قيود أخرى، وقد تتغير القيم مع الزمن. لا يؤخّر الفحص حقًا عاجلًا.</p>
-<p><a href="Protocol.md">بروتوكول الاختبار والمصادر</a></p>
+</head>
+<body>
+<main class="wrap">
+  <nav class="crumb" aria-label="التنقل">
+    <a href="../index.html#sec-11">← العودة إلى الوثيقة (القسم 11)</a>
+    <a href="../national-readiness/lab.html">فتح المختبر العملي</a>
+  </nav>
+
+  <header class="hero">
+    <span class="eyebrow">القسم 11 · أصغر حزمة كافية · نموذج قيمة المعلومات</span>
+    <h1>متى نتحقق قبل التدخل؟</h1>
+    <p>قبل إنفاق الميزانية أو تأخير الناس، هل يستحقّ «الفحص السريع» كلفته وتأخيره، أم أن التدخل المباشر أفضل؟</p>
+    <div class="notice-pill">⚠ أرقام افتراضية للتعلّم وفحص المفاضلة فقط — وليست بيانات ميدانية أو توصية ملزمة.</div>
+  </header>
+
+  <section class="context" aria-label="المثال الإنساني">
+    <strong>مثال مبسّط:</strong>
+    <p>متدرّب أو باحث عن عمل أمامه مساران: <b>الاعتراف بمهارته القائمة</b> أو <b>إتاحة فرصة عمل مباشرة</b>. إذا أصبنا القيد الحقيقي حقّقنا أثرًا كبيرًا (14 وحدة)، وإذا أخطأناه قلّ الأثر كثيرًا (2). الفحص السريع يوضّح الصورة، لكنه يكلّف (2) ويسبّب تأخيرًا — فمتى يكون مجديًا فعلًا؟</p>
+  </section>
+
+  <div class="grid">
+    <section class="card" aria-label="معطيات الحالة">
+      <h2>1. عدّل افتراضات الحالة</h2>
+      <div class="presets" role="group" aria-label="سيناريوهات جاهزة">
+        <button type="button" class="preset" data-preset="0.5,0.8,1,10" aria-pressed="true">حالة متوازنة</button>
+        <button type="button" class="preset" data-preset="0.85,0.8,1,10" aria-pressed="false">شبه واثقين بالقيد</button>
+        <button type="button" class="preset" data-preset="0.5,0.6,2.5,10" aria-pressed="false">فحص ضعيف أو تأخير مكلف</button>
+        <button type="button" class="preset" data-preset="0.5,0.85,0.5,8" aria-pressed="false">ميزانية لا تكفي للتدخل والفحص</button>
+      </div>
+
+      <div class="ctrl">
+        <div class="ctrl-head"><label for="p">احتمال أن يكون الاعتراف بالمهارة هو القيد</label><output id="pval"></output></div>
+        <input id="p" type="range" min="0" max="1" step=".01" value=".5">
+        <span class="ctrl-hint">50٪ تعني عدم يقين كامل؛ القرب من 0٪ أو 100٪ يعني وضوحًا قبل الفحص.</span>
+      </div>
+      <div class="ctrl">
+        <div class="ctrl-head"><label for="q">دقة الفحص المفترضة</label><output id="qval"></output></div>
+        <input id="q" type="range" min="0" max="1" step=".01" value=".8">
+        <span class="ctrl-hint">مدى قدرة الفحص على التقاط القيد الحقيقي (50٪ = عشوائي).</span>
+      </div>
+      <div class="ctrl">
+        <div class="ctrl-head"><label for="d">خسارة التأخير الناتج عن الفحص</label><output id="dval"></output></div>
+        <input id="d" type="range" min="0" max="8" step=".1" value="1">
+        <span class="ctrl-hint">بوحدات النتيجة نفسها؛ يرتفع كثيرًا في الحقوق والاحتياجات العاجلة.</span>
+      </div>
+      <div class="ctrl">
+        <div class="ctrl-head"><label for="b">الميزانية المتاحة</label><output id="bval"></output></div>
+        <input id="b" type="range" min="0" max="16" step="1" value="10">
+        <span class="ctrl-hint">كلفة كل تدخل = 8 وحدات، وكلفة الفحص = وحدتين (الفحص + التدخل = 10).</span>
+      </div>
+      <button type="button" class="btn-reset" id="reset">إعادة القيم الافتراضية</button>
+    </section>
+
+    <section class="card" aria-live="polite" aria-label="نتيجة المفاضلة">
+      <h2>2. نتيجة المفاضلة وسببها</h2>
+      <div class="verdict" id="verdictBox">
+        <span class="verdict-tag" id="verdictTag">نتيجة النموذج</span>
+        <p class="verdict-main" id="verdictMain"></p>
+        <p class="verdict-why" id="result"></p>
+      </div>
+
+      <div class="bars" role="img" id="barsWrap" aria-label="مقارنة بصرية بين قيمة القرار المباشر وقيمة الفحص بعد التأخير">
+        <div class="bar-row">
+          <div class="bar-meta"><span id="barDirectLabel">القرار المباشر</span><span id="barDirectVal"></span></div>
+          <div class="bar-track"><div class="bar-fill direct" id="barDirectFill" style="width:0%"></div></div>
+        </div>
+        <div class="bar-row">
+          <div class="bar-meta"><span>الفحص ثم التدخل (بعد التأخير)</span><span id="barVerifyVal"></span></div>
+          <div class="bar-track"><div class="bar-fill verify" id="barVerifyFill" style="width:0%"></div></div>
+        </div>
+      </div>
+
+      <div class="kpi-strip">
+        <div class="kpi"><b id="kpiDiff">—</b><span>الفرق الصافي</span></div>
+        <div class="kpi"><b id="kpiCost">—</b><span>الكلفة المطلوبة</span></div>
+        <div class="kpi"><b id="kpiBest">—</b><span>القرار المباشر</span></div>
+      </div>
+
+      <div class="policy-box" style="margin-top:12px">
+        <h3>ماذا نفعل بعد ظهور نتيجة الفحص؟</h3>
+        <ul class="policy-list" id="policyList"></ul>
+        <p id="policy" hidden></p>
+      </div>
+    </section>
+  </div>
+
+  <details class="info">
+    <summary>الافتراضات والحدود العلمية وبروتوكول التحقق</summary>
+    <div class="limits-grid">
+      <div class="limit-item"><b>القاعدة الحقوقية القطعية</b>لا يُؤخَّر أي حق أو احتياج عاجل انتظارًا لفحص أو حساب.</div>
+      <div class="limit-item"><b>افتراضات الكلفة والعائد</b>كلفة كل تدخل 8 وحدات، وكلفة الفحص 2. العائد 14 عند إصابة القيد و2 عند خطئه.</div>
+      <div class="limit-item"><b>ما لا يشمله النموذج</b>لا يجمع التدخلين معًا، ولا يقدّر قيمة استثمار الموارد المتبقية، ولا يعكس تغيّر القيم عبر الزمن.</div>
+      <div class="limit-item"><b>النموذج الحسابي الأصلي</b>هذه الصفحة تحسب قيمة المعلومات حتميًا (ليست نموذج MCDA تعويضيًا ولا مؤشر جاهزية وطنيًا).</div>
+    </div>
+    <p style="margin:12px 0 0"><a href="Protocol.md">قراءة بروتوكول الاختبار والمصادر (Protocol.md) ←</a></p>
+  </details>
+
+  <div class="next-row">
+    <a class="wq-next-btn" href="timing/">المثال التالي: اختبار الزمن والقدرة ←</a>
+    <a class="wq-next-btn sec" href="../national-readiness/lab.html">العودة إلى المختبر العملي</a>
+  </div>
 </main>
 <script>
 function solve(p,q,d,b){
@@ -39,13 +194,58 @@ function solve(p,q,d,b){
 const labels={none:'عدم التدخل',R:'الاعتراف بالمهارة',A:'إتاحة الفرصة'};
 const el=id=>document.getElementById(id);
 const fmt=x=>Number(x.toFixed(2)).toLocaleString('ar');
+const presetBtns=[...document.querySelectorAll('.preset')];
+function syncPreset(){
+ const cur=['p','q','d','b'].map(id=>Number(el(id).value)).join(',');
+ presetBtns.forEach(btn=>{
+  const match=btn.dataset.preset.split(',').map(Number).join(',')===cur;
+  btn.setAttribute('aria-pressed',String(match));
+ });
+}
 function render(){
  const [p,q,d,b]=['p','q','d','b'].map(id=>Number(el(id).value));
  el('pval').textContent=fmt(p*100)+'٪';el('qval').textContent=fmt(q*100)+'٪';el('dval').textContent=fmt(d);el('bval').textContent=fmt(b);
  const r=solve(p,q,d,b);
+ const diff=r.net===null?null:(r.net-r.value);
+ const box=el('verdictBox');
+ box.className='verdict '+(r.prefer?'prefer-verify':'prefer-direct');
+ el('verdictTag').textContent=r.net===null?'الفحص خارج الميزانية':(r.prefer?'يرجح الفحص قبل التدخل':'يرجح القرار المباشر');
+ el('verdictMain').textContent=r.net===null
+  ?'لا تكفي الميزانية لإجراء الفحص ('+fmt(b)+' أقل من 2).'
+  :(r.prefer
+   ?'الفحص يضيف \u200e+'+fmt(diff)+' وحدة قيمة صافية بعد التأخير'
+   :(diff!==null&&Math.abs(diff)<=1e-9
+    ?'الفحص والقرار المباشر متعادلان تمامًا في هذا المثال'
+    :'القرار المباشر أفضل بفارق '+fmt(Math.abs(diff))+' وحدة عن الفحص'));
  el('result').textContent='القرار المباشر '+labels[r.fixed]+'، وقيمته '+fmt(r.value)+'. '+(r.net===null?'الفحص غير متاح ضمن الميزانية.':'قيمة الفحص بعد التأخير '+fmt(r.net)+'. ')+(r.prefer?'يرجح الفحص في هذا المثال.':'يرجح القرار المباشر أو يتعادل.');
- el('policy').textContent=r.policy.map(([j,a])=>'عند إشارة '+(j===0?'الاعتراف':'الإتاحة')+' نختار '+labels[a]).join('، ');
+ const scale=14;
+ el('barDirectLabel').textContent='القرار المباشر ('+labels[r.fixed]+')';
+ el('barDirectVal').textContent='\u2066'+fmt(r.value)+' / 14\u2069';
+ el('barDirectFill').style.width=Math.max(0,Math.min(100,(r.value/scale)*100))+'%';
+ el('barVerifyVal').textContent=r.net===null?'غير متاح':'\u2066'+fmt(r.net)+' / 14\u2069';
+ el('barVerifyFill').style.width=r.net===null?'0%':Math.max(0,Math.min(100,(r.net/scale)*100))+'%';
+ el('kpiDiff').textContent=diff===null?'—':('\u2066'+(diff>0?'+':'')+fmt(diff)+'\u2069');
+ el('kpiCost').textContent=r.prefer?'10':'8';
+ el('kpiBest').textContent=labels[r.fixed];
+ const polStr=r.policy.map(([j,a])=>'عند إشارة '+(j===0?'الاعتراف':'الإتاحة')+' نختار '+labels[a]);
+ el('policy').textContent=polStr.join('، ');
+ const ul=el('policyList');
+ ul.replaceChildren();
+ if(polStr.length){
+  polStr.forEach(txt=>{const li=document.createElement('li');li.textContent=txt;ul.appendChild(li);});
+ }else{
+  const li=document.createElement('li');li.textContent='لا يوجد فحص ضمن الميزانية الحالية.';ul.appendChild(li);
+ }
+ syncPreset();
 }
+presetBtns.forEach(btn=>btn.addEventListener('click',()=>{
+ const vals=btn.dataset.preset.split(',').map(Number);
+ ['p','q','d','b'].forEach((id,i)=>el(id).value=vals[i]);
+ render();
+}));
 ['p','q','d','b'].forEach(id=>el(id).addEventListener('input',render));
-el('reset').addEventListener('click',()=>{['p','q','d','b'].forEach((id,i)=>el(id).value=[.5,.8,1,10][i]);render()});render();
-</script></html>
+el('reset').addEventListener('click',()=>{['p','q','d','b'].forEach((id,i)=>el(id).value=[.5,.8,1,10][i]);render()});
+render();
+</script>
+</body>
+</html>
