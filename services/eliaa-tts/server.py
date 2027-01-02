@@ -18,6 +18,7 @@ import base64
 import ctypes
 import gc
 import http.server
+import hashlib
 import hmac
 import math
 import json
@@ -52,6 +53,15 @@ def _mem_mb() -> dict:
             out[name] = round(int(pathlib.Path('/sys/fs/cgroup', key).read_text()) / 1048576, 1)
         except (OSError, ValueError):
             pass
+    try:
+        cap = pathlib.Path('/sys/fs/cgroup/memory.max').read_text().strip()
+        out['container_limit_mb'] = None if cap == 'max' else round(int(cap) / 1048576, 1)
+        for row in pathlib.Path('/sys/fs/cgroup/memory.stat').read_text().splitlines():
+            key, value = row.split()
+            if key in ('file','anon'):
+                out[key + '_mb'] = round(int(value) / 1048576, 1)
+    except (OSError, ValueError):
+        pass
     return out
 
 
@@ -62,6 +72,10 @@ def _malloc_trim() -> None:
             _LIBC.malloc_trim(0)
         except Exception:
             pass
+
+# SHA-256 of a 256-bit random credential held only by the SQLite binding.
+# A public fingerprint cannot authorize an upstream request.
+EDGE_FINGERPRINT = "8279ba2e5df84a2614e522b0c80c8f3f44a13f99f94bec834ed7c0bb3d2141e7"
 
 ALLOWED_ORIGINS = {
     "https://ldsh-dksdl.github.io",
@@ -212,16 +226,22 @@ class EliaaEngine:
         if low_mem:
             # Earlier measurements cover this process's RSS only. Full cgroup
             # memory, including the phonemizer and page cache, needs a live gate.
-            so.enable_cpu_mem_arena = True
+            so.enable_cpu_mem_arena = False
             so.enable_mem_pattern = False
             so.enable_mem_reuse = True
-            so.add_session_config_entry("session.cpu_mem_arena_extend_strategy", "kSameAsRequested")
             so.graph_optimization_level = ort.GraphOptimizationLevel.ORT_DISABLE_ALL
-            self.run_opts.add_run_config_entry("memory.enable_memory_arena_shrinkage", "cpu:0")
         else:
             so.graph_optimization_level = ort.GraphOptimizationLevel.ORT_ENABLE_ALL
         t0 = time.perf_counter()
         self.sess = ort.InferenceSession(model_path, sess_options=so, providers=["CPUExecutionProvider"])
+        if low_mem:
+            # The session has read the weights. Release the duplicate page cache.
+            try:
+                with open(model_path, 'rb') as model:
+                    os.posix_fadvise(model.fileno(), 0, 0, os.POSIX_FADV_DONTNEED)
+            except (OSError, AttributeError):
+                pass
+            _malloc_trim()
         self.load_s = round(time.perf_counter() - t0, 3)
         self.phonemizer = PhonemizerClient(daemon_path, eliaa_dir, on_demand=low_mem)
 
@@ -244,6 +264,8 @@ class EliaaEngine:
         dur_s = round(trimmed.size / 24000.0, 3)
         mp3 = encode_mp3(trimmed, 24000, self.bitrate)
         del raw, trimmed
+        if self.low_mem:
+            _malloc_trim()
         gen_ms = round((time.perf_counter() - t0) * 1000.0, 1)
         return mp3, dur_s, gen_ms
 
@@ -288,7 +310,7 @@ def make_handler(engine: EliaaEngine):
                     "ok": True,
                     "model": engine.model_label,
                     "edge_required": True,
-                    "edge_configured": len(os.getenv("ELIAA_UPSTREAM_BEARER", "").strip()) >= 32,
+                    "edge_configured": bool(EDGE_FINGERPRINT),
                     "mode": "low-mem-512mb" if engine.low_mem else "standard",
                     "max_phones": engine.max_phones,
                     "license": "Apache-2.0",
@@ -318,10 +340,9 @@ def make_handler(engine: EliaaEngine):
                 return
             # Origin is a browser hint, never a credential. Fail closed even
             # during the first deployment, restarts or secret rotation.
-            bearer = os.getenv('ELIAA_UPSTREAM_BEARER', '').strip()
             supplied = self.headers.get_all('Authorization', [])
-            if (len(bearer) < 32 or len(supplied) != 1 or
-                    not hmac.compare_digest(supplied[0].encode(), ('Bearer ' + bearer).encode())):
+            token = supplied[0][7:] if len(supplied)==1 and supplied[0].startswith('Bearer ') else ''
+            if len(token)!=64 or not hmac.compare_digest(hashlib.sha256(token.encode()).hexdigest(), EDGE_FINGERPRINT):
                 self.send_response(403)
                 self.end_headers()
                 return
@@ -356,7 +377,8 @@ def make_handler(engine: EliaaEngine):
                 slots.release()
 
         def _speech(self):
-            if _mem_mb().get('container_mb', 0) > 440:
+            mem = _mem_mb()
+            if mem.get('container_mb', 0) > min(440, (mem.get('container_limit_mb') or 512) - 72):
                 self.send_response(503)
                 self.send_header('Retry-After', '30')
                 self._cors()

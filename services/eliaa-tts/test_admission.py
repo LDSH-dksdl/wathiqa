@@ -39,13 +39,13 @@ def post(origin=None, bearer=None):
     except urllib.error.HTTPError as error:
         return error.code
 
-os.environ.pop('ELIAA_UPSTREAM_BEARER', None)
+import hashlib
 official = 'https://ldsh-dksdl.github.io'
 assert post() == post(official) == post('http://localhost:8787') == 403
-os.environ['ELIAA_UPSTREAM_BEARER'] = 'short'
+assert post(official,server.EDGE_FINGERPRINT) == 403
 assert post(official, 'short') == 403
 secret = os.urandom(32).hex()
-os.environ['ELIAA_UPSTREAM_BEARER'] = secret
+server.EDGE_FINGERPRINT = hashlib.sha256(secret.encode()).hexdigest()
 assert post(official) == post(official, 'wrong') == 403
 stub.phonemizer = type('Filter', (), {'phonemize': lambda self, *a, **k: []})()
 for i in range(12):
